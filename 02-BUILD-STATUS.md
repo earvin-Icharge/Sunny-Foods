@@ -35,8 +35,8 @@ Last updated: 2026-11-26 · build v0.2.0 · branch `build/v1`
 ## Go-live plan (proposed 2026-11-27, target Mon 2026-12-07)
 | # | Task | Owner | Due | Output |
 |---|---|---|---|---|
-| 1 | Get email-sender records; one message for the website builder with all 6 DNS records (app./order./agent. + 3 email) | Claude (Earvin approves 1 pop-up) | Fri 27 Nov | Message ready to send |
-| 2 | Send message; builder adds the records | Earvin → website builder | Tue 1 Dec | 3 addresses show "Valid" in Vercel |
+| 1 | ~~Get email-sender records; one message for the website builder with all DNS records~~ **Done 2026-12-01** (see "DNS records" below) | Claude | Tue 1 Dec | Message ready to send |
+| 2 | Send message; builder adds the records | Earvin → website builder | Wed 2 Dec | 3 addresses show "Valid" in Vercel |
 | 3 | Paid plans: Vercel Pro (Hobby is non-commercial only) + Supabase Pro (daily backups, no pausing) | Earvin | Tue 1 Dec | Both on Pro |
 | 4 | VAT answers (D4) | Earvin + accountant | Wed 2 Dec | 2 yes/no answers |
 | 5 | Real price list, pack sizes, Yakiniku name | Boss | Wed 2 Dec | Price list (Excel or photo) |
@@ -48,6 +48,21 @@ Last updated: 2026-11-26 · build v0.2.0 · branch `build/v1`
 | 11 | Go live: first real orders | Boss + team | Mon 7 Dec | First orders in the app |
 
 After go-live (not blocking): Google / Facebook / SMS login for customers (G8), store app (G5), phone push via Firebase.
+
+### DNS records (for the website builder, Cloudflare zone of sunnyfoods.com.ph)
+Every CNAME: Proxy status **DNS only** (grey cloud), TTL Auto. Do not change existing records.
+
+| # | Type | Name | Content | Purpose |
+|---|---|---|---|---|
+| 1 | CNAME | app | a54a91ff610262a5.vercel-dns-017.com | Staff app (Vercel) |
+| 2 | CNAME | order | a54a91ff610262a5.vercel-dns-017.com | Order app (Vercel) |
+| 3 | CNAME | agent | a54a91ff610262a5.vercel-dns-017.com | Agent app (Vercel) |
+| 4 | TXT | resend._domainkey | p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDv7PaBVacuMCkoML6SvS3b1sD6/ASXeNo4UfkskrmiX5Id3xG+YFCQz070Ib895RFsBukKU2BRMGck7H8kwiHHDrCQBcQbrkAUyL7aa+mQlim3PEUTnTxIZ+G5k1b6+tXwzvaXQnpYjGvGz32pl1YVtoxf9V7FLyoIi0m4vDlL8wIDAQAB | Email sender signature (Resend, Tokyo) |
+| 5 | CNAME | rsend | rsend-apne1.forge.rmta.net | Email sending (Resend) |
+| 6 | CNAME | send | send.forge.rmta.net | Email sending (Resend) |
+| 7 | TXT | _dmarc | v=DMARC1; p=none; | Email trust — only if no _dmarc record exists |
+
+Check after the builder is done: Vercel shows the 3 addresses as Valid; Resend shows the domain as Verified.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

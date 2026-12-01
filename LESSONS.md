@@ -162,6 +162,18 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: Browser test logs in with the page script OFF, and "/staff?li=1" without a login shows the "did not keep the login" message.
 - Confirmed 2026-11-27: the boss's computer opens links in Internet Explorer (no page script, no modern styling). Guard added: proxy shows a plain "use Chrome or Edge" page (4 languages, Open-in-Edge button) to Internet Explorer. Asking for a screenshot of his browser/phone: see the "Working with Earvin" rules.
 
+### L-015 · 2026-12-01 · Download page · [ui]
+- What happened: Lint failed ("Avoid calling setState() directly within an effect") in the new "Get the Android app" link.
+- Root cause: Read a browser-only value (inside the Android app or not) with useEffect + setState.
+- Rule: ALWAYS read browser-only values with useSyncExternalStore (server value = false), NEVER setState directly inside useEffect.
+- Check: npm run lint passes.
+
+### L-016 · 2026-12-01 · Translations · [language]
+- What happened: Adding 2 Settings texts rewrote every line of the 4 settings.json files (caught in git diff before saving).
+- Root cause: Loaded each file and wrote it back whole with json.dump, which changes the file's layout.
+- Rule: NEVER rewrite a whole message file to add keys; insert only the new lines.
+- Check: git diff --stat messages/ shows only the added lines.
+
 ## Lessons from Office Hub (imported 2026-11-27)
 
 Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happen here too. IDs keep the Office Hub number (OH-xxx). Office Hub L-012 was merged into OH-010 and is not copied.
@@ -189,6 +201,7 @@ Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happ
 - Root cause: 1.0 handed the page to a browser (Trusted Web Activity); 2.0 used Capacitor server.url, whose local relay loses Set-Cookie on redirects.
 - Rule: NEVER use a browser hand-off, Capacitor server.url or allowNavigation for the live site; load it directly in the WebView (Office Hub mobile/README.md shows how). Sunny's APKs still use server.url (mobile/apk/make.mjs): check with Earvin before go-live.
 - Check: Log in inside the built APK, close and reopen it: still logged in.
+- Sunny, 2026-12-01: Capacitor 8 relays pages (the cookie-losing path) only on phones whose Android System WebView lacks "document start scripts"; up-to-date phones load the site directly. allowNavigation removed (mobile/apk/make.mjs). Earvin runs the Check above on his phone with the 1.0.x apps.
 
 ### OH-005 · 2026-11-26 · Android app · [deploy]
 - What happened: Phones kept reinstalling the old app.

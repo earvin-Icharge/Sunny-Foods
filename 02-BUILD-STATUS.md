@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-01 · build v0.3.0 · branch `build/v1`
+Last updated: 2026-12-01 · build v0.4.0 · branch `build/v1`
 
 ## Summary
 | Item | Status |
@@ -74,6 +74,27 @@ Check after the builder is done: Vercel shows the 3 addresses as Valid; Resend s
 | Remove test logins + sample data | Claude | Fri 4 Dec | Only real people log in |
 | Protect Vercel test copies (real addresses stay open) | Claude | Mon 7 Dec | Test copies need a Vercel login |
 | At go-live: set `APP_BASE` in `.github/workflows/android-apk.yml` to https://app.sunnyfoods.com.ph | Claude | Fri 4 Dec | New APKs publish to the live address |
+
+## Process flow fixes (decided by Earvin with the boss, 2026-12-01 — migration 0022, v0.4.0)
+| # | Rule now in the app | Where to change it | Checked |
+|---|---|---|---|
+| 1 | Short packing: bill, VAT, discount lines, commission and delivery receipt follow the PACKED quantity; boss and customer are told | — | Database test (exact numbers) + browser click-through on the test address |
+| 2 | Order cut-off 12:00 noon (Manila). Before it: earliest delivery = next day. After it: one day more. Customer and agent orders only; staff can still encode any date | Settings → General (cut-off time, days before delivery) | Database test (fixed clock) + browser |
+| 3 | Warehouse (anyone who may pack) can hand over PICKUP orders; cash is recorded by the office | Master Control (packing right) | Database test only — not yet clicked on screen |
+| 4 | Reminder to the office when a new order is still not confirmed after 30 minutes (again every 12 hours) | Settings → General (minutes; 0 = off) | Database test; Supabase Cron runs every 10 minutes |
+| 5 | "Pay first": bank transfer / GCash / Maya orders below an amount are packed only after payment is verified (Boss/Admin can override). **Off until the amount is set** | Settings → General ("Pay first below") | Database test only — not yet clicked on screen |
+| 6 | New credit order from a customer with an overdue bill: flagged on the order + alert to the boss (not blocked) | — | Database test only — not yet clicked on screen |
+
+Also fixed (found by the click-through, LESSONS L-017): staff **New order** and **Edit order** failed with "Customer not found", and changed packed quantities were silently dropped. All now pass in the browser.
+
+Open questions / later:
+| Item | Owner | Due | Output |
+|---|---|---|---|
+| Amount for "Pay first" (what is a small order?) | Boss | Wed 2 Dec | 1 number in Settings |
+| Confirm cut-off meaning: before 12:00 = delivery next day (or same day?) | Boss | Wed 2 Dec | Yes / change "days before delivery" |
+| Driver cash: who receives it, confirm in the app? (boss has no answer yet) | Boss | After go-live | Decision |
+| Returns after delivery (replacement, refund or credit on next order — all OK) | Claude | After go-live | Return + refund record |
+| Order emails to customers (confirmed, out for delivery, delivered) | Claude | Thu 3 Dec, with the email sender (step 7) | Emails sent |
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

@@ -10,7 +10,10 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS run the Done Check (LESSONS-SPEC.md Section 5) before saying "done".
 - NEVER rewrite 01-SPEC.md / SPEC.md. Edit in place, and only when asked. Build notes go in 02-BUILD-STATUS.md (merged L-009).
 - ALWAYS open the page under test by its exact address (openExact) in browser checks, and confirm the page before judging it (L-013, repeated).
+- ALWAYS wait for the result itself in browser tests (clickTo for page changes), never a pause or "network idle" (OH-007, repeated).
 - ALWAYS screenshot every changed page at 360 px before saying done (phone layouts broke 4 times in Office Hub: OH-002, OH-010, OH-011, OH-013).
+- ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
+- ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
 
 ## Starter Rules (Next.js + Supabase + Vercel)
 
@@ -162,6 +165,24 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: Browser test logs in with the page script OFF, and "/staff?li=1" without a login shows the "did not keep the login" message.
 - Confirmed 2026-11-27: the boss's computer opens links in Internet Explorer (no page script, no modern styling). Guard added: proxy shows a plain "use Chrome or Edge" page (4 languages, Open-in-Edge button) to Internet Explorer. Asking for a screenshot of his browser/phone: see the "Working with Earvin" rules.
 
+### L-015 · 2026-12-01 · Download page · [ui]
+- What happened: Lint failed ("Avoid calling setState() directly within an effect") in the new "Get the Android app" link.
+- Root cause: Read a browser-only value (inside the Android app or not) with useEffect + setState.
+- Rule: ALWAYS read browser-only values with useSyncExternalStore (server value = false), NEVER setState directly inside useEffect.
+- Check: npm run lint passes.
+
+### L-016 · 2026-12-01 · Translations · [language]
+- What happened: Adding 2 Settings texts rewrote every line of the 4 settings.json files (caught in git diff before saving).
+- Root cause: Loaded each file and wrote it back whole with json.dump, which changes the file's layout.
+- Rule: NEVER rewrite a whole message file to add keys; insert only the new lines.
+- Check: git diff --stat messages/ shows only the added lines.
+
+### L-017 · 2026-12-01 · Packing + staff orders · [server]
+- What happened: A changed packed quantity was never saved (no error, the boss was never told), and staff New order / Edit order used the same broken code. Found by the first full click-through of short packing.
+- Root cause: `${JSON.stringify(x)}::jsonb` with the postgres.js driver sends a JSON *string*, so the database read nothing from it. The SQL tests passed real JSON, so they could not see it; these screens had never been clicked through.
+- Rule: ALWAYS pass objects to the database with tx.json(x), NEVER JSON.stringify(x)::jsonb; ALWAYS click each save through in the browser and read the saved row back.
+- Check: npm run lint runs scripts/check-json-params.mjs (fails on the old code); browser test short-packs an order and checks the new total.
+
 ## Lessons from Office Hub (imported 2026-11-27)
 
 Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happen here too. IDs keep the Office Hub number (OH-xxx). Office Hub L-012 was merged into OH-010 and is not copied.
@@ -189,6 +210,7 @@ Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happ
 - Root cause: 1.0 handed the page to a browser (Trusted Web Activity); 2.0 used Capacitor server.url, whose local relay loses Set-Cookie on redirects.
 - Rule: NEVER use a browser hand-off, Capacitor server.url or allowNavigation for the live site; load it directly in the WebView (Office Hub mobile/README.md shows how). Sunny's APKs still use server.url (mobile/apk/make.mjs): check with Earvin before go-live.
 - Check: Log in inside the built APK, close and reopen it: still logged in.
+- Sunny, 2026-12-01: Capacitor 8 relays pages (the cookie-losing path) only on phones whose Android System WebView lacks "document start scripts"; up-to-date phones load the site directly. allowNavigation removed (mobile/apk/make.mjs). Earvin runs the Check above on his phone with the 1.0.x apps.
 
 ### OH-005 · 2026-11-26 · Android app · [deploy]
 - What happened: Phones kept reinstalling the old app.
@@ -202,11 +224,12 @@ Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happ
 - Rule: ALWAYS use the phone's own fingerprint prompt in the app (not browser passkeys), and NEVER show one message for every kind of failure.
 - Check: Set up, wrong fingerprint refused, right one unlocks, on a real phone.
 
-### OH-007 · 2026-11-26 · Testing · [testing]
+### OH-007 · 2026-11-26 · Testing · [testing] · REPEATED x2
 - What happened: A browser test failed although the app was right.
 - Root cause: [role="alert"] also matches Next.js's empty route announcer, and fixed pauses raced the server.
-- Rule: ALWAYS target the app's own element (p[role="alert"]) and wait for the result, never a fixed pause.
+- Rule: ALWAYS wait for the RESULT itself (the new address after a click, the app's own message element p[role="alert"]), NEVER a fixed pause or "network idle".
 - Check: Run the test twice; both runs must pass.
+- Repeat (Sunny, 2026-12-01, download page test): clicked Settings > Android apps, waited for "network idle" and checked the address before the page switched; the app was fine (proved with a debug run: it navigates in ~1 s). Guard added: clickTo(page, link, "/path") in the browser test helper clicks and waits for that exact address, and stops the test if it never arrives.
 
 ### OH-008 · 2026-11-25 · Database · [database]
 - What happened: Several SQL functions failed when first applied.
@@ -243,6 +266,58 @@ Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happ
 - Root cause: The link signed in on a plain visit (GET); Chrome and chat apps load links in advance, which used up the link first.
 - Rule: NEVER use up a one-time token on a GET; show a page with a Continue button and sign in on the POST.
 - Check: Open the link twice with a plain request, then tap Continue: it must still sign in.
+
+## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
+
+Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.
+
+### X-001 · 2026-12-01 · Both apps · [deploy]
+- What happened: Both live sites answer "402 Payment required – DEPLOYMENT_DISABLED" (Office Hub since about 30 Nov). It was found by chance while testing Office Hub 1.0.6.
+- Root cause: Both apps share one Vercel team (icharge1), so one account block stops both, and nothing watches the live sites. The block's exact cause is not known yet; the move to Vercel Pro was due 1 Dec (Sunny 02-BUILD-STATUS.md).
+- Rule: ALWAYS confirm the paid plans, billing and usage limits (Vercel, Supabase) before go-live, and ALWAYS give every live app an outside uptime check that alerts Earvin.
+- Check: Each live address answers 200; turning a test address off makes the alert fire.
+
+### X-002 · 2026-12-01 · Both apps · [testing]
+- What happened: "Guards" were reported as added (openExact, clickTo in the browser test helper), but they are not in either repo. Only check-text-fits.mjs and check-json-params.mjs are saved.
+- Root cause: The browser test helper was kept in the chat's scratch folder, which is lost when the chat or cloud machine ends.
+- Rule: ALWAYS save every test helper and guard in the repo (e.g. scripts/e2e/) and run it from there; a guard that is not in git does not exist.
+- Check: git grep finds the guard's name in the repo before the lesson says "Guard added".
+
+### X-003 · 2026-12-01 · Both apps · [testing] · REPEATED x7
+- What happened: Browser tests judged the wrong thing 7 times (Sunny L-012, L-013 ×2, OH-007 repeat; Office L-007, L-015, L-018).
+- Root cause: Each app wrote its own test code from scratch: English button text, fixed pauses, "network idle", no address check, real accounts.
+- Rule: ALWAYS build the shared browser test helper in Phase 1 (open exact address, click-and-wait for address, wait for the app's own element, no English text, TEST- accounts only, save results as it goes) and copy it to every new app.
+- Check: The helper stops the test when the address or account is wrong.
+
+### X-004 · 2026-12-01 · Both apps · [login] · REPEATED x5
+- What happened: Login broke on real devices 5 times (Office L-004 app cookies, L-006 fingerprint, L-014 chat-preview links; Sunny L-014 boss's phone and Internet Explorer; OH-004 risk in Sunny's APKs).
+- Root cause: Login was tested only in a desktop test browser.
+- Rule: ALWAYS test login in Phase 1, and again before go-live, on: a real Android phone browser, the Android app (close and reopen), a link opened from chat/email, and the boss's own device and browser.
+- Check: The login checklist in the build status file is ticked for each of the four.
+
+### X-005 · 2026-12-01 · Both apps · [testing]
+- What happened: Test accounts were missing or wrong: no test Leader, so a real account was used (Office L-018); test logins made in the wrong order (Sunny L-007); test rows broke table rules (Office L-017).
+- Root cause: Test accounts and test data were added late, one role at a time.
+- Rule: ALWAYS seed a TEST- account for every role (boss/Leader included) in Phase 1, and run database tests in a transaction that is rolled back.
+- Check: The seed script lists one TEST- login per role in the spec.
+
+### X-006 · 2026-12-01 · Both apps · [other]
+- What happened: Scripts rewrote whole files: a migration builder read its own output (Office L-016); adding 2 texts rewrote 4 message files (Sunny L-016).
+- Root cause: Scripts loaded and wrote files back whole instead of changing only the new lines.
+- Rule: NEVER let a script rewrite a whole file the project keeps; change only the needed lines and read git diff before saving or applying.
+- Check: git diff --stat shows only the intended lines.
+
+### X-007 · 2026-12-01 · Both apps · [server]
+- What happened: Saves failed with no error until the first full click-through (Sunny L-017, days after the screens were built); cron calls were blocked by the login gate after go-live (Office L-001).
+- Root cause: Database tests and screens were checked separately; no one clicked every save end to end when each phase finished.
+- Rule: ALWAYS end each phase with a browser click-through of every save on its screens and read the saved row back, before starting the next phase.
+- Check: The build status file lists each phase's click-through as done, with date.
+
+### X-008 · 2026-12-01 · Both apps · [other]
+- What happened: The Office Hub build chat has run since 25 Nov; each new message re-reads about 286,000 tokens of history, making every step slower and costlier.
+- Root cause: One chat was used for every release instead of one chat per task.
+- Rule: ALWAYS start a new chat for each release or feature (named with the folder number), and keep the build status file current so the new chat resumes cleanly.
+- Check: A new chat can say what is next by reading only the build status file and LESSONS.md.
 
 ## Archive
 

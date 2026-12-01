@@ -1,4 +1,5 @@
 {
+  "orderedQty": "訂購 {qty}", "packedChanged": "實際包裝數量與您的訂購數量不同。總額按實際包裝數量計算。", "payFirstBanner": "請付款並上傳付款憑證。付款確認後我們才會包裝此訂單。",
   "loading": "載入中…",
   "close": "關閉",
   "save": "儲存",

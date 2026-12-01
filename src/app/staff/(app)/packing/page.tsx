@@ -16,7 +16,7 @@ export default async function PackingQueue() {
   const tb = await getTranslations("orderBreakdown");
   const locale = await getLocale();
   const { orders, items } = await readAs(user, async (tx) => {
-    const orders = await tx`select id, order_no, customer_name, status, delivery_date, time_window, delivery_method
+    const orders = await tx`select id, order_no, customer_name, status, delivery_date, time_window, delivery_method, payment_first
       from app.v_orders where deleted_at is null and status in ('confirmed','packing')
       order by case when status = 'packing' then 0 else 1 end, delivery_date nulls last, created_at`;
     const ids = orders.map((o) => String(o.id));
@@ -36,6 +36,7 @@ export default async function PackingQueue() {
                 <b className="text-lg">{String(o.order_no)}</b><StatusBadge status={String(o.status)} />
               </div>
               <div className="font-semibold">{String(o.customer_name)}</div>
+              {o.payment_first ? <div className="rounded-lg bg-st-packing/10 p-2 text-sm font-semibold text-st-packing">💳 {t("payFirst")}</div> : null}
               <div className="text-sm text-brown/70">📅 {date(o.delivery_date as string, locale)}{o.time_window ? ` · ${o.time_window}` : ""} · {tb(String(o.delivery_method))}</div>
               <ul className="text-sm">
                 {items.filter((i) => i.order_id === o.id).map((i, k) => (

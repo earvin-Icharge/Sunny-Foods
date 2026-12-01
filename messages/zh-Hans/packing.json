@@ -1,4 +1,5 @@
 {
+  "payFirst": "等待付款 — 暂不包装",
   "title": "包装", "subtitle": "送货日期最早的优先。点击订单开始包装。", "nothingToPack": "目前没有要包装的。🎉",
   "start": "开始包装", "continue": "继续包装", "readyToStart": "此订单可以包装了。", "alreadyPacked": "此订单已包装好。",
   "noBatch": "没有批次——请问老板", "location": { "freezer_1": "冷冻柜 1", "freezer_2": "冷冻柜 2", "chiller": "冷藏柜", "shelf": "货架" },

@@ -9,13 +9,14 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   return apiRead(["portal"], async (tx) => {
     const [o] = await tx`select * from app.v_portal_orders where id = ${id}`;
     if (!o) throw new UserError("Order not found.");
-    const items = await tx`select id, product_id, product_name, name_zh_hans, name_zh_hant, name_tl, sku, unit, qty, is_free, free_reason,
+    const items = await tx`select id, product_id, product_name, name_zh_hans, name_zh_hant, name_tl, sku, unit, qty, packed_qty, is_free, free_reason,
       regular_price, unit_price, line_total, photo_path from app.v_order_items where order_id = ${id} and deleted_at is null order by sort`;
     const discounts = await tx`select kind, label, code, amount, affects_total from app.order_discounts where order_id = ${id} and deleted_at is null`;
     const payments = await tx`select amount, method, paid_at, reference from app.payments where order_id = ${id} and deleted_at is null order by paid_at`;
-    const [s] = await tx`select app.setting_bool('prices_include_vat', true) as incl`;
+    const [s] = await tx`select app.setting_bool('prices_include_vat', true) as incl,
+      (${String(o.status)} in ('new', 'confirmed') and app.payment_first_needed(${id}::uuid)) as pay_first`;
     return {
-      order: o,
+      order: { ...o, pay_first: Boolean(s.pay_first) },
       items: items.map((i) => ({ ...i, photo_url: publicUrl(i.photo_path as string | null), photo_path: undefined })),
       discounts, payments, prices_include_vat: s.incl,
     };

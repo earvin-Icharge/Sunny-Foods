@@ -162,3 +162,156 @@ select 'warehouse' as who, d->'driver' as driver, d->>'new_orders' is not null a
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000004"}',false);
 select 'driver' as who, d->'driver' as driver, d->>'to_deliver' is not null as my_deliveries, d->>'unpaid_amount' is not null as money from (select app.dashboard() d) x;
 reset role;
+
+-- =====================================================================
+-- 0022: PROCESS FLOW FIXES. Every check stops the run (ERROR) when wrong.
+-- =====================================================================
+insert into app.vouchers (name, code, type, value, min_order) values ('Flow 20%','FLOW20','pct_order',20,0);
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000030','flow@test');
+insert into app.customers (id, name, status, address) values ('c0000000-0000-0000-0000-000000000030','Flow Cafe','approved','Carmona');
+insert into app.profiles (id, full_name, email, role_key, customer_id) values ('00000000-0000-0000-0000-000000000030','Flow','flow@test','customer','c0000000-0000-0000-0000-000000000030');
+insert into app.customer_users (customer_id, profile_id, is_primary) values ('c0000000-0000-0000-0000-000000000030','00000000-0000-0000-0000-000000000030',true);
+insert into app.agent_customers (agent_id, customer_id, start_date) values ('a0000000-0000-0000-0000-000000000002','c0000000-0000-0000-0000-000000000030', current_date - 1);
+select id as ribeye from app.products where sku='ST-RIBEYE' \gset
+
+-- 2. cut-off: fixed clock (Manila). Lead 1 day, cut-off 12:00.
+do $$ begin
+  assert app.earliest_delivery_date('2026-12-01 11:59+08') = date '2026-12-02', 'before noon -> tomorrow';
+  assert app.earliest_delivery_date('2026-12-01 12:00+08') = date '2026-12-03', 'noon sharp -> day after tomorrow';
+  assert app.earliest_delivery_date('2026-12-01 01:00+08') = date '2026-12-02', '1 am Manila is still Dec 1 (not the UTC day)';
+  assert app.earliest_delivery_date('2026-12-01 23:30+08') = date '2026-12-03', 'late night -> day after tomorrow';
+  update app.app_settings set value = '0' where key = 'order_lead_days';
+  assert app.earliest_delivery_date('2026-12-01 11:59+08') = date '2026-12-01', 'lead 0, before noon -> same day';
+  assert app.earliest_delivery_date('2026-12-01 12:00+08') = date '2026-12-02', 'lead 0, after noon -> tomorrow';
+  update app.app_settings set value = '""' where key = 'order_cutoff_time';
+  assert app.earliest_delivery_date('2026-12-01 18:00+08') = date '2026-12-01', 'no cut-off -> rule off';
+  update app.app_settings set value = '"12:00"' where key = 'order_cutoff_time';
+  update app.app_settings set value = '1' where key = 'order_lead_days';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000030"}',false);
+do $$ declare r jsonb; d date := app.earliest_delivery_date() - 1; begin   -- one day too early (still today or later)
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'delivery_date', d::text, 'payment_method','cod', 'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',1))));
+  assert not (r ->> 'ok')::boolean and r -> 'errors' @> '[{"code":"date_too_soon"}]', 'customer too-early date must be refused: ' || r::text;
+  assert (app.checkout_options('c0000000-0000-0000-0000-000000000030') -> 'settings' ->> 'earliest_date')::date = app.earliest_delivery_date(), 'checkout shows earliest date';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$ declare r jsonb; begin   -- staff may still encode an order for today
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'delivery_date', (app.earliest_delivery_date() - 1)::text, 'payment_method','cod', 'confirm_now', true,
+    'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',1))));
+  assert (r ->> 'ok')::boolean, 'staff order for an early date must pass: ' || r::text;
+  perform set_config('test.pickup_order', r ->> 'order_id', false);
+end $$;
+
+-- 3. pickup: warehouse packs and hands over; cannot record cash; cannot deliver a truck order
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$ declare v uuid := current_setting('test.pickup_order')::uuid; ok boolean := false; begin
+  perform app.set_order_status(v, 'packing');
+  perform app.toggle_packing_check(id, true) from app.order_packing_checks where order_id = v;
+  perform app.mark_packed(v);
+  begin perform app.mark_delivered(v, null, 100); exception when others then ok := sqlerrm like 'You cannot record cash%'; end;
+  assert ok, 'warehouse must not record cash';
+  perform app.mark_delivered(v, null, 0);
+  assert (select status from app.orders where id = v) = 'delivered', 'warehouse hands over a pickup order';
+end $$;
+
+-- 1. short packing: 10 ordered at 1,000 with 20% voucher = 8,000. Packed 8 -> 6,400.
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$ declare r jsonb; begin
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','own_truck',
+    'payment_method','cod', 'voucher_code','FLOW20', 'confirm_now', true,
+    'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',10))));
+  assert (r ->> 'ok')::boolean, r::text;
+  perform set_config('test.short_order', r ->> 'order_id', false);
+  assert (select total from app.orders where id = (r ->> 'order_id')::uuid) = 8000, 'ordered total 8,000';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$ declare v uuid := current_setting('test.short_order')::uuid; ok boolean := false; item uuid; o record; begin
+  begin perform app.mark_delivered(v, 'x.jpg', 0); exception when others then ok := sqlerrm = 'Not allowed.'; end;
+  assert ok, 'warehouse must not deliver a truck order';
+  perform app.set_order_status(v, 'packing');
+  perform app.toggle_packing_check(id, true) from app.order_packing_checks where order_id = v;
+  select id into item from app.order_items where order_id = v and deleted_at is null;
+  perform app.mark_packed(v, null, jsonb_build_object(item::text, 8), true);
+end $$;
+reset role;
+do $$ declare v uuid := current_setting('test.short_order')::uuid; o app.orders; i app.order_items; begin
+  select * into o from app.orders where id = v; select * into i from app.order_items where order_id = v and deleted_at is null;
+  assert i.qty = 10 and i.packed_qty = 8 and i.line_subtotal = 8000 and i.line_total = 8000 and i.line_discount = 1600 and i.net_amount = 6400,
+    format('line: %s %s %s %s %s', i.packed_qty, i.line_subtotal, i.line_total, i.line_discount, i.net_amount);
+  assert o.subtotal = 8000 and o.voucher_discount = 1600 and o.total = 6400 and o.commission_base = 6400 and o.rebilled_at is not null,
+    format('order: %s %s %s %s', o.subtotal, o.voucher_discount, o.total, o.commission_base);
+  assert o.vat_amount = 685.71 and o.vatable_sales = 5714.29, format('vat: %s %s', o.vat_amount, o.vatable_sales);   -- 6,400 / 1.12
+  assert (select amount from app.order_discounts where order_id = v and kind = 'voucher' and deleted_at is null) = 1600, 'voucher line 1,600';
+  assert (select amount from app.commissions where order_id = v and status = 'pending') = 320, 'commission 5% of 6,400';
+  assert (select -sum(qty) from app.stock_movements where order_id = v and kind = 'order_out' and item_type = 'product') = 8, 'stock out 8';
+  assert exists (select 1 from app.notifications where kind = 'order_changed' and data ->> 'order_id' = v::text
+    and user_id = '00000000-0000-0000-0000-000000000030'), 'customer told about the new total';
+  assert exists (select 1 from app.notifications where kind = 'packed_qty_changed' and body like '%8,000.00 → 6,400.00%'), 'boss told old and new total';
+end $$;
+
+-- 5. payment first: GCash order below 5,000 cannot be packed until paid; a big one can
+update app.app_settings set value = '5000' where key = 'prepaid_verify_below';
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$ declare r jsonb; begin
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'payment_method','gcash', 'confirm_now', true,
+    'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',2))));
+  perform set_config('test.small_order', r ->> 'order_id', false);
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'payment_method','gcash', 'confirm_now', true,
+    'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',5))));
+  perform set_config('test.big_order', r ->> 'order_id', false);
+  assert (select payment_first from app.v_orders where id = current_setting('test.small_order')::uuid), 'small order marked payment first';
+  assert not (select payment_first from app.v_orders where id = current_setting('test.big_order')::uuid), 'order at 5,000 is not small';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$ declare ok boolean := false; begin
+  begin perform app.set_order_status(current_setting('test.small_order')::uuid, 'packing'); exception when others then ok := sqlerrm like 'Payment first%'; end;
+  assert ok, 'unpaid small prepaid order must not be packed';
+  perform app.set_order_status(current_setting('test.big_order')::uuid, 'packing');
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+select app.record_payment(current_setting('test.small_order')::uuid, 2000, 'gcash') is not null as paid_small;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+select app.set_order_status(current_setting('test.small_order')::uuid, 'packing');
+reset role;
+do $$ begin
+  assert (select status from app.orders where id = current_setting('test.small_order')::uuid) = 'packing', 'paid small order can be packed';
+  assert exists (select 1 from app.notifications where kind = 'payment_first' and data ->> 'order_id' = current_setting('test.small_order')), 'customer asked to pay first';
+  assert not exists (select 1 from app.notifications where kind = 'payment_first' and data ->> 'order_id' = current_setting('test.big_order')), 'big order: no pay-first message';
+end $$;
+update app.app_settings set value = 'null' where key = 'prepaid_verify_below';
+
+-- 6. overdue customer: a new CREDIT order is flagged to the boss; a COD order is not
+update app.orders set payment_method = 'credit_7', due_date = current_date - 3, payment_status = 'overdue'
+  where id = current_setting('test.short_order')::uuid;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$ declare r jsonb; c jsonb; begin
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'payment_method','credit_7', 'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',1))));
+  c := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'payment_method','cod', 'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',1))));
+  assert (select overdue_flagged from app.v_orders where id = (r ->> 'order_id')::uuid), 'credit order from overdue customer is flagged';
+  assert not (select overdue_flagged from app.v_orders where id = (c ->> 'order_id')::uuid), 'COD order is not flagged';
+  perform set_config('test.flag_order', r ->> 'order_id', false);
+end $$;
+reset role;
+do $$ begin
+  assert exists (select 1 from app.notifications where kind = 'overdue_customer_order' and data ->> 'order_id' = current_setting('test.flag_order')
+    and body like '%6,400.00%'), 'boss told, with the overdue amount';
+end $$;
+
+-- 4. reminder: a New order waiting 31 minutes is reminded once, not again right away
+update app.orders set created_at = now() - interval '31 minutes' where id = current_setting('test.flag_order')::uuid;
+do $$ declare n int; begin
+  n := app.job_remind_new_orders();
+  assert n >= 1, 'waiting order reminded';
+  assert exists (select 1 from app.notifications where kind = 'new_order_waiting' and data ->> 'order_id' = current_setting('test.flag_order')), 'reminder notification made';
+  assert app.job_remind_new_orders() = 0, 'no second reminder straight away';
+end $$;
+select 'flow fixes OK' as result;

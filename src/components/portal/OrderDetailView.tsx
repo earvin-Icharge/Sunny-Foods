@@ -13,7 +13,7 @@ import { ProductPhoto, StatusTracker, useName } from "./shared";
 
 type Data = {
   order: Record<string, unknown> & { id: string; order_no: string; status: string; payment_status: string; delivery_method: string; total: number; paid_amount: number };
-  items: { id: string; product_name: string; unit: string; qty: number; is_free: boolean; free_reason: string | null; unit_price: number; line_total: number; photo_url: string | null }[];
+  items: { id: string; product_name: string; unit: string; qty: number; packed_qty: number | null; is_free: boolean; free_reason: string | null; unit_price: number; line_total: number; photo_url: string | null }[];
   discounts: Discount[]; payments: { amount: number; method: string; paid_at: string; reference: string | null }[]; prices_include_vat: boolean;
 };
 
@@ -60,6 +60,10 @@ export function OrderDetailView({ id, placed }: { id: string; placed?: boolean }
       </div>
       <section className="card"><StatusTracker status={o.status} pickup={o.delivery_method === "pickup"} /></section>
       {Boolean(o.changed_by_staff) && <p className="rounded-xl bg-gold/20 p-3 text-sm">{t("changedByStaff")}</p>}
+      {d.items.some((i) => i.packed_qty !== null && Number(i.packed_qty) !== Number(i.qty)) && <p className="rounded-xl bg-gold/20 p-3 text-sm">{t("packedChanged")}</p>}
+      {Boolean(o.pay_first) && o.payment_status !== "paid" && (
+        <p className="rounded-xl bg-st-packing/10 p-3 text-sm font-semibold text-st-packing">💳 {t("payFirstBanner")}</p>
+      )}
       {o.status === "cancelled" && o.cancel_reason ? <p className="rounded-xl bg-st-problem/10 p-3 text-sm">{t("cancelReason")}: {String(o.cancel_reason)}</p> : null}
 
       <section className="card grid gap-1 text-sm sm:grid-cols-2">
@@ -78,7 +82,8 @@ export function OrderDetailView({ id, placed }: { id: string; placed?: boolean }
               <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl"><ProductPhoto url={i.photo_url} /></div>
               <div className="min-w-0 flex-1">
                 <div className="font-semibold">{name(i, "product_name") || i.product_name} {i.is_free && <span className="rounded bg-st-ok/15 px-1.5 text-xs text-st-ok">{tb("freeItem")}</span>}</div>
-                <div className="text-sm text-brown/60">{qty(i.qty)} {i.unit} × {peso(i.unit_price)}</div>
+                <div className="text-sm text-brown/60">{qty(i.packed_qty ?? i.qty)} {i.unit} × {peso(i.unit_price)}
+                  {i.packed_qty !== null && Number(i.packed_qty) !== Number(i.qty) ? <span className="ml-1 rounded bg-gold/30 px-1.5 text-xs text-brown">{t("orderedQty", { qty: qty(i.qty) })}</span> : null}</div>
               </div>
               <span className="font-semibold">{peso(i.line_total)}</span>
             </li>

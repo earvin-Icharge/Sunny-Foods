@@ -7,7 +7,7 @@ import { PhotoInput } from "@/components/ui/PhotoInput";
 import { useAction } from "@/components/ui/useAction";
 import { peso } from "@/lib/format";
 import { AssignDriverForm } from "../orders/[id]/OrderActions";
-import { dispatchOrder, markDelivered } from "./actions";
+import { dispatchOrder, handOverPickup, markDelivered } from "./actions";
 
 export type DeliveryRow = {
   id: string; orderNo: string; customer: string; contact: string | null; phone: string | null; address: string | null; lat: number | null; lng: number | null;
@@ -15,7 +15,7 @@ export type DeliveryRow = {
   balance: number | null; driverId: string | null; driverName: string | null; notes: string | null; scheduled: string; items: string[]; focus: boolean;
 };
 
-export function DeliveryCard({ d, isDriver, canAct, canOpenOrder, drivers }: { d: DeliveryRow; isDriver: boolean; canAct: boolean; canOpenOrder: boolean; drivers: { id: string; name: string }[] }) {
+export function DeliveryCard({ d, isDriver, canAct, canPickup, canOpenOrder, drivers }: { d: DeliveryRow; isDriver: boolean; canAct: boolean; canPickup: boolean; canOpenOrder: boolean; drivers: { id: string; name: string }[] }) {
   const t = useTranslations("deliveries");
   const tb = useTranslations("orderBreakdown");
   const tc = useTranslations("common");
@@ -25,7 +25,9 @@ export function DeliveryCard({ d, isDriver, canAct, canOpenOrder, drivers }: { d
   const mapUrl = d.lat !== null && d.lng !== null ? `https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}`
     : d.address ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d.address)}` : null;
   const collectCash = ["cash", "cod"].includes(d.payment) && d.paymentStatus !== "paid";
-  const canDeliver = canAct && (d.status === "out_for_delivery" || (pickup && d.status === "packed"));
+  // Warehouse (may pack, may not deliver) hands over pickup orders only, without recording cash.
+  const handOverOnly = !canAct && canPickup && pickup && d.status === "packed";
+  const canDeliver = handOverOnly || (canAct && (d.status === "out_for_delivery" || (pickup && d.status === "packed")));
   return (
     <div className={`card grid gap-3 ${d.focus ? "ring-2 ring-sunny" : ""}`}>
       <div className="flex items-start justify-between gap-2">
@@ -59,10 +61,12 @@ export function DeliveryCard({ d, isDriver, canAct, canOpenOrder, drivers }: { d
         <button className="btn-primary" onClick={() => setOpen(true)}>{pickup ? `✓ ${t("markPickedUp")}` : `✓ ${t("markDelivered")}`}</button>
       )}
       {canDeliver && open && (
-        <form className="grid gap-3 rounded-xl bg-cream-light p-3" action={(fd) => run(() => markDelivered(d.id, pickup, fd), { success: t("deliveredDone") })}>
+        <form className="grid gap-3 rounded-xl bg-cream-light p-3" action={(fd) => run(() => (handOverOnly ? handOverPickup(d.id, fd) : markDelivered(d.id, pickup, fd)), { success: t("deliveredDone") })}>
           <PhotoInput name="proof" required={!pickup} label={pickup ? t("proofOptional") : t("proofRequired")} />
-          <label><span className="label">{t("collected")}</span>
-            <input className="input" name="collected" type="number" step="0.01" min="0" defaultValue={collectCash && d.balance ? d.balance.toFixed(2) : "0"} /></label>
+          {handOverOnly ? (collectCash && <p className="rounded-lg bg-gold/20 p-2 text-sm">{t("cashByOffice")}</p>) : (
+            <label><span className="label">{t("collected")}</span>
+              <input className="input" name="collected" type="number" step="0.01" min="0" defaultValue={collectCash && d.balance ? d.balance.toFixed(2) : "0"} /></label>
+          )}
           <label><span className="label">{t("notes")}</span><input className="input" name="notes" /></label>
           <div className="flex gap-2">
             <button className="btn-primary flex-1" disabled={pending}>{pending ? "…" : t("confirmDelivered")}</button>

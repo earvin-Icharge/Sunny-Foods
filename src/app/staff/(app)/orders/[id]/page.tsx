@@ -72,6 +72,9 @@ export default async function OrderPage({ params }: PageProps<"/staff/orders/[id
         {status === "cancelled" && o.cancel_reason ? <p className="mt-3 text-st-problem">{t("cancelReason")}: {String(o.cancel_reason)}</p> : null}
         {o.changed_by_staff ? <p className="mt-2 text-sm text-brown/60">{t("changedByStaff")}</p> : null}
         {o.manual_discount_flagged ? <p className="mt-2 rounded-lg bg-gold/20 p-2 text-sm">⚑ {t("manualDiscountFlagged", { reason: String(o.manual_discount_reason ?? "") })}</p> : null}
+        {o.overdue_flagged ? <p className="mt-2 rounded-lg bg-st-problem/10 p-2 text-sm text-st-problem">⚑ {t("overdueFlagged")}</p> : null}
+        {o.payment_first ? <p className="mt-2 rounded-lg bg-st-packing/10 p-2 text-sm text-st-packing">💳 {t("payFirstNotice")}</p> : null}
+        {o.rebilled_at ? <p className="mt-2 rounded-lg bg-gold/20 p-2 text-sm">⚖️ {t("rebilledNotice")}</p> : null}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
@@ -102,10 +105,10 @@ export default async function OrderPage({ params }: PageProps<"/staff/orders/[id
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold">{localName(i, locale) || String(i.product_name)} {i.is_free ? <b className="text-st-ok">({tb("freeItem")})</b> : null}</div>
-                      <div className="text-xs text-brown/60">{String(i.sku ?? "")}{i.packed_qty !== null && Number(i.packed_qty) !== Number(i.qty) ? ` · ${t("packedQty")}: ${qty(i.packed_qty as number)}` : ""}</div>
+                      <div className="text-xs text-brown/60">{String(i.sku ?? "")}{i.packed_qty !== null && Number(i.packed_qty) !== Number(i.qty) ? ` · ${t("orderedQty")}: ${qty(i.qty as number)}` : ""}</div>
                     </div>
                     <div className="text-right">
-                      <div className="font-bold">× {qty(i.qty as number)} {String(i.unit)}</div>
+                      <div className="font-bold">× {qty((i.packed_qty ?? i.qty) as number)} {String(i.unit)}</div>
                       {showMoney && <div className="text-sm text-brown/70">{peso(i.unit_price as number)} · {peso(i.line_total as number)}</div>}
                     </div>
                   </li>

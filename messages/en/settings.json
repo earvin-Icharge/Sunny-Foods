@@ -1,4 +1,5 @@
 {
+  "cutoffTime": "Order cut-off time", "cutoffTimeHint": "Customer and agent orders after this time get one more day. Empty = no cut-off.", "leadDays": "Days before delivery", "leadDaysHint": "1 = next day, 0 = same day (for orders before the cut-off).", "payFirstBelow": "Pay first below (₱)", "payFirstBelowHint": "Bank transfer / GCash / Maya orders below this amount are packed only after payment is verified. Empty = off.", "reminderMinutes": "Remind about new orders after (minutes)", "reminderMinutesHint": "If a new order is still not confirmed. 0 = off.",
   "androidApps": "Android apps", "androidAppsText": "Download links and versions of the 3 Android apps",
   "title": "Settings", "general": "General settings", "generalText": "VAT, delivery fees and days, company details on documents",
   "users": "Users & teams", "usersText": "Staff logins, roles, teams, per-person access",

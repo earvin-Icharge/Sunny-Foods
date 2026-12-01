@@ -1,4 +1,5 @@
 {
+  "cutoffTime": "Cut-off na oras ng order", "cutoffTimeHint": "Ang mga order ng customer at agent pagkatapos nito ay madadagdagan ng isang araw. Walang laman = walang cut-off.", "leadDays": "Mga araw bago ang delivery", "leadDaysHint": "1 = kinabukasan, 0 = parehong araw (para sa order bago ang cut-off).", "payFirstBelow": "Bayad muna kapag mas mababa sa (₱)", "payFirstBelowHint": "Ang mga order na Bank transfer / GCash / Maya na mas mababa rito ay ipa-pack lang kapag na-verify ang bayad. Walang laman = off.", "reminderMinutes": "Paalala sa bagong order pagkatapos ng (minuto)", "reminderMinutesHint": "Kung hindi pa nakukumpirma ang bagong order. 0 = off.",
   "androidApps": "Mga Android app", "androidAppsText": "Mga download link at bersyon ng 3 Android app",
   "title": "Settings", "general": "Pangkalahatang settings", "generalText": "VAT, delivery fee at mga araw, detalye ng kompanya sa mga dokumento",
   "users": "Mga user at team", "usersText": "Login ng staff, mga role, team, access bawat tao",

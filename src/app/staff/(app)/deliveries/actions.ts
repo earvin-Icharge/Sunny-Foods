@@ -15,6 +15,16 @@ export async function markDelivered(orderId: string, isPickup: boolean, fd: Form
   });
 }
 
+/** Pickup at the plant: whoever packs (warehouse) may hand the order over. Cash is recorded by the office, not here. */
+export async function handOverPickup(orderId: string, fd: FormData) {
+  return runAction({ area: "internal", module: "packing", level: 3, revalidate: ["/staff/deliveries", "/staff/packing", `/staff/orders/${orderId}`] }, async (tx) => {
+    const photo = fd.get("proof") as File | null;
+    const proofPath = photo && photo.size > 0 ? await uploadFile(photo, `deliveries/${orderId}`) : null;
+    await tx`select app.mark_delivered(${orderId}::uuid, ${proofPath}, 0, ${(fd.get("notes") as string) || null})`;
+    return null;
+  });
+}
+
 export async function dispatchOrder(orderId: string) {
   return runAction({ area: "internal", module: "deliveries", level: 3, revalidate: ["/staff/deliveries", `/staff/orders/${orderId}`] }, async (tx) => {
     await tx`select app.set_order_status(${orderId}::uuid, 'out_for_delivery', null)`;

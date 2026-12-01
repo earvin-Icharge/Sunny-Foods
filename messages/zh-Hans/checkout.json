@@ -1,4 +1,5 @@
 {
+  "cutoffHint": "今天 {time} 前下单，最早 {date} 送货。", "earliestHint": "最早日期：{date}。", "payFirstNote": "请先付款：付款确认后我们才会包装此订单。下单后请上传付款凭证。",
   "title": "购物车与结账", "loading": "加载中…", "emptyCart": "您的购物车是空的。", "goShopping": "去选购",
   "orderingFor": "为谁下单：{name}", "cart": "商品", "employeeRate": "员工价", "addMore": "继续添加产品",
   "delivery": "配送", "noFee": "免费", "pickupDate": "自提日期", "deliveryDate": "送货日期",
@@ -12,6 +13,7 @@
   "summary": "订单摘要", "placeOrder": "提交订单",
   "confirmNote": "Sunny Foods 会确认您的订单。如有任何变动会通知您。",
   "errors": {
+    "date_too_soon": "日期太早。最早可选日期为 {date}。",
     "generic": "有些地方不对。请检查您的订单。", "offline": "没有网络连接。请重试。",
     "customer_not_approved": "您的账户尚未获批，暂时不能下单。",
     "min_order": "最低订单金额为 {amount}。", "payment_method_required": "请选择付款方式。",

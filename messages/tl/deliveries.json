@@ -1,4 +1,5 @@
 {
+  "cashByOffice": "Ang bayad sa order na ito ay itatala ng opisina, hindi rito.",
   "title": "Mga delivery", "myDeliveries": "Mga delivery ko", "driverHelp": "Mga delivery ngayong araw, ayon sa oras. I-tap ang Tawagan o Mapa, tapos ang Markahang na-deliver kasama ang litrato.",
   "show": "Ipakita", "none": "Walang delivery sa araw na ito.", "call": "Tawagan", "map": "Mapa", "collect": "Kolektahin", "noDriver": "Wala pang driver",
   "dispatch": "Ipadala para i-deliver", "dispatched": "Nasa delivery na", "assignFirst": "Mag-assign muna ng driver",

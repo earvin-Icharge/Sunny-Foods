@@ -1,4 +1,5 @@
 {
+  "orderedQty": "in-order {qty}", "packedChanged": "Iba ang na-pack namin sa in-order mo. Ang total ay ayon sa na-pack.", "payFirstBanner": "Magbayad at i-upload ang proof. Ipa-pack namin ang order kapag na-verify na ang bayad.",
   "loading": "Naglo-load…",
   "close": "Isara",
   "save": "I-save",

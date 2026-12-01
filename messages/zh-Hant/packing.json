@@ -1,4 +1,5 @@
 {
+  "payFirst": "等待付款 — 暫不包裝",
   "title": "包裝", "subtitle": "送貨日期最早的優先。點選訂單開始包裝。", "nothingToPack": "目前沒有需要包裝的訂單。🎉",
   "start": "開始包裝", "continue": "繼續包裝", "readyToStart": "此訂單可以開始包裝。", "alreadyPacked": "此訂單已包裝完成。",
   "noBatch": "無批次，請詢問老闆", "location": { "freezer_1": "冷凍庫 1", "freezer_2": "冷凍庫 2", "chiller": "冷藏庫", "shelf": "貨架" },

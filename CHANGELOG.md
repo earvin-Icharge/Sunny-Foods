@@ -2,6 +2,14 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.4.0 — 2026-12-01
+- Short packing: when fewer packs are sent than ordered, the bill and the delivery receipt now follow what was packed. The boss and the customer are told.
+- Order cut-off: customers and agents ordering after the cut-off time (12:00 noon) get one more day before delivery. Change it in Settings → General.
+- Warehouse can hand over pickup orders. Payment is still recorded by the office.
+- Reminder when a new order is still not confirmed after 30 minutes.
+- "Pay first" rule for small bank transfer / GCash / Maya orders (off until an amount is set in Settings → General).
+- A new credit order from a customer with an overdue bill is flagged to the boss.
+
 ## 0.3.0 — 2026-12-01
 - New "Get the Android app" page (link on every login page and in Settings): download the Staff, Order or Agent app, with its version and install steps. Inside the app it shows when a newer version is ready.
 - New app icons with the Sunny Foods sun (STAFF, ORDER and AGENT labels).

@@ -1,4 +1,5 @@
 {
+  "cutoffHint": "Order before {time} today for delivery from {date}.", "earliestHint": "Earliest date: {date}.", "payFirstNote": "Please pay first: we pack this order after your payment is verified. Upload your proof after ordering.",
   "title": "Cart & checkout", "loading": "Loading…", "emptyCart": "Your cart is empty.", "goShopping": "Go shopping",
   "orderingFor": "Ordering for: {name}", "cart": "Items", "employeeRate": "Employee rate", "addMore": "Add more products",
   "delivery": "Delivery", "noFee": "No fee", "pickupDate": "Pickup date", "deliveryDate": "Delivery date",
@@ -12,6 +13,7 @@
   "summary": "Order summary", "placeOrder": "Place order",
   "confirmNote": "Sunny Foods will confirm your order. You will be told if anything changes.",
   "errors": {
+    "date_too_soon": "Too soon. The earliest date you can choose is {date}.",
     "generic": "Something is not right. Please check your order.", "offline": "No internet connection. Please try again.",
     "customer_not_approved": "Your account is not approved yet, so you cannot order.",
     "min_order": "Minimum order is {amount}.", "payment_method_required": "Choose how you will pay.",

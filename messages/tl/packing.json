@@ -1,4 +1,5 @@
 {
+  "payFirst": "Naghihintay ng bayad — huwag munang i-pack",
   "title": "Packing", "subtitle": "Nauuna ang pinakamaagang petsa ng delivery. I-tap ang order para i-pack ito.", "nothingToPack": "Walang ipa-pack ngayon. 🎉",
   "start": "Simulan ang packing", "continue": "Ituloy ang packing", "readyToStart": "Handa nang i-pack ang order na ito.", "alreadyPacked": "Na-pack na ang order na ito.",
   "noBatch": "walang batch — magtanong sa boss", "location": { "freezer_1": "Freezer 1", "freezer_2": "Freezer 2", "chiller": "Chiller", "shelf": "Estante" },

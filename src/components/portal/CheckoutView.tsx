@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { api, postJson } from "@/lib/portal-client";
-import { peso } from "@/lib/format";
+import { date as fmtDate, peso } from "@/lib/format";
 import { OrderBreakdownClient } from "@/components/orders/OrderBreakdownClient";
 import type { Discount } from "@/components/orders/OrderBreakdown";
 import { useToast } from "@/components/ui/Toast";
@@ -17,7 +17,8 @@ type Options = {
   addresses: { id: string; label: string; is_default: boolean; address: string | null }[];
   settings: { min_order_amount: number; delivery_fees: Record<string, number>; free_delivery_over: number | null;
     no_delivery_weekdays: number[]; time_windows: string[]; pickup_address: string | null; prices_include_vat: boolean;
-    today: string; blocked_dates: string[] };
+    today: string; blocked_dates: string[];
+    earliest_date?: string; cutoff_time?: string | null; prepaid_verify_below?: number | null };
   vouchers: { id: string; name: string; code: string; type: string; value: number; value_kind: string; min_order: number; end_at: string | null }[];
   employee_allowance: { product_id: string | null; monthly_amount: number | null; monthly_packs: number | null; spent: number; packs_used: number }[] | null;
 };
@@ -43,6 +44,7 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
   mode: "portal" | "agent"; customerId?: string; catalogHref: string; ordersHref: string; allowVoucher?: boolean;
 }) {
   const t = useTranslations("checkout");
+  const locale = useLocale();
   const tb = useTranslations("orderBreakdown");
   const name = useName();
   const router = useRouter();
@@ -124,9 +126,12 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
     else setVoucher(null);
   }
 
+  // Earliest day the customer may choose (order cut-off + lead days, set by the boss in Settings)
+  const earliest = opt?.settings.earliest_date ?? (opt ? addDays(opt.settings.today, 1) : "");
   function dateProblem(d: string): string | null {
     if (!opt || !d) return null;
     if (d < opt.settings.today) return t("errors.date_in_past");
+    if (d < earliest) return t("errors.date_too_soon", { date: fmtDate(earliest, locale) });
     const dow = new Date(d + "T00:00:00Z").getUTCDay();
     if (opt.settings.no_delivery_weekdays.includes(dow) || opt.settings.blocked_dates.includes(d)) return t("errors.date_blocked");
     return null;
@@ -135,7 +140,7 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
   function errorText(code: string, q?: Quote | null): string {
     if (code.startsWith("voucher_")) return voucherText(code.slice(8), q?.voucher ?? null);
     const key = `errors.${code}`;
-    return t.has(key) ? t(key, { amount: peso(opt?.settings.min_order_amount ?? 0) }) : t("errors.generic");
+    return t.has(key) ? t(key, { amount: peso(opt?.settings.min_order_amount ?? 0), date: fmtDate(earliest, locale) }) : t("errors.generic");
   }
   function voucherText(reason: string, v: Quote["voucher"]): string {
     const key = `voucherReasons.${reason}`;
@@ -228,8 +233,11 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
           {method === "pickup" && opt.settings.pickup_address && <p className="text-sm text-brown/70">📍 {String(opt.settings.pickup_address)}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             <label><span className="label">{method === "pickup" ? t("pickupDate") : t("deliveryDate")}</span>
-              <input type="date" className="input" min={addDays(opt.settings.today, 1)} value={date} onChange={(e) => setDate(e.target.value)} />
+              <input type="date" className="input" min={earliest} value={date} onChange={(e) => setDate(e.target.value)} />
               {dateProblem(date) && <span className="mt-1 block text-sm text-st-problem">{dateProblem(date)}</span>}
+              <span className="mt-1 block text-xs text-brown/60">
+                {opt.settings.cutoff_time ? t("cutoffHint", { time: opt.settings.cutoff_time, date: fmtDate(earliest, locale) }) : t("earliestHint", { date: fmtDate(earliest, locale) })}
+              </span>
               <span className="mt-1 block text-xs text-brown/60">{t("noDeliveryDays")}</span>
             </label>
             {method !== "pickup" && (
@@ -266,6 +274,10 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
             ))}
           </div>
           {(paySel === "bank_transfer" || paySel === "gcash" || paySel === "maya") && <p className="text-sm text-brown/70">{t("proofHint")}</p>}
+          {(paySel === "bank_transfer" || paySel === "gcash" || paySel === "maya") && typeof opt.settings.prepaid_verify_below === "number"
+            && quote && Number(quote.total) < opt.settings.prepaid_verify_below && (
+            <p className="rounded-xl bg-st-packing/10 p-3 text-sm font-semibold text-st-packing">{t("payFirstNote")}</p>
+          )}
           {allowance && (
             <p className="rounded-xl bg-st-ok/10 p-3 text-sm">
               {t("employeeLimit", { left: peso(Math.max(Number(allowance.monthly_amount) - Number(allowance.spent), 0)), limit: peso(allowance.monthly_amount) })}

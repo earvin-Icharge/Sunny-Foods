@@ -4,7 +4,8 @@ import { asSystem } from "@/lib/db";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { uploadBuffer } from "@/lib/storage";
 
-const NUM_KEYS = ["vat_rate", "min_order_amount", "expiry_alert_days", "agent_portal_readonly_days", "voucher_attempt_limit"];
+const NUM_KEYS = ["vat_rate", "min_order_amount", "expiry_alert_days", "agent_portal_readonly_days", "voucher_attempt_limit",
+  "order_lead_days", "new_order_reminder_minutes"];
 const BOOL_KEYS = ["prices_include_vat", "discount_before_vat", "delivery_fee_vatable"];
 const TEXT_KEYS = ["receipt_footer", "pickup_address"];
 
@@ -26,6 +27,13 @@ export async function saveGeneralSettings(fd: FormData) {
     };
     const free = String(fd.get("free_delivery_over") ?? "").trim();
     values.free_delivery_over = free === "" ? null : Number(free);
+    // Order cut-off (Manila time, HH:MM; empty = no cut-off) and "payment first" amount (empty = off)
+    const cutoff = String(fd.get("order_cutoff_time") ?? "").trim();
+    if (cutoff !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(cutoff)) throw new UserError("Cut-off time must look like 12:00.");
+    values.order_cutoff_time = cutoff;
+    const payFirst = String(fd.get("prepaid_verify_below") ?? "").trim();
+    if (payFirst !== "" && !(Number(payFirst) >= 0)) throw new UserError("Invalid number: prepaid_verify_below");
+    values.prepaid_verify_below = payFirst === "" || Number(payFirst) === 0 ? null : Number(payFirst);
     values.no_delivery_weekdays = fd.getAll("no_delivery_weekdays").map((x) => Number(x));
     values.time_windows = String(fd.get("time_windows") ?? "").split(/\n|,/).map((s) => s.trim()).filter(Boolean);
     values.company = {

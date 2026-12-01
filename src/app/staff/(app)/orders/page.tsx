@@ -26,7 +26,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/staff/ord
   const flagged = s("flagged") === "1";
   const rows = await readAs(user, (tx) => tx`
     select id, order_no, customer_name, source, status, delivery_date, time_window, delivery_method, payment_status, total,
-      manual_discount_flagged, driver_name, created_at
+      manual_discount_flagged, driver_name, created_at, overdue_flagged, payment_first
     from app.v_orders
     where deleted_at is null
       and (${status} = 'all' or (${status} = 'active' and status not in ('completed','cancelled')) or status = ${status})
@@ -72,6 +72,8 @@ export default async function OrdersPage({ searchParams }: PageProps<"/staff/ord
                   <b>{String(o.order_no)}</b>
                   <span className="rounded bg-cream px-2 text-xs font-semibold">{t(`source.${o.source}`)}</span>
                   {o.manual_discount_flagged ? <span className="rounded bg-gold/30 px-2 text-xs font-semibold">{t("flagged")}</span> : null}
+                  {o.overdue_flagged ? <span className="rounded bg-st-problem/15 px-2 text-xs font-semibold text-st-problem">{t("overdueBadge")}</span> : null}
+                  {o.payment_first ? <span className="rounded bg-st-packing/15 px-2 text-xs font-semibold text-st-packing">{t("payFirstBadge")}</span> : null}
                 </div>
                 <div className="truncate text-brown/80">{String(o.customer_name)}</div>
                 <div className="text-xs text-brown/60">

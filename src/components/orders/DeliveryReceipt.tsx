@@ -72,7 +72,8 @@ export async function DeliveryReceipt({ user, orderId, kind }: { user: SessionUs
             return (
               <tr key={String(i.id)} className="border-b border-gray-300 align-top">
                 <td className="py-1.5">{localName({ ...i, name: i.product_name }, locale)} {i.is_free ? <b>({t("freeItem")})</b> : null}<div className="text-xs text-gray-500">{String(i.sku ?? "")}</div></td>
-                <td className="py-1.5 text-right">{qty(i.qty as number)} {String(i.unit)}</td>
+                <td className="py-1.5 text-right">{qty((kind === "picking" ? i.qty : i.packed_qty ?? i.qty) as number)} {String(i.unit)}
+                  {kind !== "picking" && i.packed_qty !== null && Number(i.packed_qty) !== Number(i.qty) ? <div className="text-xs text-gray-500">{t("orderedQty")}: {qty(i.qty as number)}</div> : null}</td>
                 {kind === "picking" && <td className="py-1.5 text-xs">{itemPicks.map((p, k) => <div key={k}>{p.batch_no ? `${p.batch_no} · ${p.location} · ${qty(p.required_qty as number)}` : `— ${qty(p.required_qty as number)}`}</div>)}</td>}
                 {kind === "picking" && <td className="py-1.5 text-center">☐</td>}
                 {showPrices && <><td className="py-1.5 text-right">{peso(i.unit_price as number)}</td><td className="py-1.5 text-right">{peso(i.line_total as number)}</td></>}

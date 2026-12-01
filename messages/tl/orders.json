@@ -1,4 +1,5 @@
 {
+  "overdueBadge": "Overdue na customer", "payFirstBadge": "Bayad muna", "orderedQty": "In-order", "overdueFlagged": "May overdue na bayarin ang customer na ito at nag-order ulit nang credit. Para sa review ng boss.", "payFirstNotice": "Bayad muna: i-pack lang ang order na ito kapag na-verify na ang bayad.", "rebilledNotice": "Iba ang na-pack na dami sa in-order. Ang total ay ayon na sa na-pack.",
   "title": "Mga order", "newOrder": "Bagong order", "editOrder": "I-edit ang order", "editHelp": "Sasabihan ang customer sa anumang pagbabagong ise-save mo.",
   "active": "Bukas", "all": "Lahat", "searchOrders": "Hanapin ang order no. o customer", "deliveryDate": "Petsa ng delivery", "pickupDate": "Petsa ng pickup",
   "allSources": "Lahat ng pinagmulan", "source": { "portal": "Portal", "agent": "Agent", "staff": "Staff" },

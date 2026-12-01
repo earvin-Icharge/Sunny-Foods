@@ -37,6 +37,10 @@ export function GeneralForm({ s, canEdit }: { s: Record<string, unknown>; canEdi
           <Field label={t("freeDeliveryOver")} hint={t("freeDeliveryHint")}><Input name="free_delivery_over" type="number" min="0" step="0.01" defaultValue={n("free_delivery_over")} /></Field>
           <Field label={t("minOrder")}><Input name="min_order_amount" type="number" min="0" step="0.01" defaultValue={n("min_order_amount")} /></Field>
           <Field label={t("timeWindows")} hint={t("timeWindowsHint")}><Textarea name="time_windows" defaultValue={windows.join("\n")} /></Field>
+          <Field label={t("cutoffTime")} hint={t("cutoffTimeHint")}><Input name="order_cutoff_time" type="time" className="min-w-[9.5rem]" defaultValue={n("order_cutoff_time")} /></Field>
+          <Field label={t("leadDays")} hint={t("leadDaysHint")}><Input name="order_lead_days" type="number" min="0" step="1" defaultValue={n("order_lead_days") || "1"} /></Field>
+          <Field label={t("payFirstBelow")} hint={t("payFirstBelowHint")}><Input name="prepaid_verify_below" type="number" min="0" step="0.01" defaultValue={n("prepaid_verify_below")} /></Field>
+          <Field label={t("reminderMinutes")} hint={t("reminderMinutesHint")}><Input name="new_order_reminder_minutes" type="number" min="0" step="1" defaultValue={n("new_order_reminder_minutes") || "30"} /></Field>
           <div className="sm:col-span-3">
             <span className="label">{t("noDeliveryDays")}</span>
             <div className="flex flex-wrap gap-3">

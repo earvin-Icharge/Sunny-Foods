@@ -1,4 +1,5 @@
 {
+  "overdueBadge": "Overdue customer", "payFirstBadge": "Pay first", "orderedQty": "Ordered", "overdueFlagged": "This customer has an overdue bill and ordered on credit again. For the boss to review.", "payFirstNotice": "Payment first: pack this order only after the payment is verified.", "rebilledNotice": "The packed quantity was different from the order. The total now follows what was packed.",
   "title": "Orders", "newOrder": "New order", "editOrder": "Edit order", "editHelp": "The customer is told about any change you save.",
   "active": "Open", "all": "All", "searchOrders": "Search order no. or customer", "deliveryDate": "Delivery date", "pickupDate": "Pickup date",
   "allSources": "All sources", "source": { "portal": "Portal", "agent": "Agent", "staff": "Staff" },

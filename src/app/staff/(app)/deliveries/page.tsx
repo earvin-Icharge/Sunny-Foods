@@ -32,7 +32,7 @@ export default async function DeliveriesPage({ searchParams }: PageProps<"/staff
             or (status in ('confirmed','packing','packed','out_for_delivery') and (coalesce(scheduled_date, delivery_date) is null or coalesce(scheduled_date, delivery_date) <= ${day}::date))
             or (status in ('delivered','completed') and (delivered_at at time zone 'Asia/Manila')::date = ${day}::date))`;
     const ids = rows.map((r) => String(r.id));
-    const items = ids.length ? await tx`select order_id, product_name, name_zh_hans, name_zh_hant, name_tl, qty, unit
+    const items = ids.length ? await tx`select order_id, product_name, name_zh_hans, name_zh_hant, name_tl, coalesce(packed_qty, qty) as qty, unit
       from app.v_order_items where order_id = any(${ids}::uuid[]) and deleted_at is null order by sort` : [];
     const drivers = !isDriver && can(user.perms, "deliveries", 3)
       ? await tx`select id, full_name from app.profiles where role_key = 'driver' and active and deleted_at is null order by full_name` : [];
@@ -67,7 +67,7 @@ export default async function DeliveriesPage({ searchParams }: PageProps<"/staff
       {list.length === 0 ? <Empty>{t("none")}</Empty> : (
         <div className="grid gap-3 lg:grid-cols-2">
           {list.map((d) => (
-            <DeliveryCard key={d.id} d={d} isDriver={isDriver} canAct={can(user.perms, "deliveries", 3)} canOpenOrder={can(user.perms, "orders")}
+            <DeliveryCard key={d.id} d={d} isDriver={isDriver} canAct={can(user.perms, "deliveries", 3)} canPickup={can(user.perms, "packing", 3)} canOpenOrder={can(user.perms, "orders")}
               drivers={drivers.map((x) => ({ id: String(x.id), name: String(x.full_name) }))} />
           ))}
         </div>

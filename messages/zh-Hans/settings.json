@@ -1,4 +1,5 @@
 {
+  "cutoffTime": "下单截止时间", "cutoffTimeHint": "此时间之后的客户和代理订单顺延一天。留空 = 无截止时间。", "leadDays": "送货前天数", "leadDaysHint": "1 = 次日，0 = 当天（截止时间前的订单）。", "payFirstBelow": "低于此金额须先付款 (₱)", "payFirstBelowHint": "低于此金额的银行转账 / GCash / Maya 订单，付款确认后才包装。留空 = 关闭。", "reminderMinutes": "新订单提醒（分钟后）", "reminderMinutesHint": "新订单仍未确认时提醒。0 = 关闭。",
   "androidApps": "安卓应用", "androidAppsText": "3 个安卓应用的下载链接和版本",
   "title": "设置", "general": "一般设置", "generalText": "增值税、运费和送货日、单据上的公司资料",
   "users": "用户和团队", "usersText": "职员登录账号、角色、团队、个人权限",

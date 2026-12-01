@@ -1,4 +1,5 @@
 {
+  "orderedQty": "订购 {qty}", "packedChanged": "实际包装数量与您的订购数量不同。总额按实际包装数量计算。", "payFirstBanner": "请付款并上传付款凭证。付款确认后我们才会包装此订单。",
   "loading": "加载中…",
   "close": "关闭",
   "save": "保存",

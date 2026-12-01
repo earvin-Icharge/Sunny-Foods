@@ -1,4 +1,5 @@
 {
+  "cutoffHint": "Mag-order bago mag-{time} ngayong araw para sa delivery mula {date}.", "earliestHint": "Pinakamaagang petsa: {date}.", "payFirstNote": "Magbayad muna: ipa-pack namin ang order na ito kapag na-verify na ang bayad. I-upload ang proof pagkatapos mag-order.",
   "title": "Cart at checkout", "loading": "Naglo-load…", "emptyCart": "Walang laman ang cart mo.", "goShopping": "Mamili",
   "orderingFor": "Umo-order para sa: {name}", "cart": "Mga item", "employeeRate": "Presyo pang-empleyado", "addMore": "Magdagdag pa ng produkto",
   "delivery": "Delivery", "noFee": "Walang bayad", "pickupDate": "Petsa ng pickup", "deliveryDate": "Petsa ng delivery",
@@ -12,6 +13,7 @@
   "summary": "Buod ng order", "placeOrder": "Mag-order",
   "confirmNote": "Kukumpirmahin ng Sunny Foods ang order mo. Sasabihan ka kung may magbabago.",
   "errors": {
+    "date_too_soon": "Masyadong maaga. Ang pinakamaagang petsang mapipili ay {date}.",
     "generic": "May mali. Pakitingnan ang order mo.", "offline": "Walang internet connection. Subukan ulit.",
     "customer_not_approved": "Hindi pa aprubado ang account mo, kaya hindi ka pa makakapag-order.",
     "min_order": "Ang minimum order ay {amount}.", "payment_method_required": "Piliin kung paano ka magbabayad.",

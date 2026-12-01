@@ -1,4 +1,5 @@
 {
+  "orderedQty": "In-order",
   "subtotal": "Subtotal", "deliveryFee": "Delivery fee", "free": "Libre", "total": "Total", "vatableSales": "VATable sales",
   "vatExemptSales": "VAT-exempt sales", "vat": "VAT 12%", "vatIncluded": "kasama na", "paid": "Bayad na", "balance": "Balance", "voucher": "Voucher",
   "receiptTitle": "Delivery Receipt", "pickingTitle": "Picking List", "orderNo": "Order no.", "customer": "Customer", "deliverTo": "Ide-deliver sa",

@@ -52,7 +52,7 @@ export default async function DeliveriesPage({ searchParams }: PageProps<"/staff
       driverId: (o.driver_id as string) ?? null, driverName: (o.driver_name as string) ?? null, notes: (o.notes as string) ?? null,
       scheduled: o.scheduled_date ? new Date(o.scheduled_date as string).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }) : day,
       items: items.filter((i) => i.order_id === o.id).map((i) => `${localName(i, locale) || String(i.product_name)} × ${Number(i.qty)} ${String(i.unit)}`),
-      focus: String(o.id) === focus,
+      focus: String(o.id) === focus, payFirst: Boolean(o.payment_first),
     }))
     .sort((a, b) => Number(b.focus) - Number(a.focus) || (order[a.status] ?? 9) - (order[b.status] ?? 9) || windowStart(a.timeWindow) - windowStart(b.timeWindow));
   return (

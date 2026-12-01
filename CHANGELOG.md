@@ -7,7 +7,7 @@ Newest first. Add `[critical]` after the version title to force everyone to upda
 - Order cut-off: customers and agents ordering after the cut-off time (12:00 noon) get one more day before delivery. Change it in Settings → General.
 - Warehouse can hand over pickup orders. Payment is still recorded by the office.
 - Reminder when a new order is still not confirmed after 30 minutes.
-- "Pay first" rule for small bank transfer / GCash / Maya orders (off until an amount is set in Settings → General).
+- "Pay first" rule for bank transfer / GCash / Maya orders below ₱5,000: no packing, sending out or hand-over until the payment is verified. Change the amount in Settings → General.
 - A new credit order from a customer with an overdue bill is flagged to the boss.
 
 ## 0.3.0 — 2026-12-01

@@ -1,4 +1,5 @@
 {
+  "payFirst": "等待付款 — 暫不交貨或出貨",
   "cashByOffice": "此訂單的付款由辦公室記錄，不在這裡記錄。",
   "title": "送貨", "myDeliveries": "我的送貨", "driverHelp": "今天的送貨，按時間排序。點「致電」或「地圖」，然後拍照並點「標記為已送達」。",
   "show": "顯示", "none": "這天沒有送貨。", "call": "致電", "map": "地圖", "collect": "收款", "noDriver": "尚未指派司機",

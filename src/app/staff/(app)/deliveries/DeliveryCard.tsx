@@ -12,7 +12,7 @@ import { dispatchOrder, handOverPickup, markDelivered } from "./actions";
 export type DeliveryRow = {
   id: string; orderNo: string; customer: string; contact: string | null; phone: string | null; address: string | null; lat: number | null; lng: number | null;
   status: string; method: string; courier: string | null; date: string; timeWindow: string | null; payment: string; paymentStatus: string;
-  balance: number | null; driverId: string | null; driverName: string | null; notes: string | null; scheduled: string; items: string[]; focus: boolean;
+  balance: number | null; driverId: string | null; driverName: string | null; notes: string | null; scheduled: string; items: string[]; focus: boolean; payFirst: boolean;
 };
 
 export function DeliveryCard({ d, isDriver, canAct, canPickup, canOpenOrder, drivers }: { d: DeliveryRow; isDriver: boolean; canAct: boolean; canPickup: boolean; canOpenOrder: boolean; drivers: { id: string; name: string }[] }) {
@@ -27,7 +27,7 @@ export function DeliveryCard({ d, isDriver, canAct, canPickup, canOpenOrder, dri
   const collectCash = ["cash", "cod"].includes(d.payment) && d.paymentStatus !== "paid";
   // Warehouse (may pack, may not deliver) hands over pickup orders only, without recording cash.
   const handOverOnly = !canAct && canPickup && pickup && d.status === "packed";
-  const canDeliver = handOverOnly || (canAct && (d.status === "out_for_delivery" || (pickup && d.status === "packed")));
+  const canDeliver = !d.payFirst && (handOverOnly || (canAct && (d.status === "out_for_delivery" || (pickup && d.status === "packed"))));
   return (
     <div className={`card grid gap-3 ${d.focus ? "ring-2 ring-sunny" : ""}`}>
       <div className="flex items-start justify-between gap-2">
@@ -48,12 +48,13 @@ export function DeliveryCard({ d, isDriver, canAct, canPickup, canOpenOrder, dri
       {d.notes && <p className="rounded-lg bg-cream-light p-2 text-sm">📝 {d.notes}</p>}
       <p className="text-sm">{tb(d.payment)}{collectCash && d.balance !== null ? <> · <b className="text-st-problem">{t("collect")} {peso(d.balance)}</b></> : null}</p>
       {!isDriver && <p className="text-sm text-brown/70">🚚 {d.driverName ?? t("noDriver")}</p>}
+      {d.payFirst && <p className="rounded-lg bg-st-packing/10 p-2 text-sm font-semibold text-st-packing">💳 {t("payFirst")}</p>}
 
       {!isDriver && canAct && !pickup && ["confirmed", "packing", "packed", "out_for_delivery"].includes(d.status) && drivers.length > 0 && (
         <AssignDriverForm orderId={d.id} drivers={drivers} current={d.driverId} date={d.scheduled} />
       )}
       {!isDriver && canAct && d.status === "packed" && !pickup && (
-        <button className="btn-primary" disabled={pending || !d.driverId} onClick={() => run(() => dispatchOrder(d.id), { success: t("dispatched") })}>
+        <button className="btn-primary" disabled={pending || !d.driverId || d.payFirst} onClick={() => run(() => dispatchOrder(d.id), { success: t("dispatched") })}>
           🚚 {d.driverId ? t("dispatch") : t("assignFirst")}
         </button>
       )}

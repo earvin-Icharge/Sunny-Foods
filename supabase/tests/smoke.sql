@@ -285,6 +285,47 @@ do $$ begin
   assert exists (select 1 from app.notifications where kind = 'payment_first' and data ->> 'order_id' = current_setting('test.small_order')), 'customer asked to pay first';
   assert not exists (select 1 from app.notifications where kind = 'payment_first' and data ->> 'order_id' = current_setting('test.big_order')), 'big order: no pay-first message';
 end $$;
+-- 0024: an unpaid pay-first order cannot be handed over (pickup) or sent out (truck), even after the boss let it be packed
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$ declare r jsonb; begin
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'payment_method','maya', 'confirm_now', true,
+    'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',1))));
+  perform set_config('test.unpaid_pickup', r ->> 'order_id', false);
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','own_truck',
+    'payment_method','bank_transfer', 'confirm_now', true,
+    'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',1))));
+  perform set_config('test.unpaid_truck', r ->> 'order_id', false);
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);   -- owner override: start packing
+select app.set_order_status(current_setting('test.unpaid_pickup')::uuid, 'packing'), app.set_order_status(current_setting('test.unpaid_truck')::uuid, 'packing');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);   -- warehouse packs, cannot hand over
+do $$ declare ok boolean := false; begin
+  perform app.toggle_packing_check(id, true) from app.order_packing_checks
+    where order_id in (current_setting('test.unpaid_pickup')::uuid, current_setting('test.unpaid_truck')::uuid);
+  perform app.mark_packed(current_setting('test.unpaid_pickup')::uuid);
+  perform app.mark_packed(current_setting('test.unpaid_truck')::uuid);
+  assert (select payment_first from app.v_orders where id = current_setting('test.unpaid_pickup')::uuid), 'packed unpaid order still marked payment first';
+  begin perform app.mark_delivered(current_setting('test.unpaid_pickup')::uuid, null, 0); exception when others then ok := sqlerrm like 'Payment first%'; end;
+  assert ok, 'unpaid pay-first pickup must not be handed over';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);   -- even the owner cannot send it out unpaid
+do $$ declare ok boolean := false; begin
+  begin perform app.set_order_status(current_setting('test.unpaid_truck')::uuid, 'out_for_delivery'); exception when others then ok := sqlerrm like 'Payment first%'; end;
+  assert ok, 'unpaid pay-first truck order must not be sent out';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);   -- office records both payments
+select app.record_payment(current_setting('test.unpaid_pickup')::uuid, 1000, 'maya') is not null, app.record_payment(current_setting('test.unpaid_truck')::uuid, 1000, 'bank_transfer') is not null;
+select app.set_order_status(current_setting('test.unpaid_truck')::uuid, 'out_for_delivery');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+select app.mark_delivered(current_setting('test.unpaid_pickup')::uuid, null, 0);
+reset role;
+do $$ begin
+  assert (select status from app.orders where id = current_setting('test.unpaid_pickup')::uuid) = 'completed'
+      or (select status from app.orders where id = current_setting('test.unpaid_pickup')::uuid) = 'delivered', 'paid pickup handed over';
+  assert (select status from app.orders where id = current_setting('test.unpaid_truck')::uuid) = 'out_for_delivery', 'paid truck order sent out';
+end $$;
 update app.app_settings set value = 'null' where key = 'prepaid_verify_below';
 
 -- 6. overdue customer: a new CREDIT order is flagged to the boss; a COD order is not

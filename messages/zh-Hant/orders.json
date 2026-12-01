@@ -1,5 +1,5 @@
 {
-  "overdueBadge": "逾期客戶", "payFirstBadge": "先付款", "orderedQty": "訂購", "overdueFlagged": "此客戶有逾期帳單，又以賒帳方式下單。請老闆審核。", "payFirstNotice": "先付款：付款確認後才可包裝此訂單。", "rebilledNotice": "包裝數量與訂單不同。總額已按實際包裝數量計算。",
+  "overdueBadge": "逾期客戶", "payFirstBadge": "先付款", "orderedQty": "訂購", "overdueFlagged": "此客戶有逾期帳單，又以賒帳方式下單。請老闆審核。", "payFirstNotice": "先付款：付款確認後才可包裝和交付此訂單。", "rebilledNotice": "包裝數量與訂單不同。總額已按實際包裝數量計算。",
   "title": "訂單", "newOrder": "新訂單", "editOrder": "編輯訂單", "editHelp": "您儲存的任何變更都會通知客戶。",
   "active": "進行中", "all": "全部", "searchOrders": "搜尋訂單編號或客戶", "deliveryDate": "送貨日期", "pickupDate": "取貨日期",
   "allSources": "所有來源", "source": { "portal": "線上平台", "agent": "代理", "staff": "員工" },

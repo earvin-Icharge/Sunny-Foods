@@ -1,4 +1,5 @@
 {
+  "payFirst": "Waiting for payment — do not hand over or send out yet",
   "cashByOffice": "Payment for this order is recorded by the office, not here.",
   "title": "Deliveries", "myDeliveries": "My deliveries", "driverHelp": "Today's deliveries, in time order. Tap Call or Map, then Mark delivered with a photo.",
   "show": "Show", "none": "No deliveries for this day.", "call": "Call", "map": "Map", "collect": "Collect", "noDriver": "No driver yet",

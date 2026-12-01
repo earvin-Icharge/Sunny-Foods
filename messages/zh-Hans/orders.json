@@ -1,5 +1,5 @@
 {
-  "overdueBadge": "逾期客户", "payFirstBadge": "先付款", "orderedQty": "订购", "overdueFlagged": "此客户有逾期账单，又以赊账方式下单。请老板审核。", "payFirstNotice": "先付款：付款确认后才可包装此订单。", "rebilledNotice": "包装数量与订单不同。总额已按实际包装数量计算。",
+  "overdueBadge": "逾期客户", "payFirstBadge": "先付款", "orderedQty": "订购", "overdueFlagged": "此客户有逾期账单，又以赊账方式下单。请老板审核。", "payFirstNotice": "先付款：付款确认后才可包装和交付此订单。", "rebilledNotice": "包装数量与订单不同。总额已按实际包装数量计算。",
   "title": "订单", "newOrder": "新订单", "editOrder": "编辑订单", "editHelp": "您保存的任何修改都会通知客户。",
   "active": "进行中", "all": "全部", "searchOrders": "搜索订单号或客户", "deliveryDate": "送货日期", "pickupDate": "自提日期",
   "allSources": "所有来源", "source": { "portal": "门户", "agent": "代理", "staff": "职员" },

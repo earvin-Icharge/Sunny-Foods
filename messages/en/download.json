@@ -1,0 +1,20 @@
+{
+  "title": "Get the Android app",
+  "intro": "Install the app on your Android phone. It shows the same screens as this website and updates by itself.",
+  "for_staff": "For the boss, office, warehouse and drivers",
+  "for_order": "For customers and employee buyers",
+  "for_agent": "For agents and brokers",
+  "versionLine": "Version {version} · {date} · {size} MB",
+  "download": "Download",
+  "notReady": "The Android app is being prepared. Please use this website for now.",
+  "howTitle": "How to install",
+  "how1": "Tap Download on your Android phone.",
+  "how2": "Open the downloaded file. If the phone asks, allow your browser to install apps.",
+  "how3": "Open the app and log in.",
+  "oldApp": "If the phone says “App not installed”, remove the old Sunny Foods app first (only needed once).",
+  "iphone": "iPhone: open this website in Safari, tap Share, then “Add to Home Screen”.",
+  "useWebsite": "Use the website instead",
+  "getApp": "Get the Android app",
+  "upToDate": "This phone has the newest version ({version}).",
+  "updateReady": "This phone has version {version}. A newer version is ready: tap Download."
+}

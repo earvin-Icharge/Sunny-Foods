@@ -16,6 +16,7 @@ export default async function SettingsMenu() {
     { href: "/staff/settings/data-requests", icon: "🔏", title: t("dataRequests"), text: t("dataRequestsText"), show: can(user.perms, "settings", 5) },
     { href: "/staff/delete-requests", icon: "🗑️", title: t("deleteRequests"), text: t("deleteRequestsText"), show: can(user.perms, "trash") },
     { href: "/staff/settings/changelog", icon: "✨", title: t("whatsNew"), text: t("whatsNewText"), show: true },
+    { href: "/staff/download", icon: "📱", title: t("androidApps"), text: t("androidAppsText"), show: true },
   ];
   return (
     <>

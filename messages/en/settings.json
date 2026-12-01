@@ -1,4 +1,5 @@
 {
+  "androidApps": "Android apps", "androidAppsText": "Download links and versions of the 3 Android apps",
   "title": "Settings", "general": "General settings", "generalText": "VAT, delivery fees and days, company details on documents",
   "users": "Users & teams", "usersText": "Staff logins, roles, teams, per-person access",
   "masterControl": "Master Control", "masterControlText": "Who sees and does what (roles, permissions, hidden fields)",

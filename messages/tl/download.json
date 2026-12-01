@@ -1,0 +1,20 @@
+{
+  "title": "Kunin ang Android app",
+  "intro": "I-install ang app sa iyong Android phone. Pareho ang mga screen nito sa website na ito at kusa itong nag-a-update.",
+  "for_staff": "Para sa boss, opisina, bodega at mga driver",
+  "for_order": "Para sa mga customer at empleyadong bumibili",
+  "for_agent": "Para sa mga agent at broker",
+  "versionLine": "Bersyon {version} · {date} · {size} MB",
+  "download": "I-download",
+  "notReady": "Inihahanda pa ang Android app. Gamitin muna ang website na ito.",
+  "howTitle": "Paano i-install",
+  "how1": "I-tap ang I-download sa iyong Android phone.",
+  "how2": "Buksan ang na-download na file. Kung magtanong ang phone, payagan ang browser na mag-install ng apps.",
+  "how3": "Buksan ang app at mag-log in.",
+  "oldApp": "Kung sabihin ng phone na “App not installed”, alisin muna ang lumang Sunny Foods app (isang beses lang).",
+  "iphone": "iPhone: buksan ang website na ito sa Safari, i-tap ang Share, tapos “Add to Home Screen”.",
+  "useWebsite": "Gamitin na lang ang website",
+  "getApp": "Kunin ang Android app",
+  "upToDate": "Pinakabagong bersyon na ang nasa phone na ito ({version}).",
+  "updateReady": "Bersyon {version} ang nasa phone na ito. May bagong bersyon na: i-tap ang I-download."
+}

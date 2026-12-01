@@ -1,4 +1,5 @@
 {
+  "androidApps": "安卓应用", "androidAppsText": "3 个安卓应用的下载链接和版本",
   "title": "设置", "general": "一般设置", "generalText": "增值税、运费和送货日、单据上的公司资料",
   "users": "用户和团队", "usersText": "职员登录账号、角色、团队、个人权限",
   "masterControl": "总控台", "masterControlText": "谁能看到和做什么（角色、权限、隐藏字段）",

@@ -1,0 +1,20 @@
+{
+  "title": "下载安卓应用",
+  "intro": "在您的安卓手机上安装应用。它与本网站显示相同的页面，并会自动更新。",
+  "for_staff": "供老板、办公室、仓库和司机使用",
+  "for_order": "供客户和员工购买者使用",
+  "for_agent": "供代理和经纪人使用",
+  "versionLine": "版本 {version} · {date} · {size} MB",
+  "download": "下载",
+  "notReady": "安卓应用正在准备中。目前请使用本网站。",
+  "howTitle": "安装方法",
+  "how1": "在安卓手机上点击“下载”。",
+  "how2": "打开下载的文件。如果手机询问，请允许浏览器安装应用。",
+  "how3": "打开应用并登录。",
+  "oldApp": "如果手机显示“未安装应用”，请先删除旧的 Sunny Foods 应用（只需一次）。",
+  "iphone": "iPhone：用 Safari 打开本网站，点击“分享”，再选“添加到主屏幕”。",
+  "useWebsite": "改用网站",
+  "getApp": "下载安卓应用",
+  "upToDate": "本手机已是最新版本（{version}）。",
+  "updateReady": "本手机为版本 {version}。新版本已就绪：请点击“下载”。"
+}

@@ -1,0 +1,20 @@
+{
+  "title": "下載 Android 應用程式",
+  "intro": "在您的 Android 手機上安裝應用程式。它與本網站顯示相同的頁面，並會自動更新。",
+  "for_staff": "供老闆、辦公室、倉庫和司機使用",
+  "for_order": "供客戶和員工購買者使用",
+  "for_agent": "供代理和經紀人使用",
+  "versionLine": "版本 {version} · {date} · {size} MB",
+  "download": "下載",
+  "notReady": "Android 應用程式正在準備中。目前請使用本網站。",
+  "howTitle": "安裝方法",
+  "how1": "在 Android 手機上點選「下載」。",
+  "how2": "開啟下載的檔案。如果手機詢問，請允許瀏覽器安裝應用程式。",
+  "how3": "開啟應用程式並登入。",
+  "oldApp": "如果手機顯示「未安裝應用程式」，請先刪除舊的 Sunny Foods 應用程式（只需一次）。",
+  "iphone": "iPhone：用 Safari 開啟本網站，點選「分享」，再選「加入主畫面」。",
+  "useWebsite": "改用網站",
+  "getApp": "下載 Android 應用程式",
+  "upToDate": "本手機已是最新版本（{version}）。",
+  "updateReady": "本手機為版本 {version}。新版本已就緒：請點選「下載」。"
+}

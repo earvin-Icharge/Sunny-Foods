@@ -8,6 +8,7 @@ import { afterLogin, passwordLogin, type LoginState } from "@/app/actions/auth";
 import { AREAS, type Area } from "@/lib/areas";
 import { AuthHeader } from "@/components/auth/AuthHeader";
 import { CodeForm } from "./CodeForm";
+import { GetAppLink } from "@/components/apps/GetAppLink";
 
 /**
  * Email + password login (staff, agents, and customers who prefer a password).
@@ -77,6 +78,7 @@ export function LoginForm({ area, title, footer, error }: { area: Area; title: s
         </button>
       </div>)}
       {footer}
+      <GetAppLink href={`${prefix}/download`} />
       <p className="text-center text-xs text-brown/60">
         <Link href={`${prefix}/privacy`} className="underline">{t("privacy")}</Link> · <Link href={`${prefix}/terms`} className="underline">{t("terms")}</Link>
       </p>

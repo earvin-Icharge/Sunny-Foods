@@ -1,4 +1,5 @@
 {
+  "androidApps": "Mga Android app", "androidAppsText": "Mga download link at bersyon ng 3 Android app",
   "title": "Settings", "general": "Pangkalahatang settings", "generalText": "VAT, delivery fee at mga araw, detalye ng kompanya sa mga dokumento",
   "users": "Mga user at team", "usersText": "Login ng staff, mga role, team, access bawat tao",
   "masterControl": "Master Control", "masterControlText": "Sino ang makakakita at makakagawa ng ano (role, permission, nakatagong field)",

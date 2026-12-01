@@ -9,6 +9,7 @@ import { afterLogin } from "@/app/actions/auth";
 import { APP_SCHEME_BY_HOST } from "@/components/NativeBridge";
 import { AuthHeader } from "@/components/auth/AuthHeader";
 import { CodeForm } from "@/components/auth/CodeForm";
+import { GetAppLink } from "@/components/apps/GetAppLink";
 
 type Mode = "choose" | "phone" | "email" | "code-sms" | "code-email";
 
@@ -139,6 +140,7 @@ export function PortalLoginForm({ signup, refCode, error }: { signup?: boolean; 
         )}
       </div>
       <Link href="/portal/browse" className="text-center text-sm font-semibold text-sunny">{tp("browseProducts")}</Link>
+      <GetAppLink href="/portal/download" />
       <p className="text-center text-xs text-brown/60">
         <Link href="/portal/privacy" className="underline">{t("privacy")}</Link> · <Link href="/portal/terms" className="underline">{t("terms")}</Link>
       </p>

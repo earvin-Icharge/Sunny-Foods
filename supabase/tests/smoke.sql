@@ -174,8 +174,9 @@ insert into app.customer_users (customer_id, profile_id, is_primary) values ('c0
 insert into app.agent_customers (agent_id, customer_id, start_date) values ('a0000000-0000-0000-0000-000000000002','c0000000-0000-0000-0000-000000000030', current_date - 1);
 select id as ribeye from app.products where sku='ST-RIBEYE' \gset
 
--- 2. cut-off: fixed clock (Manila). Lead 1 day, cut-off 12:00.
+-- 2. cut-off: fixed clock (Manila). Cut-off 12:00; tested with lead 1 day, then lead 0 (the live setting).
 do $$ begin
+  update app.app_settings set value = '1' where key = 'order_lead_days';
   assert app.earliest_delivery_date('2026-12-01 11:59+08') = date '2026-12-02', 'before noon -> tomorrow';
   assert app.earliest_delivery_date('2026-12-01 12:00+08') = date '2026-12-03', 'noon sharp -> day after tomorrow';
   assert app.earliest_delivery_date('2026-12-01 01:00+08') = date '2026-12-02', '1 am Manila is still Dec 1 (not the UTC day)';
@@ -313,5 +314,11 @@ do $$ declare n int; begin
   assert n >= 1, 'waiting order reminded';
   assert exists (select 1 from app.notifications where kind = 'new_order_waiting' and data ->> 'order_id' = current_setting('test.flag_order')), 'reminder notification made';
   assert app.job_remind_new_orders() = 0, 'no second reminder straight away';
+end $$;
+update app.app_settings set value = '0' where key = 'order_lead_days';
+update app.app_settings set value = '5000' where key = 'prepaid_verify_below';
+do $$ begin
+  assert app.earliest_delivery_date('2026-12-01 11:59+08') = date '2026-12-01', 'live setting: before noon -> same day';
+  assert app.earliest_delivery_date('2026-12-01 12:00+08') = date '2026-12-02', 'live setting: from noon -> next day';
 end $$;
 select 'flow fixes OK' as result;

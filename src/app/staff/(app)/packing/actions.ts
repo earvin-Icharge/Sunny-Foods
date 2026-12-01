@@ -24,7 +24,7 @@ export async function markPacked(orderId: string, fd: FormData) {
     let packed: Record<string, number> = {};
     try { packed = JSON.parse(String(fd.get("packed") || "{}")); } catch { throw new UserError("Invalid quantities."); }
     const confirm = fd.get("confirm_qty_change") === "1";
-    await tx`select app.mark_packed(${orderId}::uuid, ${photoPath}, ${JSON.stringify(packed)}::jsonb, ${confirm})`;
+    await tx`select app.mark_packed(${orderId}::uuid, ${photoPath}, ${tx.json(packed as never)}, ${confirm})`;
     return null;
   });
 }

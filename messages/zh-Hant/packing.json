@@ -7,6 +7,6 @@
   "freeItem": "免費贈品", "howToPack": "包裝方法", "take": "拿取", "batch": "批次", "noChecks": "此品項無需勾選。",
   "packedQty": "包裝數量", "differentQty": "與訂單不同", "photoOptional": "已包裝訂單的照片（選填）",
   "markPacked": "標記為已包裝", "tickAll": "請先勾選所有項目（尚餘 {left} 項）", "packedDone": "已包裝！庫存已更新。",
-  "qtyChangedTitle": "數量不同", "qtyChangedHelp": "包裝數量與訂單不同，系統會通知老闆。要繼續嗎？",
+  "qtyChangedTitle": "數量不同", "qtyChangedHelp": "包裝數量與訂單不同，帳單將按實際包裝數量計算，並會通知老闆和客戶。要繼續嗎？",
   "confirmQty": "是，確認"
 }

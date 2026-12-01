@@ -7,6 +7,6 @@
   "freeItem": "赠品", "howToPack": "包装方法", "take": "拿取", "batch": "批次", "noChecks": "此品项无需勾选。",
   "packedQty": "包装数量", "differentQty": "与订单不同", "photoOptional": "已包装订单的照片（可选）",
   "markPacked": "标记已包装", "tickAll": "请先勾选所有项目（还剩 {left} 项）", "packedDone": "已包装！库存已更新。",
-  "qtyChangedTitle": "数量不同", "qtyChangedHelp": "包装数量与订单不同，会通知老板。继续吗？",
+  "qtyChangedTitle": "数量不同", "qtyChangedHelp": "包装数量与订单不同，账单将按实际包装数量计算，并会通知老板和客户。继续吗？",
   "confirmQty": "是，确认"
 }

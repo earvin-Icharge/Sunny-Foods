@@ -7,6 +7,6 @@
   "freeItem": "LIBRENG ITEM", "howToPack": "Paano i-pack", "take": "Kunin", "batch": "batch", "noChecks": "Walang ite-tsek para sa item na ito.",
   "packedQty": "Dami na na-pack", "differentQty": "Iba sa order", "photoOptional": "Litrato ng na-pack na order (opsyonal)",
   "markPacked": "Markahang Na-pack", "tickAll": "I-tsek muna lahat ng box ({left} pa)", "packedDone": "Na-pack na! Na-update ang stock.",
-  "qtyChangedTitle": "Iba ang dami", "qtyChangedHelp": "Hindi pareho ang na-pack na dami sa order. Sasabihan ang boss. Ituloy?",
+  "qtyChangedTitle": "Iba ang dami", "qtyChangedHelp": "Hindi pareho ang na-pack na dami sa order. Ang singil ay ayon sa na-pack na dami. Sasabihan ang boss at ang customer. Ituloy?",
   "confirmQty": "Oo, kumpirmahin"
 }

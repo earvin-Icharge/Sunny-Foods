@@ -25,7 +25,7 @@ type Quote = Record<string, unknown> & { errors?: { code: string }[]; lines?: Re
 export async function quoteOrder(input: OrderInput, orderId?: string | null) {
   return runAction({ area: "internal", module: "orders", level: 2 }, async (tx, u) => {
     const p = { ...input, order_id: orderId ?? null };
-    const [r] = await tx`select app.quote_order(${JSON.stringify(p)}::jsonb) as q`;
+    const [r] = await tx`select app.quote_order(${tx.json(p as never)}) as q`;
     const q = r.q as Quote;
     if (u.perms.fields.price !== "on") {
       // never send prices to someone who may not see them
@@ -41,7 +41,7 @@ export async function placeOrder(input: OrderInput) {
     if (input.manual_discount && input.manual_discount.amount > 0 && !input.manual_discount.reason?.trim()) {
       return { ok: false, errors: [{ code: "manual_discount_reason_required" }] };
     }
-    const [r] = await tx`select app.place_order(${JSON.stringify(input)}::jsonb) as r`;
+    const [r] = await tx`select app.place_order(${tx.json(input as never)}) as r`;
     const res = r.r as { ok: boolean; order_id?: string; order_no?: string; errors?: { code: string }[] };
     return { ok: res.ok, order_id: res.order_id, order_no: res.order_no, errors: res.errors ?? [] };
   });
@@ -52,7 +52,7 @@ export async function editOrder(orderId: string, input: OrderInput) {
   return runAction({ area: "internal", module: "orders", level: 3, revalidate: [`/staff/orders/${orderId}`] }, async (tx) => {
     const p: Record<string, unknown> = { ...input };
     if (!input.voucher_code) delete p.voucher_code;
-    const [r] = await tx`select app.edit_order(${orderId}::uuid, ${JSON.stringify(p)}::jsonb) as r`;
+    const [r] = await tx`select app.edit_order(${orderId}::uuid, ${tx.json(p as never)}) as r`;
     const res = r.r as { ok: boolean; errors?: { code: string }[] };
     return { ok: res.ok, errors: res.errors ?? [] };
   });

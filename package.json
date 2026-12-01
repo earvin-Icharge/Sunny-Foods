@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "node scripts/check-db.mjs && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint && node scripts/check-json-params.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

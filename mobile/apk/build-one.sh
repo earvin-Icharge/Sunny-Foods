@@ -42,20 +42,36 @@ open(m, 'w').write(s)
 PY
 RES="$P/android/app/src/main/res"
 cp -r "$ROOT/mobile/apk/icons/$APP/"mipmap-* "$RES/" || fail "icons"
-[ -f "$RES/values/ic_launcher_background.xml" ] && sed -i 's#<color name="ic_launcher_background">.*</color>#<color name="ic_launcher_background">\#B81C21</color>#' "$RES/values/ic_launcher_background.xml"
+# Icons come from mobile/apk/make-icons.py: sun on white, coloured name band (in the front layer)
+[ -f "$RES/values/ic_launcher_background.xml" ] && sed -i 's#<color name="ic_launcher_background">.*</color>#<color name="ic_launcher_background">\#FFFFFF</color>#' "$RES/values/ic_launcher_background.xml"
 sed -i "s/versionCode [0-9]*/versionCode $VCODE/; s/versionName \"[^\"]*\"/versionName \"$VNAME\"/" "$P/android/app/build.gradle"
 
 cd "$P/android"
 run "gradle assembleRelease" ./gradlew --no-daemon --stacktrace assembleRelease
 
-# Test-phase signing key, made fresh for each build (see mobile/apk/README.md)
+# Permanent signing key (made once by mobile/apk/signing-key.sh, kept encrypted in the repo,
+# opened with the GitHub secret ANDROID_KEY_PASSWORD). Same key every build = phones can update.
 BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 IN=$(ls "$P"/android/app/build/outputs/apk/release/*.apk | head -1)
 cd "$ROOT"
-run "keytool" keytool -genkeypair -keystore k.jks -storepass sunnytest -keypass sunnytest -alias sf -keyalg RSA -keysize 2048 \
-  -validity 3650 -dname "CN=Sunny Foods Inc., O=Sunny Foods Inc., L=Carmona, C=PH"
+ENC="$ROOT/mobile/apk/signing/sunnyfoods-release.p12.enc"
+[ -n "${KEY_PASSWORD:-}" ] || { echo "KEY_PASSWORD (GitHub secret ANDROID_KEY_PASSWORD) is not set" >>"$LOG"; fail "signing password missing"; }
+[ -f "$ENC" ] || { echo "No signing key file at $ENC" >>"$LOG"; fail "signing key missing"; }
+run "unlock signing key" openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$ENC" -out k.p12 -pass env:KEY_PASSWORD
 run "zipalign" "$BT/zipalign" -f -p 4 "$IN" aligned.apk
-run "apksigner" "$BT/apksigner" sign --ks k.jks --ks-pass pass:sunnytest --out "$OUT" aligned.apk
-run "verify" "$BT/apksigner" verify "$OUT"
-rm -f k.jks aligned.apk
+run "apksigner" "$BT/apksigner" sign --ks k.p12 --ks-type PKCS12 --ks-pass env:KEY_PASSWORD --ks-key-alias sunnyfoods --out "$OUT" aligned.apk
+rm -f k.p12 aligned.apk
+run "verify" "$BT/apksigner" verify --print-certs "$OUT"
+
+# Read back from the built APK itself (not from the config): name, version, permissions, size, signer.
+{
+  echo "### $OUT"
+  echo '```'
+  "$BT/aapt2" dump badging "$OUT" | grep -E "^(package|application-label|uses-permission):"
+  echo "size: $(stat -c %s "$OUT") bytes"
+  "$BT/apksigner" verify --print-certs "$OUT" | grep -m1 "SHA-256"
+  echo '```'
+} | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+grep -q "versionName='$VNAME'" <("$BT/aapt2" dump badging "$OUT") || fail "version check (APK is not $VNAME)"
+[ "$(stat -c %s "$OUT")" -gt 1000000 ] || fail "size check (APK too small)"
 echo "Built $OUT"

@@ -16,7 +16,6 @@ if (!app || !outDir) {
   process.exit(1);
 }
 const version = process.env.APP_VERSION ?? "0.1.0";
-const host = new URL(app.url).hostname;
 
 fs.mkdirSync(path.join(outDir, "www"), { recursive: true });
 fs.writeFileSync(path.join(outDir, "package.json"), JSON.stringify({
@@ -31,7 +30,8 @@ fs.writeFileSync(path.join(outDir, "capacitor.config.json"), JSON.stringify({
     url: app.url,
     androidScheme: "https",
     errorPath: "offline.html",
-    allowNavigation: [host, "zfcpechtevtjsnlcdqxk.supabase.co"],
+    // No allowNavigation (Office Hub OH-004): only the app's own address opens inside the app;
+    // other links (photos, PDFs, other sites) open in the phone's browser.
   },
   android: { allowMixedContent: false },
 }, null, 2));

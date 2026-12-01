@@ -10,6 +10,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS run the Done Check (LESSONS-SPEC.md Section 5) before saying "done".
 - NEVER rewrite 01-SPEC.md / SPEC.md. Edit in place, and only when asked. Build notes go in 02-BUILD-STATUS.md (merged L-009).
 - ALWAYS open the page under test by its exact address (openExact) in browser checks, and confirm the page before judging it (L-013, repeated).
+- ALWAYS wait for the result itself in browser tests (clickTo for page changes), never a pause or "network idle" (OH-007, repeated).
 - ALWAYS screenshot every changed page at 360 px before saying done (phone layouts broke 4 times in Office Hub: OH-002, OH-010, OH-011, OH-013).
 
 ## Starter Rules (Next.js + Supabase + Vercel)
@@ -215,11 +216,12 @@ Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happ
 - Rule: ALWAYS use the phone's own fingerprint prompt in the app (not browser passkeys), and NEVER show one message for every kind of failure.
 - Check: Set up, wrong fingerprint refused, right one unlocks, on a real phone.
 
-### OH-007 · 2026-11-26 · Testing · [testing]
+### OH-007 · 2026-11-26 · Testing · [testing] · REPEATED x2
 - What happened: A browser test failed although the app was right.
 - Root cause: [role="alert"] also matches Next.js's empty route announcer, and fixed pauses raced the server.
-- Rule: ALWAYS target the app's own element (p[role="alert"]) and wait for the result, never a fixed pause.
+- Rule: ALWAYS wait for the RESULT itself (the new address after a click, the app's own message element p[role="alert"]), NEVER a fixed pause or "network idle".
 - Check: Run the test twice; both runs must pass.
+- Repeat (Sunny, 2026-12-01, download page test): clicked Settings > Android apps, waited for "network idle" and checked the address before the page switched; the app was fine (proved with a debug run: it navigates in ~1 s). Guard added: clickTo(page, link, "/path") in the browser test helper clicks and waits for that exact address, and stops the test if it never arrives.
 
 ### OH-008 · 2026-11-25 · Database · [database]
 - What happened: Several SQL functions failed when first applied.

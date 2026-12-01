@@ -1,12 +1,12 @@
 # 02 — Build status
 
-Last updated: 2026-11-26 · build v0.2.0 · branch `build/v1`
+Last updated: 2026-12-01 · build v0.3.0 · branch `build/v1`
 
 ## Summary
 | Item | Status |
 |---|---|
 | Phases 1–17 (all app features) | **Built**. Code checks pass, full production build passes (112 routes). |
-| Android APKs (D7) | Built by GitHub: Staff, Order, Agent — https://github.com/earvin-Icharge/Sunny-Foods/releases/tag/android-latest . They open app./order./agent.sunnyfoods.com.ph, so they work once those addresses are connected (DNS). |
+| Android APKs (D7) | **1.0 ready to build (2026-12-01)**: permanent signing key, new sun icons (STAFF/ORDER/AGENT band), version in the file name. Downloaded from the app itself: `/staff/download` (all 3), `/portal/download`, `/agent/download` — linked on every login page and Settings → Android apps. GitHub builds them once the secret `ANDROID_KEY_PASSWORD` is added (mobile/apk/README.md). They open app./order./agent.sunnyfoods.com.ph, so they work once those addresses are connected (DNS). |
 | Phase 18 (store app) | **Scaffold only** in `/mobile` — needs Apple/Google accounts (D6) and Firebase for phone push. |
 | Database logic | Checked on a local test database (`supabase/tests/smoke.sql`). |
 | Supabase project "Sunny Foods" (Singapore) | All 15 database files loaded; security check clean; Supabase Cron jobs running. |
@@ -42,7 +42,7 @@ Last updated: 2026-11-26 · build v0.2.0 · branch `build/v1`
 | 5 | Real price list, pack sizes, Yakiniku name | Boss | Wed 2 Dec | Price list (Excel or photo) |
 | 6 | Privacy policy + terms check; record-keeping period | Earvin (lawyer, accountant) | Thu 3 Dec | OK or edits |
 | 7 | Email sender + 6-digit email codes live; full acceptance test of every screen (spec 13) + fixes | Claude | Thu 3 Dec | Test report, all passed |
-| 8 | Permanent APK signing key; app icons with the new logo; final APKs | Claude | Thu 3 Dec | APKs that update without reinstalling |
+| 8 | Permanent APK signing key; app icons with the new logo; final APKs; downloads in the app | Claude | Thu 3 Dec | APKs that update without reinstalling. **2026-12-01:** icons ✓, download page ✓ (browser-tested 15/15), signing key + build wait for Earvin's GitHub secret |
 | 9 | Switch to live: remove sample data + test logins, enter real prices, live on the real addresses, backups + alerts on | Claude (with Earvin's OK) | Fri 4 Dec | Clean live app |
 | 10 | Opening stock count entered; real staff + agents sign up, boss approves | Boss + warehouse | Sat 5 Dec | Stock and accounts ready |
 | 11 | Go live: first real orders | Boss + team | Mon 7 Dec | First orders in the app |
@@ -63,6 +63,17 @@ Every CNAME: Proxy status **DNS only** (grey cloud), TTL Auto. Do not change exi
 | 7 | TXT | _dmarc | v=DMARC1; p=none; | Email trust — only if no _dmarc record exists |
 
 Check after the builder is done: Vercel shows the 3 addresses as Valid; Resend shows the domain as Verified.
+
+## Access locks (decided 2026-12-01; overview page: https://claude.ai/artifact/4PZ589V2yJtLgxGP7Uu2uV)
+| Lock | Owner | Due | Output |
+|---|---|---|---|
+| Make GitHub private (downloads already moved into the app) | Earvin (1 click) | Thu 3 Dec | Code not public |
+| 2-step login on GitHub, Vercel, Supabase, Resend | Earvin | Wed 2 Dec | Each asks for a phone code |
+| Decide account owner (iCharge or Sunny Foods) + a backup owner | Earvin | Thu 3 Dec | 1 owner + 1 backup each |
+| Ask the website developer who can change the DNS (in the DNS message, sent 2026-12-01) | Earvin | Thu 3 Dec | Written answer |
+| Remove test logins + sample data | Claude | Fri 4 Dec | Only real people log in |
+| Protect Vercel test copies (real addresses stay open) | Claude | Mon 7 Dec | Test copies need a Vercel login |
+| At go-live: set `APP_BASE` in `.github/workflows/android-apk.yml` to https://app.sunnyfoods.com.ph | Claude | Fri 4 Dec | New APKs publish to the live address |
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

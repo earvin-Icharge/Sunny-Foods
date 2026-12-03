@@ -183,6 +183,18 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS pass objects to the database with tx.json(x), NEVER JSON.stringify(x)::jsonb; ALWAYS click each save through in the browser and read the saved row back.
 - Check: npm run lint runs scripts/check-json-params.mjs (fails on the old code); browser test short-packs an order and checks the new total.
 
+### L-018 · 2026-12-03 · Driver details · [database]
+- What happened: A staff driver picked again got the car and plate but no mobile; the new database test caught it.
+- Root cause: The mobile was filled only from the driver's profile (empty), not from their last delivery like the car.
+- Rule: ALWAYS fill every remembered field from the same fallbacks (form → profile → last record), and test a profile with empty fields.
+- Check: smoke.sql "staff driver: car and plate from last delivery" asserts name, mobile, car and plate.
+
+### L-019 · 2026-12-03 · Driver details · [testing]
+- What happened: The new smoke test stopped at its clean-up step ("Hard delete is blocked on deliveries").
+- Root cause: Business tables block real deletes (Trash rule); the test used DELETE.
+- Rule: ALWAYS clean up test rows on business tables with deleted_at = now(), NEVER DELETE.
+- Check: The full smoke run ends with "flow fixes OK".
+
 ## Lessons from Office Hub (imported 2026-11-27)
 
 Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happen here too. IDs keep the Office Hub number (OH-xxx). Office Hub L-012 was merged into OH-010 and is not copied.

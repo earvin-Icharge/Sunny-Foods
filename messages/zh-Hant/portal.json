@@ -1,5 +1,11 @@
 {
   "orderedQty": "訂購 {qty}", "packedChanged": "實際包裝數量與您的訂購數量不同。總額按實際包裝數量計算。", "payFirstBanner": "請付款並上傳付款憑證。付款確認後我們才會包裝此訂單。",
+  "driverOnTheWay": "司機正在路上",
+  "driverTitle": "送貨司機",
+  "driverName": "司機",
+  "driverPhone": "手機",
+  "vehicle": "車輛",
+  "plateNo": "車牌號",
   "loading": "載入中…",
   "close": "關閉",
   "save": "儲存",

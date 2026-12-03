@@ -13,6 +13,7 @@ import { AuditHistory } from "@/components/ui/AuditHistory";
 import { ConfirmDelete } from "@/components/ui/ConfirmDelete";
 import { OrderBreakdown, type Discount } from "@/components/orders/OrderBreakdown";
 import { OrderActions, AssignDriverForm, BirInvoiceField } from "./OrderActions";
+import { driverChoices, driverDetails, readyToSend } from "@/lib/drivers";
 import { RecordPaymentForm } from "../RecordPaymentForm";
 
 export const metadata = { title: "Order" };
@@ -37,13 +38,14 @@ export default async function OrderPage({ params }: PageProps<"/staff/orders/[id
       where order_id = ${id} and deleted_at is null order by paid_at, created_at` : [];
     const commissions = seeAgents ? await tx`select c.amount, c.status, c.share_pct, c.rate, c.rate_kind, a.name as agent_name
       from app.commissions c join app.agents a on a.id = c.agent_id where c.order_id = ${id} and c.status <> 'voided' order by a.name` : [];
-    const drivers = can(p, "deliveries", 3) && p.modules.deliveries.scope === "all"
-      ? await tx`select id, full_name from app.profiles where role_key = 'driver' and active and deleted_at is null order by full_name` : [];
+    const assigner = can(p, "deliveries", 3) && p.modules.deliveries.scope === "all";
+    const drivers = assigner ? await driverChoices(tx) : [];
     const [s] = await tx`select app.setting('prices_include_vat') as incl`;
-    return { o, items, discounts, placer, payments, commissions, drivers, incl: s.incl !== false };
+    return { o, items, discounts, placer, payments, commissions, drivers, assigner, incl: s.incl !== false };
   });
   if (!data) notFound();
-  const { o, items, discounts, payments, commissions, drivers } = data;
+  const { o, items, discounts, payments, commissions, drivers, assigner } = data;
+  const driver = driverDetails(o);
   const status = String(o.status);
   const editable = ["new", "confirmed"].includes(status) && can(p, "orders", 3);
   const [packPhoto, proofPhoto] = await Promise.all([fileUrl(o.packing_photo_path as string), fileUrl(o.delivery_proof_path as string)]);
@@ -67,7 +69,7 @@ export default async function OrderPage({ params }: PageProps<"/staff/orders/[id
 
       <div className="card mb-4">
         <OrderActions orderId={id} status={status} method={String(o.delivery_method)}
-          canConfirm={can(p, "orders", 3)} canPack={can(p, "packing", 3) || can(p, "orders", 3)} canDispatch={can(p, "deliveries", 3)}
+          canConfirm={can(p, "orders", 3)} canPack={can(p, "packing", 3) || can(p, "orders", 3)} canDispatch={can(p, "deliveries", 3)} driverReady={readyToSend(driver)}
           canComplete={can(p, "orders", 3)} canCancel={can(p, "orders", 3)} />
         {status === "cancelled" && o.cancel_reason ? <p className="mt-3 text-st-problem">{t("cancelReason")}: {String(o.cancel_reason)}</p> : null}
         {o.changed_by_staff ? <p className="mt-2 text-sm text-brown/60">{t("changedByStaff")}</p> : null}
@@ -120,11 +122,14 @@ export default async function OrderPage({ params }: PageProps<"/staff/orders/[id
           {(can(p, "deliveries", 3) && p.modules.deliveries.scope === "all" && ["confirmed", "packing", "packed", "out_for_delivery"].includes(status) && o.delivery_method !== "pickup") || o.driver_name || proofPhoto || packPhoto ? (
             <section className="card grid gap-3">
               <h2 className="text-lg font-bold">{t("delivery")}</h2>
-              {o.driver_name ? <p>🚚 {String(o.driver_name)}{o.scheduled_date ? ` · ${date(o.scheduled_date as string, locale)}` : ""}{o.delivery_status ? ` · ${t(`deliveryStatus.${o.delivery_status}`)}` : ""}</p> : null}
+              {o.driver_name ? <div>
+                <p>🚚 <b>{driver.name}</b>{o.scheduled_date ? ` · ${date(o.scheduled_date as string, locale)}` : ""}{o.delivery_status ? ` · ${t(`deliveryStatus.${o.delivery_status}`)}` : ""}</p>
+                <p className="text-sm text-brown/80">{[driver.phone && `📞 ${driver.phone}`, driver.vehicle, driver.plate && `${t("plateNo")}: ${driver.plate}`].filter(Boolean).join(" · ")}</p>
+              </div> : null}
               {o.cod_collected !== null && o.cod_collected !== undefined && showMoney ? <p>{t("codCollected")}: {peso(o.cod_collected as number)}</p> : null}
-              {drivers.length > 0 && ["confirmed", "packing", "packed", "out_for_delivery"].includes(status) && o.delivery_method !== "pickup" && (
-                <AssignDriverForm orderId={id} drivers={drivers.map((d) => ({ id: String(d.id), name: String(d.full_name) }))}
-                  current={(o.driver_id as string) ?? null} date={(o.scheduled_date ? new Date(o.scheduled_date as string).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }) : ddate)} />
+              {assigner && ["confirmed", "packing", "packed", "out_for_delivery"].includes(status) && o.delivery_method !== "pickup" && (
+                <AssignDriverForm orderId={id} drivers={drivers}
+                  current={driver} date={(o.scheduled_date ? new Date(o.scheduled_date as string).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }) : ddate)} />
               )}
               <div className="flex flex-wrap gap-3">
                 {packPhoto && <a href={packPhoto} target="_blank" rel="noreferrer" className="text-center text-sm">

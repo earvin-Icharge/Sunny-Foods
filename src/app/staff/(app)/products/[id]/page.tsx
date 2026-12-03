@@ -25,7 +25,8 @@ export default async function ProductPage({ params }: PageProps<"/staff/products
       from app.product_packaging pp join app.packaging_materials m on m.id = pp.material_id
       where pp.product_id = ${id} and pp.deleted_at is null order by m.name`;
     const materials = await tx`select id, name, unit from app.packaging_materials where deleted_at is null and active order by name`;
-    return { p, cats, recipe, materials };
+    const [s] = await tx`select app.setting_num('vat_rate', 0.12) as rate, app.setting_bool('prices_include_vat', true) as incl`;
+    return { p, cats, recipe, materials, vat: { rate: Number(s.rate), included: s.incl !== false } };
   });
   if (!data) notFound();
   const { p } = data;
@@ -37,7 +38,7 @@ export default async function ProductPage({ params }: PageProps<"/staff/products
         {can(user.perms, "products", 4) && <ConfirmDelete table="products" id={id} name={String(p.name)} />}
       </>} />
       <ProductForm product={p} categories={data.cats.map((c) => ({ id: String(c.id), name: String(c.name) }))}
-        showPrice={fieldOn(user.perms, "price")} showCost={fieldOn(user.perms, "cost")} canEdit={canEdit}
+        showPrice={fieldOn(user.perms, "price")} showCost={fieldOn(user.perms, "cost")} canEdit={canEdit} vat={data.vat}
         photoUrl={publicUrl(p.photo_path as string)} packingPhotoUrl={publicUrl(p.packing_photo_path as string)} />
       <h2 className="mb-3 mt-8 text-xl font-bold">{t("recipe")}</h2>
       <p className="mb-3 text-sm text-brown/70">{t("recipeHelp")}</p>

@@ -2,6 +2,11 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.5.0 — 2026-12-03
+- Products: choose "With VAT" or "No VAT" right next to the price. The screen shows what the customer pays and the VAT inside it.
+- Deliveries: choose a staff driver or type a hired driver (name, mobile, car, plate number). An order cannot be sent out without the driver's name, mobile and plate.
+- Customers see their driver's name, mobile, car and plate number once the order is sent out. The printed receipt shows the driver too.
+
 ## 0.4.0 — 2026-12-01
 - Short packing: when fewer packs are sent than ordered, the bill and the delivery receipt now follow what was packed. The boss and the customer are told.
 - Order cut-off: customers and agents ordering after the cut-off time (12:00 noon) get one more day before delivery. Change it in Settings → General.

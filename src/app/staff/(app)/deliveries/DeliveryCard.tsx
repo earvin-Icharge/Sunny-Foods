@@ -7,15 +7,16 @@ import { PhotoInput } from "@/components/ui/PhotoInput";
 import { useAction } from "@/components/ui/useAction";
 import { peso } from "@/lib/format";
 import { AssignDriverForm } from "../orders/[id]/OrderActions";
+import { readyToSend, type DriverChoice, type DriverDetails } from "@/lib/drivers";
 import { dispatchOrder, handOverPickup, markDelivered } from "./actions";
 
 export type DeliveryRow = {
   id: string; orderNo: string; customer: string; contact: string | null; phone: string | null; address: string | null; lat: number | null; lng: number | null;
   status: string; method: string; courier: string | null; date: string; timeWindow: string | null; payment: string; paymentStatus: string;
-  balance: number | null; driverId: string | null; driverName: string | null; notes: string | null; scheduled: string; items: string[]; focus: boolean; payFirst: boolean;
+  balance: number | null; driver: DriverDetails; notes: string | null; scheduled: string; items: string[]; focus: boolean; payFirst: boolean;
 };
 
-export function DeliveryCard({ d, isDriver, canAct, canPickup, canOpenOrder, drivers }: { d: DeliveryRow; isDriver: boolean; canAct: boolean; canPickup: boolean; canOpenOrder: boolean; drivers: { id: string; name: string }[] }) {
+export function DeliveryCard({ d, isDriver, canAct, canPickup, canOpenOrder, drivers }: { d: DeliveryRow; isDriver: boolean; canAct: boolean; canPickup: boolean; canOpenOrder: boolean; drivers: DriverChoice[] }) {
   const t = useTranslations("deliveries");
   const tb = useTranslations("orderBreakdown");
   const tc = useTranslations("common");
@@ -47,15 +48,17 @@ export function DeliveryCard({ d, isDriver, canAct, canPickup, canOpenOrder, dri
       <ul className="text-sm text-brown/80">{d.items.map((i, k) => <li key={k}>• {i}</li>)}</ul>
       {d.notes && <p className="rounded-lg bg-cream-light p-2 text-sm">📝 {d.notes}</p>}
       <p className="text-sm">{tb(d.payment)}{collectCash && d.balance !== null ? <> · <b className="text-st-problem">{t("collect")} {peso(d.balance)}</b></> : null}</p>
-      {!isDriver && <p className="text-sm text-brown/70">🚚 {d.driverName ?? t("noDriver")}</p>}
+      {!pickup && (d.driver.name ? (
+        <p className="text-sm text-brown/80">🚚 <b>{d.driver.name}</b>{[d.driver.phone && ` · 📞 ${d.driver.phone}`, d.driver.vehicle && ` · ${d.driver.vehicle}`, d.driver.plate && ` · ${d.driver.plate}`].filter(Boolean).join("")}</p>
+      ) : !isDriver && <p className="text-sm text-brown/70">🚚 {t("noDriver")}</p>)}
       {d.payFirst && <p className="rounded-lg bg-st-packing/10 p-2 text-sm font-semibold text-st-packing">💳 {t("payFirst")}</p>}
 
-      {!isDriver && canAct && !pickup && ["confirmed", "packing", "packed", "out_for_delivery"].includes(d.status) && drivers.length > 0 && (
-        <AssignDriverForm orderId={d.id} drivers={drivers} current={d.driverId} date={d.scheduled} />
+      {!isDriver && canAct && !pickup && ["confirmed", "packing", "packed", "out_for_delivery"].includes(d.status) && (
+        <AssignDriverForm orderId={d.id} drivers={drivers} current={d.driver} date={d.scheduled} />
       )}
       {!isDriver && canAct && d.status === "packed" && !pickup && (
-        <button className="btn-primary" disabled={pending || !d.driverId || d.payFirst} onClick={() => run(() => dispatchOrder(d.id), { success: t("dispatched") })}>
-          🚚 {d.driverId ? t("dispatch") : t("assignFirst")}
+        <button className="btn-primary" disabled={pending || !readyToSend(d.driver) || d.payFirst} onClick={() => run(() => dispatchOrder(d.id), { success: t("dispatched") })}>
+          🚚 {readyToSend(d.driver) ? t("dispatch") : t("assignFirst")}
         </button>
       )}
       {canDeliver && !open && (

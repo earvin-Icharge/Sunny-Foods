@@ -15,6 +15,7 @@ type Data = {
   order: Record<string, unknown> & { id: string; order_no: string; status: string; payment_status: string; delivery_method: string; total: number; paid_amount: number };
   items: { id: string; product_name: string; unit: string; qty: number; packed_qty: number | null; is_free: boolean; free_reason: string | null; unit_price: number; line_total: number; photo_url: string | null }[];
   discounts: Discount[]; payments: { amount: number; method: string; paid_at: string; reference: string | null }[]; prices_include_vat: boolean;
+  driver: { name: string; phone: string; vehicle: string; plate: string } | null;
 };
 
 /** One order: tracker, items, price breakdown, payments, cancel / request change / reorder / receipt. */
@@ -63,6 +64,15 @@ export function OrderDetailView({ id, placed }: { id: string; placed?: boolean }
       {d.items.some((i) => i.packed_qty !== null && Number(i.packed_qty) !== Number(i.qty)) && <p className="rounded-xl bg-gold/20 p-3 text-sm">{t("packedChanged")}</p>}
       {Boolean(o.pay_first) && o.payment_status !== "paid" && (
         <p className="rounded-xl bg-st-packing/10 p-3 text-sm font-semibold text-st-packing">💳 {t("payFirstBanner")}</p>
+      )}
+      {d.driver && d.driver.name && (
+        <section className="card grid gap-1 text-sm">
+          <h2 className="text-base font-bold">🚚 {o.status === "out_for_delivery" ? t("driverOnTheWay") : t("driverTitle")}</h2>
+          <div><span className="text-brown/60">{t("driverName")}:</span> <b>{d.driver.name}</b></div>
+          {d.driver.phone && <div><span className="text-brown/60">{t("driverPhone")}:</span> <a className="font-semibold text-sunny" href={`tel:${d.driver.phone.replace(/[^+\d]/g, "")}`}>{d.driver.phone}</a></div>}
+          {d.driver.vehicle && <div><span className="text-brown/60">{t("vehicle")}:</span> {d.driver.vehicle}</div>}
+          {d.driver.plate && <div><span className="text-brown/60">{t("plateNo")}:</span> <b>{d.driver.plate}</b></div>}
+        </section>
       )}
       {o.status === "cancelled" && o.cancel_reason ? <p className="rounded-xl bg-st-problem/10 p-3 text-sm">{t("cancelReason")}: {String(o.cancel_reason)}</p> : null}
 

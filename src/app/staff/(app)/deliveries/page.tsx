@@ -4,6 +4,7 @@ import { readAs } from "@/lib/actions";
 import { can, fieldOn } from "@/lib/perms";
 import { date, localName, todayManila } from "@/lib/format";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
+import { driverChoices, driverDetails } from "@/lib/drivers";
 import { DeliveryCard, type DeliveryRow } from "./DeliveryCard";
 
 export const metadata = { title: "Deliveries" };
@@ -34,8 +35,7 @@ export default async function DeliveriesPage({ searchParams }: PageProps<"/staff
     const ids = rows.map((r) => String(r.id));
     const items = ids.length ? await tx`select order_id, product_name, name_zh_hans, name_zh_hant, name_tl, coalesce(packed_qty, qty) as qty, unit
       from app.v_order_items where order_id = any(${ids}::uuid[]) and deleted_at is null order by sort` : [];
-    const drivers = !isDriver && can(user.perms, "deliveries", 3)
-      ? await tx`select id, full_name from app.profiles where role_key = 'driver' and active and deleted_at is null order by full_name` : [];
+    const drivers = !isDriver && can(user.perms, "deliveries", 3) ? await driverChoices(tx) : [];
     return { rows, items, drivers };
   });
   const showMoney = fieldOn(user.perms, "price") || fieldOn(user.perms, "payment_details");
@@ -49,7 +49,7 @@ export default async function DeliveriesPage({ searchParams }: PageProps<"/staff
       date: date((o.scheduled_date ?? o.delivery_date) as string, locale), timeWindow: (o.time_window as string) ?? null,
       payment: String(o.payment_method), paymentStatus: String(o.payment_status),
       balance: showMoney && o.total !== null ? Math.max(0, Number(o.total) - Number(o.paid_amount ?? 0)) : null,
-      driverId: (o.driver_id as string) ?? null, driverName: (o.driver_name as string) ?? null, notes: (o.notes as string) ?? null,
+      driver: driverDetails(o), notes: (o.notes as string) ?? null,
       scheduled: o.scheduled_date ? new Date(o.scheduled_date as string).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }) : day,
       items: items.filter((i) => i.order_id === o.id).map((i) => `${localName(i, locale) || String(i.product_name)} × ${Number(i.qty)} ${String(i.unit)}`),
       focus: String(o.id) === focus, payFirst: Boolean(o.payment_first),
@@ -68,7 +68,7 @@ export default async function DeliveriesPage({ searchParams }: PageProps<"/staff
         <div className="grid gap-3 lg:grid-cols-2">
           {list.map((d) => (
             <DeliveryCard key={d.id} d={d} isDriver={isDriver} canAct={can(user.perms, "deliveries", 3)} canPickup={can(user.perms, "packing", 3)} canOpenOrder={can(user.perms, "orders")}
-              drivers={drivers.map((x) => ({ id: String(x.id), name: String(x.full_name) }))} />
+              drivers={drivers} />
           ))}
         </div>
       )}

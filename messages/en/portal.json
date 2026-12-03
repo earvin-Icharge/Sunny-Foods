@@ -1,5 +1,11 @@
 {
   "orderedQty": "ordered {qty}", "packedChanged": "We packed a different quantity than you ordered. Your total follows what was packed.", "payFirstBanner": "Please pay and upload your proof. We pack this order after your payment is verified.",
+  "driverOnTheWay": "Your driver is on the way",
+  "driverTitle": "Driver",
+  "driverName": "Driver",
+  "driverPhone": "Mobile",
+  "vehicle": "Car",
+  "plateNo": "Plate no.",
   "loading": "Loading…",
   "close": "Close",
   "save": "Save",

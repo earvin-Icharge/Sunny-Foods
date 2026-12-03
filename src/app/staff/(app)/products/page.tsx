@@ -50,7 +50,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/staff/p
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                     {fieldOn(user.perms, "price") && <span className="font-semibold">{peso(p.default_price as number)}</span>}
                     {fieldOn(user.perms, "stock_qty") ? <span>{t("stock")}: {qty(p.stock_qty as number)}</span> : <StatusBadge kind="stock" status={String(p.stock_badge)} />}
-                    {p.vat_type === "exempt" && <span className="rounded bg-gold/20 px-2 text-xs">{t("vatExempt")}</span>}
+                    {p.vat_type === "exempt" ? <span className="rounded bg-gold/20 px-2 text-xs">{t("noVatShort")}</span> : <span className="rounded bg-brown/10 px-2 text-xs">{t("vatShort")}</span>}
                     {p.archived_at ? <span className="rounded bg-brown/10 px-2 text-xs">{t("archived")}</span> : null}
                   </div>
                 </div>

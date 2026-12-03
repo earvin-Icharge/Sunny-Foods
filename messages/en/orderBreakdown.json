@@ -1,5 +1,6 @@
 {
   "orderedQty": "Ordered",
+  "driver": "Driver",
   "subtotal": "Subtotal", "deliveryFee": "Delivery fee", "free": "Free", "total": "Total", "vatableSales": "VATable sales",
   "vatExemptSales": "VAT-exempt sales", "vat": "VAT 12%", "vatIncluded": "included", "paid": "Paid", "balance": "Balance", "voucher": "Voucher",
   "receiptTitle": "Delivery Receipt", "pickingTitle": "Picking List", "orderNo": "Order no.", "customer": "Customer", "deliverTo": "Deliver to",

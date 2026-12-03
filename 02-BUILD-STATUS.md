@@ -94,6 +94,12 @@ Open questions / later:
 | Returns after delivery (replacement, refund or credit on next order — all OK) | Claude | After go-live | Return + refund record |
 | Order emails to customers (confirmed, out for delivery, delivered) | Claude | Thu 3 Dec, with the email sender (step 7) | Emails sent |
 
+## Boss requests, 2026-12-03 (migration 0025, v0.5.0)
+| # | Now in the app | Where | Checked |
+|---|---|---|---|
+| 1 | VAT per product: the boss picks **With VAT (12%)** or **No VAT** right next to the price; the screen shows what the customer pays and the VAT in it. Product list shows "VAT" / "No VAT". New products start with their category's VAT choice. Whether typed prices include VAT is still the one switch in Settings → General (VAT question open) | Products → product | Build + type check; screen NOT yet clicked (test address off: Vercel "Payment required") |
+| 2 | Driver and car on each delivery: office picks a staff driver (name, mobile, last car and plate filled in) or types a **hired driver** (Lalamove, Grab, hired truck). Saved: name, mobile, car, plate. **Cannot send out without name, mobile and plate.** Customer sees driver, tap-to-call mobile, car and plate once the order is sent out, also in the "sent out" message. Printed receipt shows the driver | Deliveries, order page, customer order page | Database tests (exact values, other customers see nothing); screens NOT yet clicked (test address off) |
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|

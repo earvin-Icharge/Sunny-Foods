@@ -56,7 +56,7 @@ select kind, qty, item_type from app.stock_movements where kind='order_out' orde
 
 -- office assigns driver; driver delivers with COD = total
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
-select app.assign_delivery((select id from app.orders limit 1), '00000000-0000-0000-0000-000000000004', current_date);
+select app.assign_delivery((select id from app.orders limit 1), '00000000-0000-0000-0000-000000000004', current_date, null, '0917 000 0004', 'White van', 'tst 004');
 select app.set_order_status((select id from app.orders limit 1), 'out_for_delivery');
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000004"}',false);
 select app.mark_delivered((select id from app.orders limit 1), 'proof.jpg', (select total from app.orders limit 1));
@@ -317,7 +317,26 @@ do $$ declare ok boolean := false; begin
 end $$;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);   -- office records both payments
 select app.record_payment(current_setting('test.unpaid_pickup')::uuid, 1000, 'maya') is not null, app.record_payment(current_setting('test.unpaid_truck')::uuid, 1000, 'bank_transfer') is not null;
+-- 0025: cannot send out without the driver's name, mobile and plate; a hired driver is typed in
+do $$ declare ok boolean := false; begin
+  begin perform app.set_order_status(current_setting('test.unpaid_truck')::uuid, 'out_for_delivery'); exception when others then ok := sqlerrm like 'Add the driver%'; end;
+  assert ok, 'no driver details: cannot send out';
+  ok := false;
+  begin perform app.assign_delivery(current_setting('test.unpaid_truck')::uuid, null, current_date, '  ', '0917', null, 'X'); exception when others then ok := sqlerrm like 'Type the driver%'; end;
+  assert ok, 'hired driver needs a name';
+  perform app.assign_delivery(current_setting('test.unpaid_truck')::uuid, null, current_date, ' Juan Hired ', '0917 555 0101', 'White L300 (Lalamove)', 'abc 1234');
+end $$;
 select app.set_order_status(current_setting('test.unpaid_truck')::uuid, 'out_for_delivery');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000030"}',false);   -- the customer sees driver and car
+do $$ declare r record; begin
+  select * into r from app.portal_order_driver(current_setting('test.unpaid_truck')::uuid);
+  assert r.driver_name = 'Juan Hired' and r.driver_phone = '0917 555 0101' and r.vehicle = 'White L300 (Lalamove)' and r.plate_no = 'ABC 1234', 'customer sees hired driver, mobile, car, plate';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000004"}',false);   -- another person's login sees nothing
+do $$ begin
+  assert not exists (select 1 from app.portal_order_driver(current_setting('test.unpaid_truck')::uuid)), 'driver details only for that customer';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
 select app.mark_delivered(current_setting('test.unpaid_pickup')::uuid, null, 0);
 reset role;
@@ -362,4 +381,19 @@ do $$ begin
   assert app.earliest_delivery_date('2026-12-01 11:59+08') = date '2026-12-01', 'live setting: before noon -> same day';
   assert app.earliest_delivery_date('2026-12-01 12:00+08') = date '2026-12-02', 'live setting: from noon -> next day';
 end $$;
+-- 0025: driver details in the order list, the "sent out" message, and a staff driver's car remembered
+do $$ begin
+  assert (select driver_name = 'Juan Hired' and plate_no = 'ABC 1234' and driver_id is null from app.v_orders where id = current_setting('test.unpaid_truck')::uuid), 'order list shows hired driver';
+  assert exists (select 1 from app.notifications where kind = 'order_status' and data ->> 'order_id' = current_setting('test.unpaid_truck')
+    and data ->> 'status' = 'out_for_delivery' and body = 'Juan Hired · 0917 555 0101 · White L300 (Lalamove) · ABC 1234'), 'sent-out message carries driver and car';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+set role authenticated;
+select app.assign_delivery(current_setting('test.flag_order')::uuid, '00000000-0000-0000-0000-000000000004', current_date);
+reset role;
+do $$ begin
+  assert (select vehicle = 'White van' and plate_no = 'TST 004' and driver_phone = '0917 000 0004' and driver_name <> ''
+    from app.deliveries where order_id = current_setting('test.flag_order')::uuid and deleted_at is null), 'staff driver: car and plate from last delivery';
+end $$;
+update app.deliveries set deleted_at = now() where order_id = current_setting('test.flag_order')::uuid;
 select 'flow fixes OK' as result;

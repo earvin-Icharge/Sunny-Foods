@@ -1,5 +1,6 @@
 {
   "orderedQty": "訂購",
+  "driver": "司機",
   "subtotal": "小計", "deliveryFee": "運費", "free": "免費", "total": "總計", "vatableSales": "應課增值稅銷售額",
   "vatExemptSales": "免增值稅銷售額", "vat": "增值稅 12%", "vatIncluded": "已含", "paid": "已付", "balance": "餘額", "voucher": "優惠券",
   "receiptTitle": "送貨單", "pickingTitle": "揀貨單", "orderNo": "訂單編號", "customer": "客戶", "deliverTo": "送貨地址",

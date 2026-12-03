@@ -58,6 +58,8 @@ export async function DeliveryReceipt({ user, orderId, kind }: { user: SessionUs
         <div><div className="text-xs uppercase text-gray-500">{t("deliverTo")}</div>{String(o.delivery_address ?? "—")}</div>
         <div>{t("deliveryDate")}: <b>{date(o.delivery_date as string, locale)}</b> {o.time_window ? `· ${o.time_window}` : ""}</div>
         <div>{t("method")}: {t(String(o.delivery_method))}{o.courier_name ? ` (${o.courier_name})` : ""} · {t("payment")}: {t(String(o.payment_method))}</div>
+        {o.driver_name && o.delivery_method !== "pickup" ? <div className="col-span-2">{t("driver")}: <b>{String(o.driver_name)}</b>
+          {[o.driver_phone, o.vehicle, o.plate_no].filter(Boolean).map((x) => ` · ${String(x)}`).join("")}</div> : null}
       </div>
       <table className="mt-4 w-full border-collapse">
         <thead><tr className="border-b border-black text-left">

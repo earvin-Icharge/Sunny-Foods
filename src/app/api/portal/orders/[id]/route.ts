@@ -15,8 +15,11 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
     const payments = await tx`select amount, method, paid_at, reference from app.payments where order_id = ${id} and deleted_at is null order by paid_at`;
     const [s] = await tx`select app.setting_bool('prices_include_vat', true) as incl,
       (${String(o.status)} in ('new', 'confirmed', 'packing', 'packed', 'out_for_delivery') and app.payment_first_needed(${id}::uuid)) as pay_first`;
+    // Driver and car: only once the order is sent out (database decides, app.portal_order_driver)
+    const [drv] = await tx`select driver_name, driver_phone, vehicle, plate_no from app.portal_order_driver(${id}::uuid)`;
     return {
       order: { ...o, pay_first: Boolean(s.pay_first) },
+      driver: drv ? { name: String(drv.driver_name ?? ""), phone: String(drv.driver_phone ?? ""), vehicle: String(drv.vehicle ?? ""), plate: String(drv.plate_no ?? "") } : null,
       items: items.map((i) => ({ ...i, photo_url: publicUrl(i.photo_path as string | null), photo_path: undefined })),
       discounts, payments, prices_include_vat: s.incl,
     };

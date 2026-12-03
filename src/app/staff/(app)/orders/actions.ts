@@ -66,10 +66,13 @@ export async function setOrderStatus(orderId: string, status: string, reason?: s
   });
 }
 
-export async function assignDriver(orderId: string, driverId: string, date: string) {
+/** Staff driver (driverId) or hired driver (driverId empty): name, mobile, car and plate are saved on the delivery. */
+export async function assignDriver(orderId: string, d: { driverId: string; name: string; phone: string; vehicle: string; plate: string; date: string }) {
   return runAction({ area: "internal", module: "deliveries", level: 3, revalidate: [`/staff/orders/${orderId}`, "/staff/deliveries"] }, async (tx) => {
-    if (!driverId) throw new UserError("Choose a driver.");
-    await tx`select app.assign_delivery(${orderId}::uuid, ${driverId}::uuid, ${date || null}::date)`;
+    if (!d.name.trim()) throw new UserError("Type the driver's name.");
+    const clip = (x: string) => x.trim().slice(0, 120) || null;
+    await tx`select app.assign_delivery(${orderId}::uuid, ${d.driverId || null}::uuid, ${d.date || null}::date,
+      ${clip(d.name)}, ${clip(d.phone)}, ${clip(d.vehicle)}, ${clip(d.plate)})`;
     return null;
   });
 }

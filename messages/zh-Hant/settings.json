@@ -25,6 +25,7 @@
   "portalUsersHelp": "客戶登入帳號來自註冊或「客戶」頁面。開啟個人即可更改其存取權限。",
   "noUsers": "找不到使用者。", "name": "姓名", "role": "角色", "team": "團隊", "status": "狀態", "active": "啟用", "inactive": "停用",
   "overridesCount": "{n} 項個人覆寫設定", "addStaff": "新增員工帳戶", "createAccount": "建立帳戶",
+  "staffEmailHint": "必須是 @{domain} 電子郵件。",
   "accountCreated": "帳戶已建立", "tempPasswordHelp": "請將這些資料交給對方。首次登入時必須設定新密碼。只顯示一次。",
   "teams": "團隊", "teamsHelp": "用於總控台中的「自己團隊」範圍。", "members": "{n} 位啟用中的成員", "teamName": "團隊名稱",
   "viewAs": "以此身分查看", "sendReset": "傳送密碼重設", "resetSent": "密碼重設郵件已寄出",

@@ -1,13 +1,13 @@
 -- Smoke run of the main flow (local test DB only)
 \set ON_ERROR_STOP 1
 insert into auth.users (id, email) values
- ('00000000-0000-0000-0000-000000000001','owner@test'),('00000000-0000-0000-0000-000000000002','office@test'),
- ('00000000-0000-0000-0000-000000000003','ware@test'),('00000000-0000-0000-0000-000000000004','driver@test'),
+ ('00000000-0000-0000-0000-000000000001','owner@sunnyfoods.com.ph'),('00000000-0000-0000-0000-000000000002','office@sunnyfoods.com.ph'),
+ ('00000000-0000-0000-0000-000000000003','ware@sunnyfoods.com.ph'),('00000000-0000-0000-0000-000000000004','driver@sunnyfoods.com.ph'),
  ('00000000-0000-0000-0000-000000000005','cust@test'),('00000000-0000-0000-0000-000000000006','agent@test'),
  ('00000000-0000-0000-0000-000000000007','agent2@test');
 insert into app.profiles (id, full_name, email, role_key) values
- ('00000000-0000-0000-0000-000000000001','Owner','owner@test','owner'),('00000000-0000-0000-0000-000000000002','Office','office@test','office'),
- ('00000000-0000-0000-0000-000000000003','Ware','ware@test','warehouse'),('00000000-0000-0000-0000-000000000004','Driver','driver@test','driver');
+ ('00000000-0000-0000-0000-000000000001','Owner','owner@sunnyfoods.com.ph','owner'),('00000000-0000-0000-0000-000000000002','Office','office@sunnyfoods.com.ph','office'),
+ ('00000000-0000-0000-0000-000000000003','Ware','ware@sunnyfoods.com.ph','warehouse'),('00000000-0000-0000-0000-000000000004','Driver','driver@sunnyfoods.com.ph','driver');
 insert into app.agents (id, name, referral_code, default_rate) values
  ('a0000000-0000-0000-0000-000000000001','Juan','AG-JUAN',5),('a0000000-0000-0000-0000-000000000002','Maria','AG-MARIA',5);
 insert into app.customers (id, name, status, address) values ('c0000000-0000-0000-0000-000000000001','Cafe Uno','approved','Makati');
@@ -102,8 +102,8 @@ select (app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-000
   'payment_method','cash','items', jsonb_build_array(jsonb_build_object('product_id',:'ribeye','qty',1)))) - 'quote') as no_voucher_order;
 reset role;
 -- self sign-up (0017): staff + agent requests, confirm once, who can see/decide
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000011','newstaff@test'),('00000000-0000-0000-0000-000000000012','newagent@test');
-insert into app.signup_requests (user_id, area, full_name, email, note) values ('00000000-0000-0000-0000-000000000011','internal','New Staff','newstaff@test','warehouse');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000011','newstaff@sunnyfoods.com.ph'),('00000000-0000-0000-0000-000000000012','newagent@test');
+insert into app.signup_requests (user_id, area, full_name, email, note) values ('00000000-0000-0000-0000-000000000011','internal','New Staff','newstaff@sunnyfoods.com.ph','warehouse');
 insert into app.signup_requests (user_id, area, full_name, email, agent_type) values ('00000000-0000-0000-0000-000000000012','agent','New Agent','newagent@test','broker');
 select app.signup_confirmed('00000000-0000-0000-0000-000000000011') as staff_req_status, app.signup_confirmed('00000000-0000-0000-0000-000000000011') as again_no_second_notice;
 select app.signup_confirmed('00000000-0000-0000-0000-000000000012') as agent_req_status, app.signup_confirmed('00000000-0000-0000-0000-000000000099') is null as unknown_is_null;
@@ -396,4 +396,54 @@ do $$ begin
     from app.deliveries where order_id = current_setting('test.flag_order')::uuid and deleted_at is null), 'staff driver: car and plate from last delivery';
 end $$;
 update app.deliveries set deleted_at = now() where order_id = current_setting('test.flag_order')::uuid;
+-- 0026: staff app accounts need a @sunnyfoods.com.ph email; agent and order accounts may use any email
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000041','x41@gmail.com'),('00000000-0000-0000-0000-000000000042','x42@sunnyfoods.com.ph'),
+  ('00000000-0000-0000-0000-000000000043','x43@gmail.com'),('00000000-0000-0000-0000-000000000044','x44@gmail.com'),('00000000-0000-0000-0000-000000000045','x45@gmail.com');
+do $$
+declare bad text; ok boolean;
+begin
+  -- exact answers of the checker (case, spaces, look-alike domains, nothing entered)
+  assert app.is_staff_email('Ana@SunnyFoods.com.ph') and app.is_staff_email('  ana@sunnyfoods.com.ph '), 'company email accepted (any case, spaces trimmed)';
+  foreach bad in array array['ana@gmail.com','ana@mail.sunnyfoods.com.ph','ana@sunnyfoods.com.ph.evil.com','ana@evilsunnyfoods.com.ph','ana@sunnyfoods.com','@sunnyfoods.com.ph','ana@x@sunnyfoods.com.ph',''] loop
+    assert not app.is_staff_email(bad), 'must be refused: ' || bad;
+  end loop;
+  assert not app.is_staff_email(null), 'no email is refused';
+
+  -- staff profile with an outside email: refused, with the message
+  ok := false;
+  begin insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000041','Out Sider','x41@gmail.com','office');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Staff accounts need a @sunnyfoods.com.ph email.'; end;
+  assert ok, 'staff profile with a gmail address must be refused';
+  -- staff profile with no email: refused
+  ok := false;
+  begin insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000041','No Mail',null,'driver');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Staff accounts need a @sunnyfoods.com.ph email.'; end;
+  assert ok, 'staff profile with no email must be refused';
+  -- staff profile with a company email: saved
+  insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000042','In Sider','x42@sunnyfoods.com.ph','warehouse');
+  assert (select count(*) = 1 from app.profiles where id = '00000000-0000-0000-0000-000000000042'), 'staff profile with a company email is saved';
+  -- changing a staff email to an outside one: refused
+  ok := false;
+  begin update app.profiles set email = 'x42@yahoo.com' where id = '00000000-0000-0000-0000-000000000042';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Staff accounts need a @sunnyfoods.com.ph email.'; end;
+  assert ok, 'staff email cannot be changed to an outside address';
+
+  -- agent and order accounts: any email
+  insert into app.profiles (id, full_name, email, role_key, agent_id) values ('00000000-0000-0000-0000-000000000043','Any Agent','x43@gmail.com','agent','a0000000-0000-0000-0000-000000000001');
+  insert into app.profiles (id, full_name, email, role_key, customer_id) values ('00000000-0000-0000-0000-000000000044','Any Customer','x44@gmail.com','customer','c0000000-0000-0000-0000-000000000001');
+  assert (select count(*) = 2 from app.profiles where id in ('00000000-0000-0000-0000-000000000043','00000000-0000-0000-0000-000000000044')), 'agent and customer keep any email';
+  -- an agent cannot be turned into staff with an outside email
+  ok := false;
+  begin update app.profiles set role_key = 'office', agent_id = null where id = '00000000-0000-0000-0000-000000000043';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Staff accounts need a @sunnyfoods.com.ph email.'; end;
+  assert ok, 'outside email cannot be moved to a staff role';
+
+  -- sign-up requests: staff need the company email, agents do not
+  ok := false;
+  begin insert into app.signup_requests (user_id, area, full_name, email) values ('00000000-0000-0000-0000-000000000045','internal','Out Staff','x45@gmail.com');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Staff accounts need a @sunnyfoods.com.ph email.'; end;
+  assert ok, 'staff sign-up with a gmail address must be refused';
+  insert into app.signup_requests (user_id, area, full_name, email, agent_type) values ('00000000-0000-0000-0000-000000000045','agent','Out Agent','x45@gmail.com','agent');
+  assert (select count(*) = 1 from app.signup_requests where user_id = '00000000-0000-0000-0000-000000000045' and area = 'agent'), 'agent sign-up with a gmail address is saved';
+end $$;
 select 'flow fixes OK' as result;

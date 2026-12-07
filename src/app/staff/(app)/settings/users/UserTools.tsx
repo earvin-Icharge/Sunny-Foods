@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
+import { STAFF_EMAIL_DOMAIN } from "@/lib/staff-email";
 import { createStaffUser, removeTeam, saveTeam } from "./actions";
 
 export function CreateUserForm({ roles, teams }: { roles: { key: string; name: string }[]; teams: { id: string; name: string }[] }) {
@@ -23,7 +24,7 @@ export function CreateUserForm({ roles, teams }: { roles: { key: string; name: s
   return (
     <form className="card grid gap-3 sm:grid-cols-2" action={(fd) => run(() => createStaffUser(fd), { onDone: (d) => setCred(d) })}>
       <Field label={t("name")}><Input name="full_name" required /></Field>
-      <Field label={tc("email")}><Input name="email" type="email" required /></Field>
+      <Field label={tc("email")} hint={t("staffEmailHint", { domain: STAFF_EMAIL_DOMAIN })}><Input name="email" type="email" required /></Field>
       <Field label={tc("phone")}><Input name="phone" type="tel" /></Field>
       <Field label={t("role")}><Select name="role_key" required defaultValue="office">{roles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</Select></Field>
       <Field label={t("team")}><Select name="team_id" defaultValue=""><option value="">—</option>{teams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>

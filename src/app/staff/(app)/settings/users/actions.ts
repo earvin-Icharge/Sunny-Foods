@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { runAction, UserError } from "@/lib/actions";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
+import { isStaffEmail, STAFF_EMAIL_DOMAIN } from "@/lib/staff-email";
 
 function str(fd: FormData, k: string) { const v = fd.get(k); return v === null || String(v).trim() === "" ? null : String(v).trim(); }
 
@@ -15,6 +16,8 @@ export async function createStaffUser(fd: FormData) {
     if (!email || !name || !role) throw new UserError("Name, email and role are required.");
     const [r] = await tx`select area from app.roles where key = ${role} and active and deleted_at is null`;
     if (!r || r.area !== "internal") throw new UserError("Choose a staff role.");
+    // checked before the login is made; the database checks again (migration 0026)
+    if (!isStaffEmail(email)) throw new UserError(`Staff accounts need a @${STAFF_EMAIL_DOMAIN} email.`);
     const password = "Sf-" + randomBytes(6).toString("base64url");
     const { data, error } = await supabaseAdmin().auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name } });
     if (error || !data.user) throw new UserError("Could not create login: " + (error?.message ?? "unknown error"));

@@ -101,6 +101,16 @@ Open questions / later:
 | 1 | VAT per product: the boss picks **With VAT (12%)** or **No VAT** right next to the price; the screen shows what the customer pays and the VAT in it. Product list shows "VAT" / "No VAT". New products start with their category's VAT choice. Whether typed prices include VAT is still the one switch in Settings → General (VAT question open) | Products → product | **Clicked through 2026-12-07** at 360 px on the test address (owner login): choice changes the preview, save read back from the database, then put back to With VAT (`scripts/e2e/t20_vat_driver.cjs` P, P2) |
 | 2 | Driver and car on each delivery: office picks a staff driver (name, mobile, last car and plate filled in) or types a **hired driver** (Lalamove, Grab, hired truck). Saved: name, mobile, car, plate. **Cannot send out without name, mobile and plate.** Customer sees driver, tap-to-call mobile, car and plate once the order is sent out, also in the "sent out" message. Printed receipt shows the driver | Deliveries, order page, customer order page | Database tests (exact values, other customers see nothing). **Clicked through 2026-12-07** at 360 px (`t20_vat_driver.cjs` A, C0, S, C, R): send-out locked → hired driver saved (plate in capitals, row read back) → send-out works → customer sees nothing before, then name, tap-to-call mobile, car, plate + the "sent out" message → receipt and Deliveries list show the driver. Sample order SF-261126-00004 is now "Out for delivery" with a TEST driver |
 
+## Boss rule, 2026-12-07 (migration 0026, v0.5.1): who may register with which email
+| App | Who | Email allowed | Where it is checked |
+|---|---|---|---|
+| Staff app (`app.`) | Internal employees only | **@sunnyfoods.com.ph only** | Database (staff profiles + staff sign-up requests: new, email change, role change), staff sign-up screen, Settings → Users |
+| Agent app (`agent.`) | Internal or external agents | Any email | — |
+| Order app (`order.`) | Customers and employee buyers | Any email | — |
+
+- The domain is named in one place per side: `app.staff_email_domain()` (database) and `NEXT_PUBLIC_ROOT_DOMAIN` (screens).
+- Needs: every staff person (warehouse and drivers too) has a working @sunnyfoods.com.ph mailbox, because the sign-up code is emailed there.
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|

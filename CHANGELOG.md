@@ -2,6 +2,9 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.5.1 — 2026-12-07
+- Staff app: only @sunnyfoods.com.ph emails can sign up or be given a staff account. Agents and customers can still use any email.
+
 ## 0.5.0 — 2026-12-03
 - Products: choose "With VAT" or "No VAT" right next to the price. The screen shows what the customer pays and the VAT inside it.
 - Deliveries: choose a staff driver or type a hired driver (name, mobile, car, plate number). An order cannot be sent out without the driver's name, mobile and plate.

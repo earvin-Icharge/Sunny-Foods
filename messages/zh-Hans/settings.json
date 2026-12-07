@@ -25,6 +25,7 @@
   "portalUsersHelp": "客户登录账号来自注册或“客户”页面。打开某人即可修改其权限。",
   "noUsers": "找不到用户。", "name": "姓名", "role": "角色", "team": "团队", "status": "状态", "active": "启用", "inactive": "已停用",
   "overridesCount": "{n} 项个人特别权限", "addStaff": "添加职员账户", "createAccount": "创建账户",
+  "staffEmailHint": "必须是 @{domain} 邮箱。",
   "accountCreated": "账户已创建", "tempPasswordHelp": "请把这些交给此人。首次登录时必须设置新密码。只显示一次。",
   "teams": "团队", "teamsHelp": "用于总控台中的“本团队”范围。", "members": "{n} 名成员（启用中）", "teamName": "团队名称",
   "viewAs": "以此身份查看", "sendReset": "发送密码重置", "resetSent": "密码重置邮件已发送",

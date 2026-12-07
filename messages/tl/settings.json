@@ -25,6 +25,7 @@
   "portalUsersHelp": "Ang login ng customer ay galing sa sign-up o sa page ng Customer. Buksan ang isang tao para palitan ang access niya.",
   "noUsers": "Walang nakitang user.", "name": "Pangalan", "role": "Role", "team": "Team", "status": "Status", "active": "Aktibo", "inactive": "Hindi aktibo",
   "overridesCount": "{n} personal na override", "addStaff": "Magdagdag ng staff account", "createAccount": "Gumawa ng account",
+  "staffEmailHint": "Dapat @{domain} na email.",
   "accountCreated": "Nagawa na ang account", "tempPasswordHelp": "Ibigay ito sa tao. Kailangan niyang pumili ng bagong password sa unang login. Isang beses lang ito ipapakita.",
   "teams": "Mga team", "teamsHelp": "Ginagamit para sa saklaw na “Sariling team” sa Master Control.", "members": "{n} aktibong miyembro", "teamName": "Pangalan ng team",
   "viewAs": "Tingnan bilang", "sendReset": "Magpadala ng password reset", "resetSent": "Naipadala na ang email para sa password reset",

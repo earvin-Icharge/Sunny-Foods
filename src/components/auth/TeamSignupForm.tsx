@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { teamSignup } from "@/app/actions/signup";
 import { afterLogin } from "@/app/actions/auth";
 import { AREAS } from "@/lib/areas";
+import { STAFF_EMAIL_DOMAIN } from "@/lib/staff-email";
 import { AuthHeader } from "@/components/auth/AuthHeader";
 import { CodeForm } from "./CodeForm";
 
@@ -53,7 +54,8 @@ export function TeamSignupForm({ area }: { area: "internal" | "agent" }) {
           <p className="text-sm text-brown/70">{t("teamSignupIntro")}</p>
           <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
           <label><span className="label">{t("fullName")} *</span><input name="full_name" required className="input" autoComplete="name" /></label>
-          <label><span className="label">{t("email")} *</span><input name="email" type="email" required className="input" autoComplete="email" /></label>
+          <label><span className="label">{t("email")} *</span><input name="email" type="email" required className="input" autoComplete="email" />
+            {area === "internal" && <span className="mt-1 block text-xs text-brown/60">{t("companyEmailHint", { domain: STAFF_EMAIL_DOMAIN })}</span>}</label>
           <label><span className="label">{t("phone")} *</span><input name="phone" type="tel" required className="input" autoComplete="tel" /></label>
           <label><span className="label">{t("password")} *</span><input name="password" type="password" minLength={8} required className="input" autoComplete="new-password" />
             <span className="mt-1 block text-xs text-brown/60">{t("passwordTooShort")}</span></label>
@@ -71,7 +73,7 @@ export function TeamSignupForm({ area }: { area: "internal" | "agent" }) {
             <span className="text-sm">{t.rich("consent", { link: (c) => <Link href={`${prefix}/privacy`} target="_blank" className="font-semibold text-sunny underline">{c}</Link> })}</span>
           </label>
           {errors.length > 0 && <ul className="rounded-lg bg-st-problem/10 p-3 text-sm text-st-problem">
-            {errors.map((e) => <li key={e}>• {t.has(`signupErrors.${e}`) ? t(`signupErrors.${e}`) : t("signupErrors.signup_failed")}</li>)}</ul>}
+            {errors.map((e) => <li key={e}>• {t.has(`signupErrors.${e}`) ? t(`signupErrors.${e}`, { domain: STAFF_EMAIL_DOMAIN }) : t("signupErrors.signup_failed")}</li>)}</ul>}
           <button className="btn-primary" disabled={busy}>{busy ? "…" : t("signUp")}</button>
           <p className="text-center text-sm">{t("haveAccount")} <Link href={`${prefix}/login`} className="font-semibold text-sunny">{t("login")}</Link></p>
         </form>

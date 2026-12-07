@@ -25,6 +25,7 @@
   "portalUsersHelp": "Customer logins come from sign-up or the Customers page. Open a person to change their access.",
   "noUsers": "No users found.", "name": "Name", "role": "Role", "team": "Team", "status": "Status", "active": "Active", "inactive": "Inactive",
   "overridesCount": "{n} personal override(s)", "addStaff": "Add staff account", "createAccount": "Create account",
+  "staffEmailHint": "Must be a @{domain} email.",
   "accountCreated": "Account created", "tempPasswordHelp": "Give these to the person. They must choose a new password at first login. Shown only once.",
   "teams": "Teams", "teamsHelp": "Used for the “Own team” scope in Master Control.", "members": "{n} active member(s)", "teamName": "Team name",
   "viewAs": "View as", "sendReset": "Send password reset", "resetSent": "Password reset email sent",

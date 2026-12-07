@@ -74,6 +74,7 @@ Check after the builder is done: Vercel shows the 3 addresses as Valid; Resend s
 | Remove test logins + sample data | Claude | Fri 4 Dec | Only real people log in |
 | Protect Vercel test copies (real addresses stay open) | Claude | Mon 7 Dec | Test copies need a Vercel login |
 | At go-live: set `APP_BASE` in `.github/workflows/android-apk.yml` to https://app.sunnyfoods.com.ph | Claude | Fri 4 Dec | New APKs publish to the live address |
+| At go-live, and before putting a Vercel login on the test copies: set `LIVE_URL` and `TEST_URL` in `.github/workflows/uptime.yml` to https://app.sunnyfoods.com.ph (on `main` and `build/v1`) | Claude | Go-live | The uptime alert watches the live address; no false "HTTP 401" alarm |
 
 ## Process flow fixes (decided by Earvin with the boss, 2026-12-01 — migration 0022, v0.4.0)
 | # | Rule now in the app | Where to change it | Checked |
@@ -112,7 +113,7 @@ Open questions / later:
 | G8 | Login setup: email sender (Resend + DNS records from the builder), email templates with the 6-digit code, Google login key, Facebook app, SMS (Semaphore account + key in Vercel, Supabase SMS hook), Supabase redirect URLs. Google/Facebook inside the APKs need the new APK build. | Earvin (accounts), Claude (steps + checks) | Before go-live |
 | G9 | ~~Two older screens failed when saving (new agent with login; employee buyer)~~ **Fixed 2026-11-26** (migration 0019, browser-tested) | Claude | Done |
 | G10 | Remove sample data and test logins; enter real prices (G3) | Claude, with Earvin's OK | Before go-live |
-| G7 | ~~Supabase Pro + Vercel Pro~~ **paid 2026-12-07** (Supabase org shows Pro; test address answers again; v0.5.0 deployed; all 10 test logins pass, `scripts/e2e/t21_logins.cjs`). Still to do: spend alerts, Point-in-Time Recovery, an outside uptime check (lesson X-001). The 5-minute push job is back in `vercel.json` (2026-12-07). **Vercel runs scheduled jobs only on the production deployment, and there is none yet** (branch `main` holds only notes; its 3 builds failed). So the 5-minute push job and the weekly backup job start at go-live, when the app is deployed as production; check one run of each then. Until then phone alerts still go out after each action in the app | Earvin, then Claude | Go-live |
+| G7 | ~~Supabase Pro + Vercel Pro~~ **paid 2026-12-07** (Supabase org shows Pro; test address answers again; v0.5.0 deployed; all 10 test logins pass, `scripts/e2e/t21_logins.cjs`). Still to do: spend alerts, Point-in-Time Recovery. **Outside uptime check: on since 2026-12-07** (lesson X-001): GitHub opens `/api/health` every 15 minutes and opens the issue "Sunny Foods is DOWN" for Earvin (`.github/workflows/uptime.yml`, `scripts/uptime-check.sh`, same files on `main` because GitHub runs scheduled checks from `main` only). It watches the test address until go-live. The 5-minute push job is back in `vercel.json` (2026-12-07). **Vercel runs scheduled jobs only on the production deployment, and there is none yet** (branch `main` holds only notes; its 3 builds failed). So the 5-minute push job and the weekly backup job start at go-live, when the app is deployed as production; check one run of each then. Until then phone alerts still go out after each action in the app | Earvin, then Claude | Go-live |
 
 ## Checking the database on this computer
 ```bash

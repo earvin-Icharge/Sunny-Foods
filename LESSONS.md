@@ -306,6 +306,7 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Root cause: Both apps share one Vercel team (icharge1), so one account block stops both, and nothing watches the live sites. The block's exact cause is not known yet; the move to Vercel Pro was due 1 Dec (Sunny 02-BUILD-STATUS.md).
 - Rule: ALWAYS confirm the paid plans, billing and usage limits (Vercel, Supabase) before go-live, and ALWAYS give every live app an outside uptime check that alerts Earvin.
 - Check: Each live address answers 200; turning a test address off makes the alert fire.
+- Sunny Foods, 2026-12-07: done for the test address. /api/health plus .github/workflows/uptime.yml (every 15 minutes); switch it to the live address at go-live.
 
 ### X-002 · 2026-12-01 · Both apps · [testing]
 - What happened: "Guards" were reported as added (openExact, clickTo in the browser test helper), but they are not in either repo. Only check-text-fits.mjs and check-json-params.mjs are saved.

@@ -195,6 +195,18 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS clean up test rows on business tables with deleted_at = now(), NEVER DELETE.
 - Check: The full smoke run ends with "flow fixes OK".
 
+### L-020 · 2026-12-07 · Login check · [testing]
+- What happened: My login test said the "employee" test login failed; the app was right (it showed "This account cannot use this app").
+- Root cause: I guessed from the role's name that it is a staff role; app.roles says employee = "Employee buyer" = customer app.
+- Rule: ALWAYS read a role's app (app.roles.area) before writing a test for it, NEVER guess it from the role name.
+- Check: scripts/e2e/t21_logins.cjs passes for all 10 test logins.
+
+### L-021 · 2026-12-07 · v0.5.0 click-through · [testing]
+- What happened: The product test stopped for 30 s trying to scroll to a hidden form field; later, lint failed on the new test files (require()).
+- Root cause: I pointed the test at an invisible element, and added a new file type without running lint on it first.
+- Rule: ALWAYS scroll to and click visible elements only in browser tests, and ALWAYS run npm run lint right after adding a new kind of file.
+- Check: scripts/e2e/t20_vat_driver.cjs part P passes; npm run lint passes with scripts/e2e in the repo.
+
 ## Lessons from Office Hub (imported 2026-11-27)
 
 Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happen here too. IDs keep the Office Hub number (OH-xxx). Office Hub L-012 was merged into OH-010 and is not copied.
@@ -294,6 +306,7 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Root cause: The browser test helper was kept in the chat's scratch folder, which is lost when the chat or cloud machine ends.
 - Rule: ALWAYS save every test helper and guard in the repo (e.g. scripts/e2e/) and run it from there; a guard that is not in git does not exist.
 - Check: git grep finds the guard's name in the repo before the lesson says "Guard added".
+- Sunny, 2026-12-07: the helper is now in the repo (scripts/e2e/lib.cjs: openExact, clickTo, clickSave, TEST-login guard). Secrets stay outside git (SF_E2E_DIR).
 
 ### X-003 · 2026-12-01 · Both apps · [testing] · REPEATED x7
 - What happened: Browser tests judged the wrong thing 7 times (Sunny L-012, L-013 ×2, OH-007 repeat; Office L-007, L-015, L-018).

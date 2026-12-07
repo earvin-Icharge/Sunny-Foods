@@ -1,0 +1,75 @@
+// Shared helpers for browser checks against the Vercel test address (lessons X-002, X-003, L-012, L-013, OH-007).
+// Secrets stay OUT of git: set SF_E2E_DIR to a folder holding
+//   bypass             – the Vercel "protection bypass for automation" value
+//   test_accounts.json – [{ role, email, pw }] for the TEST logins only
+// Screenshots go to $SF_E2E_DIR/shots.
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const DIR = process.env.SF_E2E_DIR;
+if (!DIR || !fs.existsSync(path.join(DIR, "bypass"))) throw new Error("Set SF_E2E_DIR to the folder with 'bypass' and 'test_accounts.json' (kept outside git).");
+const BASE = process.env.SF_E2E_BASE || "https://sunny-foods-git-build-v1-icharge1.vercel.app";
+const bypass = fs.readFileSync(path.join(DIR, "bypass"), "utf8").trim();
+const accounts = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(DIR, "test_accounts.json"), "utf8")).map((r) => [r.role, r]));
+const OUT = path.join(DIR, "shots");
+fs.mkdirSync(OUT, { recursive: true });
+
+/** Guard (X-005): only TEST logins (test+…@) may be used by scripts. */
+function testAccount(role) {
+  const a = accounts[role];
+  if (!a || !/^test\+/.test(a.email)) throw new Error(`No TEST login for role "${role}" – scripts never use real accounts.`);
+  return a;
+}
+
+/** Phone-size context by default (360 px, rule OH-002/OH-010). */
+async function newContext(browser, { width = 360, height = 780 } = {}) {
+  return browser.newContext({
+    extraHTTPHeaders: { "x-vercel-protection-bypass": bypass, "x-vercel-set-bypass-cookie": "true" },
+    viewport: { width, height }, deviceScaleFactor: 1,
+  });
+}
+
+async function login(page, role, area) {
+  const a = testAccount(role);
+  // customer login offers Google/Facebook/phone/email; the password form is on ?password=1
+  await page.goto(`${BASE}${area}/login${area === "/portal" ? "?password=1" : ""}`);
+  await page.fill('input[type="email"]', a.email);
+  await page.fill('input[type="password"]', a.pw);
+  await Promise.all([
+    page.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 30000 }),
+    page.locator("main form button.btn-primary").first().click(),
+  ]).catch(() => { throw new Error(`Login as ${role} did not leave the login page`); });
+}
+
+/** Guard (L-013): open a page by its exact address; stop the test if we land anywhere else. */
+async function openExact(page, pathname) {
+  await page.goto(`${BASE}${pathname}`);
+  const got = new URL(page.url()).pathname;
+  if (got !== pathname.split("?")[0]) throw new Error(`Expected to be on ${pathname} but landed on ${got}`);
+  await page.locator("main").first().waitFor();
+  return page;
+}
+
+/** Guard (OH-007): click and WAIT until the address is `pathname`; stop the test if it never arrives. */
+async function clickTo(page, locator, pathname, timeout = 20000) {
+  await Promise.all([page.waitForURL((u) => u.pathname === pathname, { timeout }), locator.click()])
+    .catch(() => { throw new Error(`Clicked, but did not reach ${pathname} (still on ${new URL(page.url()).pathname})`); });
+  return page;
+}
+
+/** Click a button that runs a Server Action and wait for the server's answer (never a pause). */
+async function clickSave(page, locator, timeout = 20000) {
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && r.request().headers()["next-action"] !== undefined, { timeout }),
+    locator.click(),
+  ]);
+}
+
+const fits360 = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+let fails = 0;
+const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"} ${msg}`); if (!cond) fails++; };
+const failures = () => fails;
+
+module.exports = { chromium, BASE, OUT, testAccount, newContext, login, openExact, clickTo, clickSave, fits360, ok, failures };

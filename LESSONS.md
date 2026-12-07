@@ -231,12 +231,6 @@ Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happ
 - Rule: ALWAYS give phones a ☰ menu to every page, use content-start on wrapping layouts, and portal full-screen overlays to document.body.
 - Check: At 320 and 360 px, screenshot short pages and tap every ☰ item.
 
-### OH-003 · 2026-11-26 · Phone UI · [ui]
-- What happened: React error #418 (hydration) on a profile page.
-- Root cause: Read navigator (browser-only) while rendering, so the server and the phone rendered different text.
-- Rule: NEVER read window/navigator during render; read them in useEffect and keep the result in state.
-- Check: Open the page and confirm no page errors in the browser console.
-
 ### OH-004 · 2026-11-26 · Android app · [deploy]
 - What happened: Office Hub app 1.0 opened Firefox; app 2.0 could drop sign-in cookies.
 - Root cause: 1.0 handed the page to a browser (Trusted Web Activity); 2.0 used Capacitor server.url, whose local relay loses Set-Cookie on redirects.
@@ -255,13 +249,6 @@ Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happ
 - Root cause: Browser passkeys are unreliable inside an Android WebView, and every error was shown as "Cancelled".
 - Rule: ALWAYS use the phone's own fingerprint prompt in the app (not browser passkeys), and NEVER show one message for every kind of failure.
 - Check: Set up, wrong fingerprint refused, right one unlocks, on a real phone.
-
-### OH-007 · 2026-11-26 · Testing · [testing] · REPEATED x2
-- What happened: A browser test failed although the app was right.
-- Root cause: [role="alert"] also matches Next.js's empty route announcer, and fixed pauses raced the server.
-- Rule: ALWAYS wait for the RESULT itself (the new address after a click, the app's own message element p[role="alert"]), NEVER a fixed pause or "network idle".
-- Check: Run the test twice; both runs must pass.
-- Repeat (Sunny, 2026-12-01, download page test): clicked Settings > Android apps, waited for "network idle" and checked the address before the page switched; the app was fine (proved with a debug run: it navigates in ~1 s). Guard added: clickTo(page, link, "/path") in the browser test helper clicks and waits for that exact address, and stops the test if it never arrives.
 
 ### OH-008 · 2026-11-25 · Database · [database]
 - What happened: Several SQL functions failed when first applied.
@@ -355,6 +342,21 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Check: A new chat can say what is next by reading only the build status file and LESSONS.md.
 
 ## Archive
+
+### OH-003 · 2026-11-26 · Phone UI · [ui]
+- What happened: React error #418 (hydration) on a profile page.
+- Root cause: Read navigator (browser-only) while rendering, so the server and the phone rendered different text.
+- Rule: NEVER read window/navigator during render; read them in useEffect and keep the result in state.
+- Check: Open the page and confirm no page errors in the browser console.
+- Archived 2026-12-07: covered by Sunny L-015 (read browser-only values with useSyncExternalStore, never during render).
+
+### OH-007 · 2026-11-26 · Testing · [testing] · REPEATED x2
+- What happened: A browser test failed although the app was right.
+- Root cause: [role="alert"] also matches Next.js's empty route announcer, and fixed pauses raced the server.
+- Rule: ALWAYS wait for the RESULT itself (the new address after a click, the app's own message element p[role="alert"]), NEVER a fixed pause or "network idle".
+- Check: Run the test twice; both runs must pass.
+- Repeat (Sunny, 2026-12-01, download page test): clicked Settings > Android apps, waited for "network idle" and checked the address before the page switched; the app was fine (proved with a debug run: it navigates in ~1 s). Guard added: clickTo(page, link, "/path") in the browser test helper clicks and waits for that exact address, and stops the test if it never arrives.
+- Archived 2026-12-07: covered by the Top Rule "wait for the result itself" and X-003; the clickTo guard is in scripts/e2e/lib.cjs.
 
 ### L-004 · 2026-11-26 · Phase 17 · [deploy]
 - What happened: First Vercel build failed: Hobby plan allows only daily cron jobs.

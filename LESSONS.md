@@ -184,6 +184,42 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS pass objects to the database with tx.json(x), NEVER JSON.stringify(x)::jsonb; ALWAYS click each save through in the browser and read the saved row back.
 - Check: npm run lint runs scripts/check-json-params.mjs (fails on the old code); browser test short-packs an order and checks the new total.
 
+### L-018 · 2026-12-03 · Driver details · [database]
+- What happened: A staff driver picked again got the car and plate but no mobile; the new database test caught it.
+- Root cause: The mobile was filled only from the driver's profile (empty), not from their last delivery like the car.
+- Rule: ALWAYS fill every remembered field from the same fallbacks (form → profile → last record), and test a profile with empty fields.
+- Check: smoke.sql "staff driver: car and plate from last delivery" asserts name, mobile, car and plate.
+
+### L-019 · 2026-12-03 · Driver details · [testing]
+- What happened: The new smoke test stopped at its clean-up step ("Hard delete is blocked on deliveries").
+- Root cause: Business tables block real deletes (Trash rule); the test used DELETE.
+- Rule: ALWAYS clean up test rows on business tables with deleted_at = now(), NEVER DELETE.
+- Check: The full smoke run ends with "flow fixes OK".
+
+### L-020 · 2026-12-07 · Login check · [testing]
+- What happened: My login test said the "employee" test login failed; the app was right (it showed "This account cannot use this app").
+- Root cause: I guessed from the role's name that it is a staff role; app.roles says employee = "Employee buyer" = customer app.
+- Rule: ALWAYS read a role's app (app.roles.area) before writing a test for it, NEVER guess it from the role name.
+- Check: scripts/e2e/t21_logins.cjs passes for all 10 test logins.
+
+### L-021 · 2026-12-07 · v0.5.0 click-through · [testing]
+- What happened: The product test stopped for 30 s trying to scroll to a hidden form field; later, lint failed on the new test files (require()).
+- Root cause: I pointed the test at an invisible element, and added a new file type without running lint on it first.
+- Rule: ALWAYS scroll to and click visible elements only in browser tests, and ALWAYS run npm run lint right after adding a new kind of file.
+- Check: scripts/e2e/t20_vat_driver.cjs part P passes; npm run lint passes with scripts/e2e in the repo.
+
+### L-022 · 2026-12-07 · Scheduled jobs · [deploy]
+- What happened: I offered to "switch on" 5-minute phone alerts, then found Vercel runs scheduled jobs only on the production deployment, and there is none (so the weekly backup job has never run either).
+- Root cause: I treated a line in vercel.json as a running job and never checked for a production deployment or a real run.
+- Rule: NEVER say a scheduled job is on until a READY production deployment exists and one run shows in its log.
+- Check: Deployments filtered to "production" show READY; the job's route log shows a run at the expected time.
+
+### L-023 · 2026-12-07 · Waiting for a deploy · [other]
+- What happened: A background "wait for the Vercel build" loop ran until it was stopped by its time limit and reported nothing.
+- Root cause: The loop asked an address that refused the request every time, and it had no maximum number of tries.
+- Rule: ALWAYS give a wait loop a maximum number of tries and make it print the last answer when it gives up.
+- Check: The wait loop ends by itself with "live" or "NOT live after N tries".
+
 ## Lessons from Office Hub (imported 2026-11-27)
 
 Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happen here too. IDs keep the Office Hub number (OH-xxx). Office Hub L-012 was merged into OH-010 and is not copied.
@@ -277,12 +313,14 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Root cause: Both apps share one Vercel team (icharge1), so one account block stops both, and nothing watches the live sites. The block's exact cause is not known yet; the move to Vercel Pro was due 1 Dec (Sunny 02-BUILD-STATUS.md).
 - Rule: ALWAYS confirm the paid plans, billing and usage limits (Vercel, Supabase) before go-live, and ALWAYS give every live app an outside uptime check that alerts Earvin.
 - Check: Each live address answers 200; turning a test address off makes the alert fire.
+- Sunny Foods, 2026-12-07: done for the test address. /api/health plus .github/workflows/uptime.yml (every 15 minutes); switch it to the live address at go-live.
 
 ### X-002 · 2026-12-01 · Both apps · [testing]
 - What happened: "Guards" were reported as added (openExact, clickTo in the browser test helper), but they are not in either repo. Only check-text-fits.mjs and check-json-params.mjs are saved.
 - Root cause: The browser test helper was kept in the chat's scratch folder, which is lost when the chat or cloud machine ends.
 - Rule: ALWAYS save every test helper and guard in the repo (e.g. scripts/e2e/) and run it from there; a guard that is not in git does not exist.
 - Check: git grep finds the guard's name in the repo before the lesson says "Guard added".
+- Sunny, 2026-12-07: the helper is now in the repo (scripts/e2e/lib.cjs: openExact, clickTo, clickSave, TEST-login guard). Secrets stay outside git (SF_E2E_DIR).
 
 ### X-003 · 2026-12-01 · Both apps · [testing] · REPEATED x7
 - What happened: Browser tests judged the wrong thing 7 times (Sunny L-012, L-013 ×2, OH-007 repeat; Office L-007, L-015, L-018).

@@ -110,6 +110,8 @@ Open questions / later:
 
 - The domain is named in one place per side: `app.staff_email_domain()` (database) and `NEXT_PUBLIC_ROOT_DOMAIN` (screens).
 - Needs: every staff person (warehouse and drivers too) has a working @sunnyfoods.com.ph mailbox, because the sign-up code is emailed there.
+- Checked 2026-12-07: database tests (exact message; look-alike domains, no email, role change; fail without the guards); browser at 360 px on the test address (`scripts/e2e/t22_staff_email.cjs`): staff sign-up and Settings → Users refuse an outside email and nothing is created (read back: 0 logins, 0 requests); agent sign-up has no such rule; all 10 test logins still pass.
+- Small gap: the refusal on Settings → Users is in English only (like the other server messages); the hint under Email is in 4 languages.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

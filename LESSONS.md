@@ -213,6 +213,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER say a scheduled job is on until a READY production deployment exists and one run shows in its log.
 - Check: Deployments filtered to "production" show READY; the job's route log shows a run at the expected time.
 
+### L-023 · 2026-12-07 · Waiting for a deploy · [other]
+- What happened: A background "wait for the Vercel build" loop ran until it was stopped by its time limit and reported nothing.
+- Root cause: The loop asked an address that refused the request every time, and it had no maximum number of tries.
+- Rule: ALWAYS give a wait loop a maximum number of tries and make it print the last answer when it gives up.
+- Check: The wait loop ends by itself with "live" or "NOT live after N tries".
+
 ## Lessons from Office Hub (imported 2026-11-27)
 
 Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happen here too. IDs keep the Office Hub number (OH-xxx). Office Hub L-012 was merged into OH-010 and is not copied.

@@ -207,6 +207,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS scroll to and click visible elements only in browser tests, and ALWAYS run npm run lint right after adding a new kind of file.
 - Check: scripts/e2e/t20_vat_driver.cjs part P passes; npm run lint passes with scripts/e2e in the repo.
 
+### L-022 · 2026-12-07 · Scheduled jobs · [deploy]
+- What happened: I offered to "switch on" 5-minute phone alerts, then found Vercel runs scheduled jobs only on the production deployment, and there is none (so the weekly backup job has never run either).
+- Root cause: I treated a line in vercel.json as a running job and never checked for a production deployment or a real run.
+- Rule: NEVER say a scheduled job is on until a READY production deployment exists and one run shows in its log.
+- Check: Deployments filtered to "production" show READY; the job's route log shows a run at the expected time.
+
 ## Lessons from Office Hub (imported 2026-11-27)
 
 Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happen here too. IDs keep the Office Hub number (OH-xxx). Office Hub L-012 was merged into OH-010 and is not copied.

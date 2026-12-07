@@ -14,6 +14,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS screenshot every changed page at 360 px before saying done (phone layouts broke 4 times in Office Hub: OH-002, OH-010, OH-011, OH-013).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
+- NEVER assume how the system works (addresses, roles, status rules, running jobs); look it up in the code, database or dashboard first. Assumed instead of checked 4 times: L-005, L-011, L-020, L-022.
 
 ## Starter Rules (Next.js + Supabase + Vercel)
 
@@ -103,12 +104,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: Tailwind v4 needs @utility for custom classes used inside @apply (v3 habit).
 - Rule: ALWAYS define shared CSS classes with @utility in globals.css (Tailwind v4).
 - Check: npm run build passes.
-
-### L-004 · 2026-11-26 · Phase 17 · [deploy]
-- What happened: First Vercel build failed: Hobby plan allows only daily cron jobs.
-- Root cause: Added a */5 cron without checking the Vercel plan limits.
-- Rule: ALWAYS keep vercel.json crons to once a day or less while on Vercel Hobby.
-- Check: Deployment state READY after push.
 
 ### L-005 · 2026-11-26 · Phase 17 · [env]
 - What happened: App could not reach the database ("tenant/user not found").
@@ -313,6 +308,7 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Root cause: Both apps share one Vercel team (icharge1), so one account block stops both, and nothing watches the live sites. The block's exact cause is not known yet; the move to Vercel Pro was due 1 Dec (Sunny 02-BUILD-STATUS.md).
 - Rule: ALWAYS confirm the paid plans, billing and usage limits (Vercel, Supabase) before go-live, and ALWAYS give every live app an outside uptime check that alerts Earvin.
 - Check: Each live address answers 200; turning a test address off makes the alert fire.
+- Cause confirmed 2026-12-07: Vercel account block, cleared when Vercel Pro and Supabase Pro were paid.
 - Sunny Foods, 2026-12-07: done for the test address. /api/health plus .github/workflows/uptime.yml (every 15 minutes); switch it to the live address at go-live.
 
 ### X-002 · 2026-12-01 · Both apps · [testing]
@@ -359,6 +355,13 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Check: A new chat can say what is next by reading only the build status file and LESSONS.md.
 
 ## Archive
+
+### L-004 · 2026-11-26 · Phase 17 · [deploy]
+- What happened: First Vercel build failed: Hobby plan allows only daily cron jobs.
+- Root cause: Added a */5 cron without checking the Vercel plan limits.
+- Rule: ALWAYS keep vercel.json crons to once a day or less while on Vercel Hobby.
+- Check: Deployment state READY after push.
+- Archived 2026-12-07: no longer applies. Vercel Pro was paid on 7 Dec, so crons more often than daily are allowed (the 5-minute push job is back in vercel.json). Still true: scheduled jobs run only on a production deployment (L-022).
 
 ### L-009 · 2026-11-26 · Process · [spec]
 - What happened: I edited 01-SPEC.md for build notes (v2.2, v2.3) without being asked.

@@ -15,6 +15,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
 - NEVER assume how the system works (addresses, roles, status rules, running jobs); look it up in the code, database or dashboard first. Assumed instead of checked 4 times: L-005, L-011, L-020, L-022.
+- ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 
 ## Every app: start and finish (follow always)
 
@@ -353,6 +354,12 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Root cause: One chat was used for every release instead of one chat per task.
 - Rule: ALWAYS start a new chat for each release or feature (named with the folder number), and keep the build status file current so the new chat resumes cleanly.
 - Check: A new chat can say what is next by reading only the build status file and LESSONS.md.
+
+### X-009 · 2026-12-08 · All apps · [other] · REPEATED
+- What happened: Earvin had to say again "I am not a programmer, everything should be step by step". The Game Night chats asked for the same OK 2–3 times and gave one-sentence tablet checks full of code words (old archive #150 repeated).
+- Root cause: Replies were written like notes for a developer, and past answers were not looked up before asking.
+- Rule: ALWAYS look for the answer first (this chat, the build status file, LESSONS.md, memory) and ask each question once; ALWAYS write every action for Earvin as numbered steps with the exact link or menu path and what success looks like; NEVER use code words in messages to him.
+- Check: Before sending, every message that asks him to act has numbered steps, a link or path, and a "you should see" line. Guard: Top Rule.
 
 ## Archive
 

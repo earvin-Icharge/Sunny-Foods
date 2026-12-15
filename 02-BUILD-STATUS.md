@@ -113,6 +113,12 @@ Open questions / later:
 - Checked 2026-12-07: database tests (exact message; look-alike domains, no email, role change; fail without the guards); browser at 360 px on the test address (`scripts/e2e/t22_staff_email.cjs`): staff sign-up and Settings → Users refuse an outside email and nothing is created (read back: 0 logins, 0 requests); agent sign-up has no such rule; all 10 test logins still pass.
 - Small gap: the refusal on Settings → Users is in English only (like the other server messages); the hint under Email is in 4 languages.
 
+### Addition, 2026-12-15 (migration 0027, v0.5.2): single outside addresses for the staff app
+- Earvin asked for one boss with a sister-company mailbox to get boss (Owner) access. The 0026 rule stays; a short list (`app.staff_email_exceptions`) names single outside addresses that are also accepted. One row = one exact address; a whole outside domain cannot be listed.
+- The list is data in the database, added by Claude on Earvin's request. No address is written in this repo. Bosses can read the list; nobody can change it from the app (no screen for it yet).
+- One judge: the screens (staff sign-up, Settings → Users) now ask the database (`app.is_staff_email`) instead of repeating the rule in app code.
+- Checked 2026-12-15: database tests (listed address accepted in any letter case; other addresses of the same domain refused; list refuses upper case and whole domains; off the list = refused again; office staff cannot read the list; test fails with the 0026 checker); cloud and local fingerprints match. Browser check: `scripts/e2e/t23_staff_listed_email.cjs` (see the line below for its result).
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|

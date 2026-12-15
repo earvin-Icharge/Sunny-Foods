@@ -446,4 +446,62 @@ begin
   insert into app.signup_requests (user_id, area, full_name, email, agent_type) values ('00000000-0000-0000-0000-000000000045','agent','Out Agent','x45@gmail.com','agent');
   assert (select count(*) = 1 from app.signup_requests where user_id = '00000000-0000-0000-0000-000000000045' and area = 'agent'), 'agent sign-up with a gmail address is saved';
 end $$;
+-- 0027: one named outside address may hold a staff account; the rest of that domain may not
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000046','x46@sister.example'),('00000000-0000-0000-0000-000000000047','x47@sister.example'),
+  ('00000000-0000-0000-0000-000000000048','x48@sister.example');
+do $$
+declare ok boolean;
+begin
+  assert not app.is_staff_email('x46@sister.example'), 'outside address is refused before it is listed';
+  insert into app.staff_email_exceptions (email, note) values ('x46@sister.example', 'smoke test');
+  assert app.is_staff_email('x46@sister.example') and app.is_staff_email(' X46@Sister.Example '), 'listed address accepted (any case, spaces trimmed)';
+  assert not app.is_staff_email('x47@sister.example') and not app.is_staff_email('x46@sister.example.evil.com') and not app.is_staff_email('ax46@sister.example'),
+    'only the exact listed address is accepted';
+  assert app.is_staff_email('ana@sunnyfoods.com.ph') and not app.is_staff_email('ana@gmail.com') and not app.is_staff_email(null), 'company rule unchanged';
+
+  -- the listed address can be a boss; another address of the same domain cannot be staff
+  insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000046','Sister Boss','X46@sister.example','owner');
+  assert (select count(*) = 1 from app.profiles where id = '00000000-0000-0000-0000-000000000046' and role_key = 'owner'), 'listed address saved as Owner';
+  ok := false;
+  begin insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000047','Sister Other','x47@sister.example','office');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Staff accounts need a @sunnyfoods.com.ph email.'; end;
+  assert ok, 'unlisted address of the same outside domain must be refused';
+  -- staff sign-up request: listed address saved, unlisted refused
+  insert into app.signup_requests (user_id, area, full_name, email) values ('00000000-0000-0000-0000-000000000048','internal','Sister Signup','x46@sister.example');
+  assert (select count(*) = 1 from app.signup_requests where user_id = '00000000-0000-0000-0000-000000000048'), 'staff sign-up with the listed address is saved';
+  ok := false;
+  begin update app.signup_requests set email = 'x48@sister.example' where user_id = '00000000-0000-0000-0000-000000000048';
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok, 'staff sign-up with an unlisted outside address must be refused';
+
+  -- the list takes exact lower-case addresses only: no upper case, no whole domain
+  ok := false;
+  begin insert into app.staff_email_exceptions (email) values ('Boss@Sister.Example'); exception when check_violation then ok := true; end;
+  assert ok, 'list refuses an address that is not lower case';
+  ok := false;
+  begin insert into app.staff_email_exceptions (email) values ('@sister.example'); exception when check_violation then ok := true; end;
+  assert ok, 'list refuses a whole domain';
+  ok := false;
+  begin insert into app.staff_email_exceptions (email) values ('sister.example'); exception when check_violation then ok := true; end;
+  assert ok, 'list refuses a bare domain';
+
+  -- taken off the list: refused again
+  delete from app.staff_email_exceptions where email = 'x46@sister.example';
+  assert not app.is_staff_email('x46@sister.example'), 'address is refused again once it is off the list';
+  insert into app.staff_email_exceptions (email, note) values ('x46@sister.example', 'smoke test');
+end $$;
+-- who may see the list: bosses read it, office staff see nothing, nobody writes it from the app
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$ declare ok boolean := false; begin
+  assert (select count(*) = 1 from app.staff_email_exceptions), 'Owner reads the list';
+  begin insert into app.staff_email_exceptions (email) values ('x49@sister.example'); exception when insufficient_privilege then ok := true; end;
+  assert ok, 'Owner cannot add to the list from the app';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$ begin
+  assert (select count(*) = 0 from app.staff_email_exceptions), 'office staff cannot read the list';
+  assert app.is_staff_email('x46@sister.example'), 'the check itself still works for a user who cannot read the list';
+end $$;
+reset role;
 select 'flow fixes OK' as result;

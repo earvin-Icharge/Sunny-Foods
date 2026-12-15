@@ -2,6 +2,9 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.5.2 — 2026-12-15
+- Staff app: a single outside email address can be allowed to hold a staff account when the boss asks for it (for example a boss whose mailbox is at a sister company). Everyone else still needs a @sunnyfoods.com.ph email.
+
 ## 0.5.1 — 2026-12-07
 - Staff app: only @sunnyfoods.com.ph emails can sign up or be given a staff account. Agents and customers can still use any email.
 

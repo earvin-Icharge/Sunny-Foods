@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { asSystem } from "@/lib/db";
 import { env } from "@/lib/env";
 import { AREAS } from "@/lib/areas";
-import { isStaffEmail } from "@/lib/staff-email";
+import { isStaffEmail } from "@/lib/staff-email-check";
 
 type TeamArea = "internal" | "agent";
 export type TeamSignupResult = { ok: boolean; errors?: string[] };
@@ -28,8 +28,9 @@ export async function teamSignup(area: TeamArea, fd: FormData): Promise<TeamSign
   const errors: string[] = [];
   if (!name) errors.push("full_name");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.push("email");
-  // Staff app = company email only (agents may use any email). The database checks again (migration 0026).
-  else if (area === "internal" && !isStaffEmail(email)) errors.push("company_email");
+  // Staff app = company email, or an address the boss had listed (agents may use any email).
+  // The database is the one judge (app.is_staff_email, migrations 0026 + 0027) and checks again on save.
+  else if (area === "internal" && !(await isStaffEmail(email))) errors.push("company_email");
   if (password.length < 8) errors.push("password");
   if (!s("phone")) errors.push("phone");
   if (fd.get("consent") !== "on") errors.push("consent");

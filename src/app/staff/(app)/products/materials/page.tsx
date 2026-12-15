@@ -9,7 +9,9 @@ import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { ConfirmDelete } from "@/components/ui/ConfirmDelete";
 import { MaterialForm } from "./MaterialForm";
 
-export const metadata = { title: "Packaging materials" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("materials") };
+}
 
 export default async function MaterialsPage() {
   const user = await requirePerm("internal", "products");

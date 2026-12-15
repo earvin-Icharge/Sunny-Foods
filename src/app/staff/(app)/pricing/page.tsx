@@ -5,7 +5,9 @@ import { readAs } from "@/lib/actions";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TierForm } from "./TierForm";
 
-export const metadata = { title: "Price lists" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("priceLists") };
+}
 
 // Price tiers (boss only): Regular, Wholesale/Distributor, Employee + more.
 export default async function PricingPage() {

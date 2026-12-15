@@ -9,7 +9,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { PackingScreen, type PackItem } from "./PackingScreen";
 
-export const metadata = { title: "Packing" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("packing") };
+}
 
 /** One order at a time, big photos, batch to take, checklist lock (Spec 7.6). Never shows prices. */
 export default async function PackingOrderPage({ params }: PageProps<"/staff/packing/[id]">) {

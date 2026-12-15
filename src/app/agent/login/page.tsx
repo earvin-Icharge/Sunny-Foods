@@ -2,7 +2,9 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { LoginForm } from "@/components/auth/LoginForm";
 
-export const metadata = { title: "Agent login" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("agentLogin") };
+}
 export default async function Page({ searchParams }: PageProps<"/agent/login">) {
   const sp = await searchParams;
   const t = await getTranslations("auth");

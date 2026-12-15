@@ -5,7 +5,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { VoucherForm } from "../VoucherForm";
 import { voucherOptions } from "../load";
 
-export const metadata = { title: "New voucher" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("newVoucher") };
+}
 
 export default async function NewVoucher() {
   const user = await requirePerm("internal", "vouchers", 5);

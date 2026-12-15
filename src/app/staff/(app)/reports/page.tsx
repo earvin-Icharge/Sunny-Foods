@@ -8,7 +8,9 @@ import { MONEY_COLUMNS, REPORT_KINDS, isReportKind } from "./kinds";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { Input, Select } from "@/components/ui/Field";
 
-export const metadata = { title: "Reports" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("reports") };
+}
 
 // Reports for the boss (Spec 7.8) + Excel export.
 export default async function ReportsPage({ searchParams }: PageProps<"/staff/reports">) {

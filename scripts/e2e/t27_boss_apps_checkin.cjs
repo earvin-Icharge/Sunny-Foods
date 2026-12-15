@@ -61,11 +61,12 @@ const call = (page, url, body) => page.evaluate(async ([u, b]) => {
     ok(await form.locator('input[name="create_login"]').count() === 0, "Add agent: ticking 'This agent is me' removes 'create a login'");
     ok(await fits360(boss), "Add agent form fits 360 px");
     await boss.screenshot({ path: path.join(OUT, "t27_add_agent_is_me.png"), fullPage: true });
+    const loginsBefore = db("select count(*) from auth.users");   // other tests add logins: compare with before (L-047)
     await Promise.all([boss.waitForURL((u) => /^\/staff\/agents\/[0-9a-f-]{36}$/.test(u.pathname), { timeout: 30000 }), form.locator("button.btn-primary").click()]);
     const bossAgent = onPath(boss).split("/").pop();
     ok(db(`select own_agent_id from app.profiles where id = '${OWNER}'`) === bossAgent, "Saved: the new agent record is the boss's own");
     ok(db(`select count(*) from app.agents where id = '${bossAgent}' and profile_id is null and name = 'TEST Boss Agent'`) === "1"
-      && db("select count(*) from auth.users") === "8", "Saved: no separate login was made for it");
+      && db("select count(*) from auth.users") === loginsBefore, "Saved: no separate login was made for it");
     await boss.locator('[data-own-card="mine"]').waitFor({ timeout: 20000 });
     ok(await boss.locator('[data-own-card="mine"] [data-own-open]').getAttribute("href") === "/agent", "Agent page: card 'this is your own agent record' with the link to the agent app");
     ok(await boss.locator('[data-create-login]').count() === 0, "Agent page: no 'create a separate login' button on the boss's own record");

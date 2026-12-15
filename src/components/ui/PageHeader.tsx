@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 export function PageHeader({ title, subtitle, back, actions }: { title: ReactNode; subtitle?: ReactNode; back?: string; actions?: ReactNode }) {
+  const t = useTranslations("common");
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        {back && <Link href={back} className="no-print mb-1 inline-block text-sm font-semibold text-sunny">← Back</Link>}
+        {back && <Link href={back} className="no-print mb-1 inline-block text-sm font-semibold text-sunny">← {t("back")}</Link>}
         <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-brown/70">{subtitle}</p>}
       </div>

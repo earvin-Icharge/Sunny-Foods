@@ -26,7 +26,7 @@ export function notifyText(lang: string | null | undefined, n: { title: string; 
     const s = x == null ? "" : String(x);
     if (k === "status") return [k, status.has(s) ? status(s) : s];
     if (k === "placed") return [k, dateTime(s, locale)];
-    if (k === "date") return [k, date(s, locale)];
+    if (k === "date" || k === "from" || k === "to") return [k, date(s, locale)];
     return [k, s];
   }));
   if (!t.has(d.tk)) throw new Error(`notify.json has no text "${d.tk}" (npm run lint checks this)`);

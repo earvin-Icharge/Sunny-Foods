@@ -6,7 +6,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { ConfirmDelete } from "@/components/ui/ConfirmDelete";
 import { CategoryForm } from "./CategoryForm";
 
-export const metadata = { title: "Categories" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("categories") };
+}
 
 export default async function CategoriesPage() {
   const user = await requirePerm("internal", "products");

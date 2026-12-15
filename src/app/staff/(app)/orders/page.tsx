@@ -8,7 +8,9 @@ import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { LiveRefresh } from "./LiveRefresh";
 
-export const metadata = { title: "Orders" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("orders") };
+}
 
 const TABS = ["active", "new", "confirmed", "packing", "packed", "out_for_delivery", "delivered", "completed", "cancelled", "all"];
 

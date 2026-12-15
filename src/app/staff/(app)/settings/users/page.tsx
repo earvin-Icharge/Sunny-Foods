@@ -6,7 +6,9 @@ import { can } from "@/lib/perms";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { CreateUserForm, Teams } from "./UserTools";
 
-export const metadata = { title: "Users" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("users") };
+}
 
 const AREAS = ["internal", "agent", "portal"] as const;
 

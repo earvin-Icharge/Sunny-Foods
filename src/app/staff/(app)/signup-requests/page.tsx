@@ -6,7 +6,9 @@ import { can } from "@/lib/perms";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { RequestCard, type Req } from "./RequestTools";
 
-export const metadata = { title: "Sign-up requests" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("signupRequests") };
+}
 
 /** Staff and agents who signed up themselves, waiting for the boss (decision D1, 2026-11-26). */
 export default async function SignupRequestsPage() {

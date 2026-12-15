@@ -96,7 +96,8 @@ export function OverridesEditor({ userId, modules, fields, roleMod, roleFld, ovM
               const base = roleFld[f] ?? (agentArea ? (AGENT_CHOICES[f]?.[0] ?? "off") : "off");
               const ov = ovFld[f];
               const choices = agentArea ? AGENT_CHOICES[f] : ["on", "off"];
-              const label = (v: string) => (agentArea ? t(`choice_${f}_${v}`) : t(v));
+              // on/off switches (ag_act_*) use the plain On / Off words
+              const label = (v: string) => (agentArea && !f.startsWith("ag_act_") ? t(`choice_${f}_${v}`) : t(v));
               return (
                 <tr key={f} className={ov !== undefined ? "bg-gold/15" : ""}>
                   <td className="font-semibold">{t(`field_${f}`)}</td>

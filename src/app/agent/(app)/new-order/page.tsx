@@ -4,7 +4,9 @@ import { asUser } from "@/lib/db";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { requireAgent } from "../agent-context";
 
-export const metadata = { title: "New order" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("newOrder") };
+}
 
 // New order for a customer (Spec 7.14): pick one of my customers first.
 export default async function NewOrderPick() {

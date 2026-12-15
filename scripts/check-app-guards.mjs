@@ -11,6 +11,9 @@
 //    Android app. Ask with the app's own box: <ConfirmButton> from src/components/ui/ConfirmButton.tsx.
 // 4. L-030 (repeat 4): a browser test that stops part-way must report FAIL, never "all passed". Every
 //    scripts/e2e/t*.cjs counts a stop as a failure: ok(false, ...) in its catch, or its summary says "(stopped early)".
+// 5. L-048: words a person reads come from messages/<language>, also the browser tab title and the words a
+//    screen reader says. A page title is made with generateMetadata() + getTranslations("titles"), never a fixed
+//    `metadata = { title: "..." }`; aria-label, title and placeholder hold no fixed English sentence; no fixed "← Back".
 import fs from "node:fs";
 import path from "node:path";
 
@@ -27,6 +30,10 @@ const sessionImport = /import\s*\{[^}]*\bgetSession\b[^}]*\}\s*from\s*["']@\/lib
 
 const browserBox = /(?<![\w.$])(?:window\.)?(confirm|alert|prompt)\(/;
 
+const fixedTitle = /export\s+const\s+metadata\b[^;]*\btitle\s*:\s*["'`]/s;
+const fixedAttr = /\b(aria-label|title)="[A-Z][a-z]+(?: [a-z]+)*"/;
+const fixedBack = />\s*← Back\s*</;
+const langHits = [];
 const formHits = [];
 const boxHits = [];
 const sessionHits = [];
@@ -40,6 +47,8 @@ function walk(dir) {
       text.split("\n").forEach((line, i) => { if (inlineAction.test(line)) formHits.push(`${p}:${i + 1}`); });
     }
     text.split("\n").forEach((line, i) => { if (browserBox.test(line)) boxHits.push(`${p}:${i + 1}`); });
+    if (p !== "src/app/layout.tsx" && fixedTitle.test(text)) langHits.push(`${p} (fixed page title)`);
+    if (e.name.endsWith(".tsx")) text.split("\n").forEach((line, i) => { if (fixedAttr.test(line) || fixedBack.test(line)) langHits.push(`${p}:${i + 1}`); });
     if (!SESSION_ALLOWED.has(p) && sessionImport.test(text)) {
       text.split("\n").forEach((line, i) => { if (sessionCall.test(line)) sessionHits.push(`${p}:${i + 1}`); });
       if (!sessionCall.test(text)) sessionHits.push(`${p} (import)`);
@@ -60,6 +69,10 @@ if (sessionHits.length) {
 if (boxHits.length) {
   bad = true;
   console.error("The browser's own confirm/alert/prompt box is used (it can fail inside the Android app). Use <ConfirmButton> from @/components/ui/ConfirmButton:\n  " + boxHits.join("\n  "));
+}
+if (langHits.length) {
+  bad = true;
+  console.error("English words written into a screen (they stay English when another language is chosen). Put them in messages/<language> and use t():\n  " + langHits.join("\n  "));
 }
 const e2e = "scripts/e2e";
 const quietStops = fs.readdirSync(e2e).filter((f) => /^t\d+.*\.cjs$/.test(f))

@@ -1,6 +1,9 @@
 import { requireArea } from "@/lib/auth";
 import { DeliveryReceipt } from "@/components/orders/DeliveryReceipt";
-export const metadata = { title: "Delivery receipt" };
+import { getTranslations } from "next-intl/server";
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("deliveryReceipt") };
+}
 // Delivery receipt PDF (print / save as PDF). Not a BIR invoice (Spec 7.5).
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

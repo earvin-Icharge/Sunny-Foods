@@ -6,7 +6,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { InventoryTabs } from "../InventoryTabs";
 import { StockForm } from "../StockForm";
 
-export const metadata = { title: "Stock in" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("stockIn") };
+}
 
 export default async function StockInPage() {
   const user = await requirePerm("internal", "inventory", 2);

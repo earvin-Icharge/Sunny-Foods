@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import ExcelJS from "exceljs";
 import { getReadySession } from "@/lib/auth";
 import { asUser, dbErrorMessage } from "@/lib/db";
+import { myErrorText } from "@/lib/error-text";
 import { can } from "@/lib/perms";
 import { todayManila } from "@/lib/format";
 
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
       where a.deleted_at is null and a.day >= ${month + "-01"}::date and a.day < (${month + "-01"}::date + interval '1 month')
       order by e.full_name, a.day`);
   } catch (e) {
-    return NextResponse.json({ error: dbErrorMessage(e) }, { status: 400 });
+    return NextResponse.json({ error: await myErrorText(dbErrorMessage(e)) }, { status: 400 });
   }
   const wb = new ExcelJS.Workbook();
   wb.creator = "Sunny Foods";

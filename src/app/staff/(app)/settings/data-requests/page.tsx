@@ -7,7 +7,9 @@ import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { DecideButtons } from "./DecideButtons";
 
-export const metadata = { title: "Data requests" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("dataRequests") };
+}
 
 /** Data Privacy Act (RA 10173): copy / deletion requests and consent records. */
 export default async function DataRequests() {

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { locationLabels } from "@/lib/location-label";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { can, fieldOn } from "@/lib/perms";
@@ -7,13 +8,16 @@ import { date, dateTime, localName } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CountSheet } from "./CountSheet";
 
-export const metadata = { title: "Stock count" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("stockCount") };
+}
 
 // Worker counts, app shows the difference, boss approves (Spec 7.3).
 export default async function CountPage({ params }: PageProps<"/staff/inventory/counts/[id]">) {
   const { id } = await params;
   const user = await requirePerm("internal", "inventory");
   const t = await getTranslations("inventory");
+  const loc = await locationLabels();
   const locale = await getLocale();
   const data = await readAs(user, async (tx) => {
     const [c] = await tx`select c.*, p.full_name as who from app.stock_counts c left join app.profiles p on p.id = c.counted_by where c.id = ${id}`;
@@ -38,7 +42,7 @@ export default async function CountPage({ params }: PageProps<"/staff/inventory/
         lines={data.lines.map((l) => ({
           id: String(l.id), name: l.item_type === "product" ? localName(l, locale) : String(l.name), unit: String(l.unit ?? ""),
           material: l.item_type === "material",
-          batch: l.batch_no ? `${l.batch_no} · ${l.location} · ${t("exp")} ${date(l.expiry_date as string, locale)}` : "",
+          batch: l.batch_no ? `${l.batch_no} · ${loc(l.location)} · ${t("exp")} ${date(l.expiry_date as string, locale)}` : "",
           system: Number(l.system_qty), counted: l.counted_qty === null ? null : Number(l.counted_qty),
         }))} />
     </>

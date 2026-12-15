@@ -6,7 +6,9 @@ import { can, fieldOn } from "@/lib/perms";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RulesEditor } from "../RulesEditor";
 
-export const metadata = { title: "Commission rules" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("commissionRules") };
+}
 
 /** Rules that apply to ALL agents (an agent's own rules win). */
 export default async function RulesPage() {

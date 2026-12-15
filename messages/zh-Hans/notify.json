@@ -47,5 +47,14 @@
   "delivery_assigned": "新的送货任务",
   "data_copy_ready": "您的数据副本已准备好",
   "delete_approved": "删除已批准：{label}",
-  "delete_rejected": "删除被拒绝：{label}"
+  "delete_rejected": "删除被拒绝：{label}",
+  "pay_sent": "待审批薪资：{from} – {to}",
+  "pay_sent_body": "{n} 名员工，合计 {total}。请批准或退回。",
+  "pay_approved": "薪资已批准：{from} – {to}",
+  "pay_approved_body": "现在可以发放，发放后请标记为已发放。",
+  "pay_returned": "薪资被退回：{from} – {to}",
+  "pay_note_body": "老板备注：{note}",
+  "pay_reopened": "老板重新打开了薪资：{from} – {to}",
+  "pay_released": "薪资已发放：{from} – {to}",
+  "pay_released_body": "发放日期：{date}。"
 }

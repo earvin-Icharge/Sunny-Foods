@@ -3,8 +3,11 @@ import { redirect } from "next/navigation";
 import { getAuthClaims } from "@/lib/auth";
 import { asSystem } from "@/lib/db";
 import { WelcomeForm } from "@/components/portal/WelcomeForm";
+import { getTranslations } from "next-intl/server";
 
-export const metadata = { title: "Your business" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("yourBusiness") };
+}
 
 // New customer, first login: ask for the business details once.
 export default async function Page() {

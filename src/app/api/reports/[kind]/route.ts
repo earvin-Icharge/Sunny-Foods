@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import ExcelJS from "exceljs";
 import { getReadySession } from "@/lib/auth";
 import { asUser, dbErrorMessage } from "@/lib/db";
+import { myErrorText } from "@/lib/error-text";
 import { can, fieldOn } from "@/lib/perms";
 import { todayManila } from "@/lib/format";
 import { MONEY_COLUMNS, isReportKind } from "@/app/staff/(app)/reports/kinds";
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/reports/[kin
       return r.rows as Record<string, unknown>[];
     });
   } catch (e) {
-    return NextResponse.json({ error: dbErrorMessage(e) }, { status: 400 });
+    return NextResponse.json({ error: await myErrorText(dbErrorMessage(e)) }, { status: 400 });
   }
   const wb = new ExcelJS.Workbook();
   wb.creator = "Sunny Foods";

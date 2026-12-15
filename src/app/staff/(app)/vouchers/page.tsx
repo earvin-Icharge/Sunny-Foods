@@ -7,7 +7,9 @@ import { date, peso } from "@/lib/format";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { PauseButton } from "./VoucherButtons";
 
-export const metadata = { title: "Vouchers" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("vouchers") };
+}
 
 export default async function VouchersPage({ searchParams }: PageProps<"/staff/vouchers">) {
   const user = await requirePerm("internal", "vouchers");

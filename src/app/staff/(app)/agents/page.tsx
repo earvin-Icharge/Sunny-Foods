@@ -7,7 +7,9 @@ import { peso } from "@/lib/format";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
-export const metadata = { title: "Agents" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("agents") };
+}
 
 /** Agents page — company monitoring (Spec 7.13). */
 export default async function AgentsPage({ searchParams }: PageProps<"/staff/agents">) {

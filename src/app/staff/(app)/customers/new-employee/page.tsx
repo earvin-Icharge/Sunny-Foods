@@ -4,7 +4,9 @@ import { readAs } from "@/lib/actions";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmployeeForm } from "./EmployeeForm";
 
-export const metadata = { title: "New employee buyer" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("newEmployeeBuyer") };
+}
 
 export default async function NewEmployee() {
   const user = await requirePerm("internal", "customers", 5);

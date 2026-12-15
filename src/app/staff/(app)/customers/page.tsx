@@ -7,7 +7,9 @@ import { date, peso } from "@/lib/format";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { Input, Select } from "@/components/ui/Field";
 
-export const metadata = { title: "Customers" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("customers") };
+}
 const STATUSES = ["approved", "pending", "suspended", "rejected"];
 
 export default async function CustomersPage({ searchParams }: PageProps<"/staff/customers">) {

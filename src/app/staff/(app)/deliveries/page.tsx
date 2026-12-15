@@ -7,7 +7,9 @@ import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { driverChoices, driverDetails } from "@/lib/drivers";
 import { DeliveryCard, type DeliveryRow } from "./DeliveryCard";
 
-export const metadata = { title: "Deliveries" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("deliveries") };
+}
 
 function windowStart(w: unknown): number {
   const m = String(w ?? "").match(/(\d{1,2}):?(\d{2})?/);

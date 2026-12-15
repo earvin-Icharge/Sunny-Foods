@@ -3,7 +3,9 @@ import { getTranslations } from "next-intl/server";
 import { CatalogView } from "@/components/portal/CatalogView";
 import { requireAgent } from "../../agent-context";
 
-export const metadata = { title: "New order" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("newOrder") };
+}
 
 // Agent mode: same catalog as the customer portal, for one linked customer.
 export default async function AgentCatalog({ params }: { params: Promise<{ customerId: string }> }) {

@@ -7,7 +7,9 @@ import { date } from "@/lib/format";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { HrTabs } from "./HrTabs";
 
-export const metadata = { title: "HR" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("hr") };
+}
 
 const SHOW = ["current", "resigned", "all"] as const;
 

@@ -27,6 +27,12 @@ export function dateTime(d: string | Date | null | undefined, locale = "en"): st
   return v.toLocaleString(LOCALE_MAP[locale] ?? "en-PH", { timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
+/** Clock time only (e.g. 2:05 PM, 下午2:05), in the person's language. */
+export function timeOf(d: string | Date, locale = "en"): string {
+  const v = typeof d === "string" ? new Date(d) : d;
+  return v.toLocaleTimeString(LOCALE_MAP[locale] ?? "en-PH", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+}
+
 export function todayManila(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: TZ });
 }

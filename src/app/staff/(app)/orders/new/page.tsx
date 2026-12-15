@@ -5,7 +5,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { OrderForm } from "../OrderForm";
 import { orderFormData } from "../formData";
 
-export const metadata = { title: "New order" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("newOrder") };
+}
 
 export default async function NewOrderPage({ searchParams }: PageProps<"/staff/orders/new">) {
   const user = await requirePerm("internal", "orders", 2);

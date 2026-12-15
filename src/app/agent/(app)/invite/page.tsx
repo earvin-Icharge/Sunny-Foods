@@ -5,7 +5,9 @@ import { env } from "@/lib/env";
 import { requireAgent } from "../agent-context";
 import { CopyButton } from "./CopyButton";
 
-export const metadata = { title: "Invite" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("invite") };
+}
 
 // Referral code + link + QR for new customers (Spec 7.14). New sign-ups link to the agent after boss approval.
 export default async function Invite() {

@@ -8,7 +8,9 @@ import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { InventoryTabs } from "../InventoryTabs";
 import { NewCountButton } from "./NewCountButton";
 
-export const metadata = { title: "Stock counts" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("stockCounts") };
+}
 
 export default async function CountsPage() {
   const user = await requirePerm("internal", "inventory");

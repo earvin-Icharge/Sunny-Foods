@@ -10,7 +10,9 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ProofReview } from "./ProofReview";
 import { RecordPaymentForm } from "../orders/RecordPaymentForm";
 
-export const metadata = { title: "Payments" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("payments") };
+}
 
 const TABS = ["open", "overdue", "unpaid", "partial"];
 

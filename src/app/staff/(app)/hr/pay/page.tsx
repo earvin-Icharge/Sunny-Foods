@@ -8,7 +8,9 @@ import { HrTabs } from "../HrTabs";
 import { ContributionForm, CopyMonthButton, Toggle } from "../HrForms";
 import { monthLabel, type Row } from "../kinds";
 
-export const metadata = { title: "HR · Salary & government" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("hrPay") };
+}
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 function shift(month: string, by: number): string {

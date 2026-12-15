@@ -5,7 +5,9 @@ import { asUser } from "@/lib/db";
 import { requireAgent } from "../../agent-context";
 import { AgentOrderCard, type AgentOrder } from "../AgentOrderCard";
 
-export const metadata = { title: "Order" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("order") };
+}
 
 export default async function AgentOrder({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;

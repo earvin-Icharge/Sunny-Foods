@@ -1,6 +1,9 @@
 import { TeamSignupForm } from "@/components/auth/TeamSignupForm";
+import { getTranslations } from "next-intl/server";
 
-export const metadata = { title: "Sign up" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("signUp") };
+}
 export default function Page() {
   return <TeamSignupForm area="agent" />;
 }

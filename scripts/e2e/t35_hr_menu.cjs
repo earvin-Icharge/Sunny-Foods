@@ -4,7 +4,7 @@
 // Usage: SF_E2E_DIR=<work folder> SF_E2E_BASE=http://localhost:3100 node scripts/e2e/t35_hr_menu.cjs
 const path = require("path");
 const { chromium, OUT, newContext, login, openExact, clickTo, fits360, ok, failures } = require("./lib.cjs");
-const PARTS = ["employees", "attendance", "leaves", "discipline", "pay", "agentCheckins"];
+const PARTS = ["employees", "attendance", "leaves", "discipline", "pay", "payroll", "agentCheckins"];
 let step = "";
 
 (async () => {

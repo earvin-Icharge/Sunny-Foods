@@ -9,7 +9,9 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { InventoryTabs } from "./InventoryTabs";
 import { DecideButtons } from "./DecideButtons";
 
-export const metadata = { title: "Stock" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("stock") };
+}
 
 // Stock on hand (Spec 7.3): meat/sauce products and packaging materials.
 export default async function InventoryPage() {

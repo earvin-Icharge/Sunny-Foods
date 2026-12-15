@@ -5,7 +5,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { EmployeeForm } from "../HrForms";
 import { profileOptions } from "../load";
 
-export const metadata = { title: "New employee" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("newEmployee") };
+}
 
 export default async function NewEmployeePage() {
   const user = await requirePerm("internal", "hr", 2);

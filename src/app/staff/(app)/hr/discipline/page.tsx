@@ -10,7 +10,9 @@ import { DisciplineItem } from "../Items";
 import { employeeOptions } from "../load";
 import type { Row } from "../kinds";
 
-export const metadata = { title: "HR · Disciplinary records" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("hrDiscipline") };
+}
 
 // Disciplinary records: HR writes the record, then uploads the signed copy (photo or PDF).
 export default async function DisciplinePage({ searchParams }: PageProps<"/staff/hr/discipline">) {

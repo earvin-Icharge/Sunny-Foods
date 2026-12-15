@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { locationLabels } from "@/lib/location-label";
 import { requireArea } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { date, peso, qty } from "@/lib/format";
@@ -7,7 +8,9 @@ import { can } from "@/lib/perms";
 import { PageHeader, Stat } from "@/components/ui/PageHeader";
 import { PushOptIn } from "@/components/shell/PushOptIn";
 
-export const metadata = { title: "Home" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("home") };
+}
 
 type Dash = {
   driver: boolean; to_pack: number | null; new_orders: number | null; to_deliver: number | null; unpaid_amount: number | null; today_sales: number | null;
@@ -21,6 +24,7 @@ type Dash = {
 export default async function Dashboard() {
   const user = await requireArea("internal");
   const t = await getTranslations("dashboard");
+  const loc = await locationLabels();
   const locale = await getLocale();
   const d = await readAs(user, async (tx) => {
     const [r] = await tx`select app.dashboard() as d`;
@@ -110,7 +114,7 @@ export default async function Dashboard() {
               <ul className="grid gap-1 text-sm">
                 {d.expiring.map((b) => (
                   <li key={b.batch_id} className="flex justify-between gap-2">
-                    <span><b>{b.product}</b> · {b.batch_no} · {b.location}</span>
+                    <span><b>{b.product}</b> · {b.batch_no} · {loc(b.location)}</span>
                     <span className="text-st-packing">{date(b.expiry_date, locale)}</span>
                   </li>
                 ))}

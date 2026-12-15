@@ -7,7 +7,9 @@ import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { LiveRefresh } from "../orders/LiveRefresh";
 
-export const metadata = { title: "Packing" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("packing") };
+}
 
 /** Orders waiting to be packed, oldest delivery date first (Spec 7.6). No prices here. */
 export default async function PackingQueue() {

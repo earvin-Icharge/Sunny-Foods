@@ -3,14 +3,16 @@ import type { SessionUser } from "@/lib/auth";
 import { asUser } from "@/lib/db";
 import { can } from "@/lib/perms";
 import { dateTime } from "@/lib/format";
+import { auditText } from "@/lib/audit-text";
 
 /** History per record (Spec 8.6): who, when, old value -> new value. Boss/trash viewers only. */
 export async function AuditHistory({ user, table, id }: { user: SessionUser; table: string; id: string }) {
   if (!can(user.perms, "trash") && !can(user.perms, "settings", 5)) return null;
   const t = await getTranslations("common");
+  const at = await auditText(80);
   const locale = await getLocale();
   const rows = await asUser(user, (tx) => tx`
-    select a.id, a.at, a.action, a.changed_fields, a.old_data, a.new_data, coalesce(p.full_name, 'System') as who
+    select a.id, a.at, a.action, a.changed_fields, a.old_data, a.new_data, p.full_name as who
     from app.audit_log a left join app.profiles p on p.id = a.user_id
     where a.table_name = ${table} and a.record_id = ${id} order by a.at desc limit 50`);
   if (!rows.length) return null;
@@ -25,10 +27,10 @@ export async function AuditHistory({ user, table, id }: { user: SessionUser; tab
           const n = (r.new_data ?? {}) as Record<string, unknown>;
           return (
             <li key={String(r.id)} className="border-b border-brown/5 pb-2">
-              <div><b>{String(r.who)}</b> · {t(`audit.${r.action}`)} · <span className="text-brown/60">{dateTime(r.at as string, locale)}</span></div>
+              <div><b>{r.who ? String(r.who) : at.system}</b> · {t(`audit.${r.action}`)} · <span className="text-brown/60">{dateTime(r.at as string, locale)}</span></div>
               {fields.length > 0 && (
                 <ul className="mt-1 text-brown/70">
-                  {fields.map((f) => <li key={f}><code>{f}</code>: {fmt(o[f])} → {fmt(n[f])}</li>)}
+                  {fields.map((f) => <li key={f} data-field={f}>{at.label(f)}: {at.value(o[f], f)} → {at.value(n[f], f)}</li>)}
                 </ul>
               )}
             </li>
@@ -39,8 +41,3 @@ export async function AuditHistory({ user, table, id }: { user: SessionUser; tab
   );
 }
 
-function fmt(v: unknown): string {
-  if (v === null || v === undefined || v === "") return "—";
-  if (typeof v === "object") return JSON.stringify(v).slice(0, 80);
-  return String(v).slice(0, 80);
-}

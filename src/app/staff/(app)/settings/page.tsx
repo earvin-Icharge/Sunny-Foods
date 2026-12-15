@@ -4,7 +4,9 @@ import { requirePerm } from "@/lib/auth";
 import { can } from "@/lib/perms";
 import { PageHeader } from "@/components/ui/PageHeader";
 
-export const metadata = { title: "Settings" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("settings") };
+}
 
 export default async function SettingsMenu() {
   const user = await requirePerm("internal", "settings");

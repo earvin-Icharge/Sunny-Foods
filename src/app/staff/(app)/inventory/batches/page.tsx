@@ -6,7 +6,9 @@ import { date, localName, qty } from "@/lib/format";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { InventoryTabs } from "../InventoryTabs";
 
-export const metadata = { title: "Batches" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("batches") };
+}
 
 // Batches with expiry + location (FEFO: oldest expiry first).
 export default async function BatchesPage({ searchParams }: PageProps<"/staff/inventory/batches">) {

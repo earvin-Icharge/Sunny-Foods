@@ -6,7 +6,9 @@ import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { requireAgent } from "../agent-context";
 
-export const metadata = { title: "My customers" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("myCustomers") };
+}
 
 type C = { id: string; name: string; business_type: string; status: string; contact_person?: string | null; phone?: string | null;
   address?: string | null; balance?: number | null; last_order_at: string | null; month_sales: number; inactive_30: boolean };

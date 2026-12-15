@@ -3,11 +3,14 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { dateTime } from "@/lib/format";
+import { auditText } from "@/lib/audit-text";
 import { MODULES, SENSITIVE_FIELDS, AGENT_FIELDS } from "@/lib/perms";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MatrixEditor, FieldsEditor, AgentPanel, RolesEditor, ApprovalRulesEditor, ViewAsPanel, RollbackButton } from "./Editors";
 
-export const metadata = { title: "Master Control" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("masterControl") };
+}
 
 const TABS = ["matrix", "fields", "agents", "roles", "approvals", "viewas", "history"] as const;
 
@@ -15,6 +18,8 @@ const TABS = ["matrix", "fields", "agents", "roles", "approvals", "viewas", "his
 export default async function MasterControl({ searchParams }: PageProps<"/staff/settings/master-control">) {
   const user = await requirePerm("internal", "settings", 5);
   const t = await getTranslations("masterControl");
+  const at = await auditText(60);
+  const tc = await getTranslations("common");
   const locale = await getLocale();
   const sp = await searchParams;
   const tab = (TABS as readonly string[]).includes(String(sp.tab)) ? String(sp.tab) : "matrix";
@@ -28,7 +33,7 @@ export default async function MasterControl({ searchParams }: PageProps<"/staff/
     categories: tab === "agents" ? await tx`select id, name from app.categories where deleted_at is null order by sort` : [],
     people: tab === "viewas" ? await tx`select p.id, p.full_name, p.email, r.name as role_name, r.area from app.profiles p join app.roles r on r.key = p.role_key
       where p.active and p.deleted_at is null and p.id <> ${user.realUserId} order by r.area, r.sort, p.full_name limit 500` : [],
-    history: tab === "history" ? await tx`select a.id, a.at, a.action, a.table_name, a.changed_fields, a.old_data, a.new_data, coalesce(p.full_name, 'System') as who
+    history: tab === "history" ? await tx`select a.id, a.at, a.action, a.table_name, a.changed_fields, a.old_data, a.new_data, p.full_name as who
       from app.audit_log a left join app.profiles p on p.id = a.user_id
       where a.table_name in ('roles','role_permissions','field_visibility','user_permission_overrides','approval_rules','profiles')
       order by a.at desc limit 150` : [],
@@ -68,9 +73,9 @@ export default async function MasterControl({ searchParams }: PageProps<"/staff/
               return (
                 <li key={String(h.id)} className="flex flex-wrap items-start gap-3 border-b border-brown/5 pb-2">
                   <div className="min-w-0 flex-1">
-                    <div><b>{String(h.who)}</b> · {t(`table_${h.table_name}`)} · <span className="text-brown/60">{dateTime(h.at as string, locale)}</span></div>
-                    <div className="text-brown/80">{subject}{what ? ` → ${what}` : ""} · {String(h.action)}</div>
-                    {ch.length > 0 && <ul className="text-brown/70">{ch.map((f) => <li key={f}><code>{f}</code>: {fmt(o[f])} → {fmt(n[f])}</li>)}</ul>}
+                    <div><b>{h.who ? String(h.who) : at.system}</b> · {t(`table_${h.table_name}`)} · <span className="text-brown/60">{dateTime(h.at as string, locale)}</span></div>
+                    <div className="text-brown/80">{subject}{what ? ` → ${what}` : ""} · {tc.has(`audit.${h.action}`) ? tc(`audit.${h.action}`) : String(h.action)}</div>
+                    {ch.length > 0 && <ul className="text-brown/70">{ch.map((f) => <li key={f} data-field={f}>{at.label(f)}: {at.value(o[f], f)} → {at.value(n[f], f)}</li>)}</ul>}
                   </div>
                   {["insert", "update", "soft_delete"].includes(String(h.action)) && <RollbackButton auditId={Number(h.id)} />}
                 </li>
@@ -83,8 +88,3 @@ export default async function MasterControl({ searchParams }: PageProps<"/staff/
   );
 }
 
-function fmt(v: unknown): string {
-  if (v === null || v === undefined || v === "") return "—";
-  if (typeof v === "object") return JSON.stringify(v).slice(0, 60);
-  return String(v).slice(0, 60);
-}

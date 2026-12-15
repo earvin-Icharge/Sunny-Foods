@@ -1,3 +1,6 @@
 import { LegalPage } from "@/components/legal/LegalPage";
-export const metadata = { title: "Terms" };
+import { getTranslations } from "next-intl/server";
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("terms") };
+}
 export default function Page() { return <LegalPage kind="terms" />; }

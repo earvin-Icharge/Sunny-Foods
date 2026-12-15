@@ -255,6 +255,14 @@ Open questions / later:
 - Lessons review done: 2026-12-15 (v0.8.3), 3 new lessons: L-044 notifications in English (Cross-app), L-045 placeholder key, L-046 sample removal set-up; 1 repeat: L-030 x4 (guard in check-app-guards.mjs). L-002, L-017, L-034 moved to Archive (50 active lessons).
 - Next: HR salary approval (HR sends, boss approves or sends back, locked, HR marks released; monthly and weekly per-day).
 
+## HR salary approval + language fixes, 2026-12-15 (v0.9.0, migration 0032)
+- Platforms: staff app on the web and in the Android app; language fixes in all three apps (website only, the app updates by itself).
+- Asked by Earvin: "Once HR finish computing salary should notification to boss for confirmation before release of salary" (answers: HR sends the period, the app does not compute take-home pay; Approve or send back; locked + mark released; weekly for per-day staff; HR types the days) and "i choose mandarin but it is still in english. need to improve language."
+- 0032: app.hr_pay_runs + app.hr_pay_lines (RLS on, read rules only; every change goes through security-definer functions). Monthly list = staff with a monthly salary + that month's government amounts; weekly list (Monday–Sunday) = per-day staff, rate × days typed by HR. Send → boss alert; boss Approve / Send back (note required) / Reopen; HR marks released with the pay date. Locked while sent or approved. Screens: Staff app → HR → Salary list.
+- Language: tab titles (84 pages, messages/*/titles.json), refused-save messages from the database translated by their English text (messages/<language>/errors/server.json, 266 texts; lint check check-error-texts.mjs), change-history labels (messages/*/fields.json), "Back", the "Language" label, clock times, storage places, agent on/off choices. The "What's new" notes stay in English (question for Earvin). Kept as they are on purpose: brand, payment, government and company names, COD, SKU, SIL, NTE, Excel, "Data Privacy Act", the BIR receipt line.
+- Checks: smoke.sql "salary approval OK"; t36 (salary flow, boss phone at 360 px); t37 (every page in Chinese, 136 English phrases before, none after); lint rule 5 in check-app-guards.mjs (fixed English titles, labels, "← Back").
+- Lessons review done: 2026-12-15 (v0.9.0), 2 new lessons: L-047 fixed counts in the salary test (repeat x16 of "NEVER assume"; also t27), L-048 English left when Chinese is chosen (repeat of L-044, Top Rule, guards t37 + lint). 1 repeat: L-040 (tests run out of order). L-011 and L-013 moved to Archive (50 active lessons).
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|

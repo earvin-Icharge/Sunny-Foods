@@ -5,7 +5,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { requireAgent } from "../../../agent-context";
 import { AgentCustomerForm } from "../../AgentCustomerForm";
 
-export const metadata = { title: "Edit details" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("editDetails") };
+}
 
 // The agent changes the contact details of one of his customers (never terms, prices or status).
 export default async function AgentEditCustomer({ params }: { params: Promise<{ id: string }> }) {

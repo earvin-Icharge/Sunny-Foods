@@ -47,5 +47,14 @@
   "delivery_assigned": "May bagong delivery para sa iyo",
   "data_copy_ready": "Handa na ang kopya ng iyong data",
   "delete_approved": "Inaprubahan ang delete: {label}",
-  "delete_rejected": "Tinanggihan ang delete: {label}"
+  "delete_rejected": "Tinanggihan ang delete: {label}",
+  "pay_sent": "Sahod para aprubahan: {from} – {to}",
+  "pay_sent_body": "{n} empleyado, kabuuan {total}. Paki-aprubahan o ibalik.",
+  "pay_approved": "Naaprubahan ang sahod: {from} – {to}",
+  "pay_approved_body": "Maaari na itong ibigay, saka markahang naibigay.",
+  "pay_returned": "Ibinalik ang sahod: {from} – {to}",
+  "pay_note_body": "Tala ng boss: {note}",
+  "pay_reopened": "Binuksan muli ng boss ang sahod: {from} – {to}",
+  "pay_released": "Naibigay ang sahod: {from} – {to}",
+  "pay_released_body": "Naibigay noong {date}."
 }

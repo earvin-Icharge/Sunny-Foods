@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { locationLabels } from "@/lib/location-label";
 import type { SessionUser } from "@/lib/auth";
 import { asUser } from "@/lib/db";
 import { date, localName, peso, qty } from "@/lib/format";
@@ -15,6 +16,7 @@ import { PrintButton } from "./PrintButton";
  */
 export async function DeliveryReceipt({ user, orderId, kind }: { user: SessionUser; orderId: string; kind: "receipt" | "picking" }) {
   const t = await getTranslations("orderBreakdown");
+  const loc = await locationLabels();
   const locale = await getLocale();
   const portal = user.area !== "internal";
   const data = await asUser(user, async (tx) => {
@@ -76,7 +78,7 @@ export async function DeliveryReceipt({ user, orderId, kind }: { user: SessionUs
                 <td className="py-1.5">{localName({ ...i, name: i.product_name }, locale)} {i.is_free ? <b>({t("freeItem")})</b> : null}<div className="text-xs text-gray-500">{String(i.sku ?? "")}</div></td>
                 <td className="py-1.5 text-right">{qty((kind === "picking" ? i.qty : i.packed_qty ?? i.qty) as number)} {String(i.unit)}
                   {kind !== "picking" && i.packed_qty !== null && Number(i.packed_qty) !== Number(i.qty) ? <div className="text-xs text-gray-500">{t("orderedQty")}: {qty(i.qty as number)}</div> : null}</td>
-                {kind === "picking" && <td className="py-1.5 text-xs">{itemPicks.map((p, k) => <div key={k}>{p.batch_no ? `${p.batch_no} · ${p.location} · ${qty(p.required_qty as number)}` : `— ${qty(p.required_qty as number)}`}</div>)}</td>}
+                {kind === "picking" && <td className="py-1.5 text-xs">{itemPicks.map((p, k) => <div key={k}>{p.batch_no ? `${p.batch_no} · ${loc(p.location)} · ${qty(p.required_qty as number)}` : `— ${qty(p.required_qty as number)}`}</div>)}</td>}
                 {kind === "picking" && <td className="py-1.5 text-center">☐</td>}
                 {showPrices && <><td className="py-1.5 text-right">{peso(i.unit_price as number)}</td><td className="py-1.5 text-right">{peso(i.line_total as number)}</td></>}
               </tr>

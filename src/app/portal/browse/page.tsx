@@ -2,7 +2,10 @@ import Image from "next/image";
 import { CatalogView } from "@/components/portal/CatalogView";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { SampleNotice } from "@/components/shell/SampleNotice";
-export const metadata = { title: "Products" };
+import { getTranslations } from "next-intl/server";
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("products") };
+}
 // Public product list without login: photos and stock badges, no prices (Spec 13).
 export default function BrowsePage() {
   return (

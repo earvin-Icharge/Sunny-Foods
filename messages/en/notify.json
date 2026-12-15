@@ -47,5 +47,14 @@
   "delivery_assigned": "New delivery assigned",
   "data_copy_ready": "Your data copy is ready",
   "delete_approved": "Delete approved: {label}",
-  "delete_rejected": "Delete rejected: {label}"
+  "delete_rejected": "Delete rejected: {label}",
+  "pay_sent": "Salary for approval: {from} – {to}",
+  "pay_sent_body": "{n} employees, total {total}. Please approve or send back.",
+  "pay_approved": "Salary approved: {from} – {to}",
+  "pay_approved_body": "You can now release it, then mark it released.",
+  "pay_returned": "Salary sent back: {from} – {to}",
+  "pay_note_body": "Boss's note: {note}",
+  "pay_reopened": "Salary reopened by the boss: {from} – {to}",
+  "pay_released": "Salary released: {from} – {to}",
+  "pay_released_body": "Released on {date}."
 }

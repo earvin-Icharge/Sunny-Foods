@@ -7,7 +7,9 @@ import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { Input, Select } from "@/components/ui/Field";
 import { InventoryTabs } from "../InventoryTabs";
 
-export const metadata = { title: "Stock movements" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("stockMovements") };
+}
 const KINDS = ["stock_in", "order_out", "adjustment", "spoilage", "return", "count"];
 
 // Every stock change is a movement record (Spec 7.3).

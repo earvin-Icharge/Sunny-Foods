@@ -4,7 +4,9 @@ import { CheckoutView } from "@/components/portal/CheckoutView";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { requireAgent } from "../../../agent-context";
 
-export const metadata = { title: "Checkout" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("checkout") };
+}
 
 export default async function AgentCheckout({ params }: { params: Promise<{ customerId: string }> }) {
   const { customerId } = await params;

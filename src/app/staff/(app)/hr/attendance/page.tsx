@@ -9,7 +9,9 @@ import { HrTabs } from "../HrTabs";
 import { AttendanceDayForm, type DayLine } from "../HrForms";
 import { monthLabel } from "../kinds";
 
-export const metadata = { title: "HR · Attendance" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("hrAttendance") };
+}
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** The day before or after, as YYYY-MM-DD (plain calendar arithmetic, no time zone involved). */

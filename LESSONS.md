@@ -19,6 +19,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; ALWAYS open each screen (screenshot or its code) and write its boxes as they are when it opens (already ticked, already filled) before sending the steps (L-035); and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - ALWAYS make a script check every file it creates and every program it starts before its next step; NEVER report success from the last step alone (L-030, repeated).
 - NEVER send a file through the app server (Vercel refuses any request above 4.5 MB); ALWAYS send it from the browser straight to file storage with a one-time upload link, then check the stored file on the server (L-031).
+- NEVER write words a person reads outside messages/<language>: screens, tab titles, error messages, notifications, history labels, time formats; ALWAYS run t37 in Chinese before saying done (L-044, L-048, repeated).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
 
 ## Every app: start and finish (follow always)
@@ -122,19 +123,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: The profile was saved inside the boss's open transaction, then the privacy consent was saved through a second connection (asSystem) that could not see the unsaved profile yet.
 - Rule: NEVER save rows through asSystem that point to rows made earlier in the same runAction; do the whole job in one transaction (a security-definer SQL function when extra rights are needed).
 - Check: smoke.sql runs the function; the browser test approves a request and the person then logs in.
-
-### L-011 · 2026-11-26 · Sample data · [database]
-- What happened: The sample-data script stopped on its first local run ("Cannot complete").
-- Root cause: I assumed a delivered + fully paid order stays "Delivered"; the app completes it by itself.
-- Rule: ALWAYS read the status rules (set_order_status / mark_delivered) before scripting order steps, and run the script on the local test database first.
-- Check: The script runs with "Sample data loaded." locally before it touches the live database.
-
-### L-013 · 2026-11-26 · Logo + photos check · [testing] · REPEATED x2
-- What happened: A browser check said "PASS customer catalog", but it was looking at the login page.
-- Root cause: The customer login page changed (password moved to ?password=1); my test helper still used the old page and the check did not confirm the address.
-- Rule: ALWAYS open the page under test by its exact address with openExact() (never "click the first matching link"), and confirm something only that page has before judging it.
-- Check: Catalog check requires the /portal address and at least 8 loaded product photos.
-- Repeat 2026-11-27 (staff access test): clicked the first customer link, landed on the wrong page (the check caught it). Guard added: openExact() in the browser test helper stops the test if the address differs.
 
 ### L-014 · 2026-11-27 · Boss login · [login]
 - What happened: The boss's login succeeded at Supabase, but his phone went straight back to the login page (reported by Earvin with a video).
@@ -265,6 +253,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: I ran t29 only on a copy where no other agent's name started with the same word, so neither the test nor the app was tried with a clash.
 - Rule: ALWAYS run all browser tests one after another on one local copy before trusting any; ALWAYS make a generated code check for clashes (add -2, -3) and give a clear message when a typed one is taken.
 - Check: t29 passes after t27 on the same copy and expects AG-TEST-2 there.
+- Repeat 2026-12-15: ran t36 before t25 on one copy; t25 refused at its start (it needs a copy with no HR rows). ALWAYS run the tests in number order (t25, t26, …).
 
 ### L-041 · 2026-12-15 · Staff forms check · [server]
 - What happened: Settings > General could not be saved while "Free delivery over" was empty ("Something went wrong"). An old fault since v0.4.0, found by the new staff-forms click-through.
@@ -284,7 +273,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS make one-time passwords easy to read (no look-alikes, no symbols in the random part), and ALWAYS give the boss a "new temporary password" button wherever the app makes one.
 - Check: scripts/e2e/t33_new_agent_password.cjs (new password in the easy form, the agent must set a new one). Cross-app.
 
-### L-044 · 2026-12-15 · Notifications · [language]
+### L-044 · 2026-12-15 · Notifications · [language] · REPEATED x2 (see L-048)
 - What happened: Earvin's notifications were in English while his app was in Chinese (reported by Earvin). An old fault from the first build: 40 places in 24 database functions.
 - Root cause: The database wrote each title in English and the bell showed it as is; "every text in every language file" was checked for screens only, never for text the database makes.
 - Rule: NEVER write words a person will read inside the database; ALWAYS save a text key and its values (data.tk, data.v) and build the words from messages/<language> in the app.
@@ -301,6 +290,20 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: Its local check was set up as the real system looked when the script was written: no real customers yet, and the stock job (which runs every few minutes on the real system) never ran.
 - Rule: ALWAYS read the real counts just before a live clean-up, and ALWAYS set up its local check the way the real system is that day (jobs that ran, real rows added since).
 - Check: sample_agent_demo_check.sh runs the stock job and keeps a real agent's pending customer whole (failed on the old script).
+
+### L-047 · 2026-12-15 · Salary approval · [testing] · REPEATED x16 (Top Rule "NEVER assume")
+- What happened: The new salary-approval database test failed twice on its own counts (it expected 1 boss alert; the test data has 2 Owners, and 2 approvals were made). The app was right.
+- Root cause: I wrote fixed numbers from memory instead of counting them from the test data.
+- Rule: ALWAYS compute an expected count from the test data itself (e.g. the number of active Owners), NEVER type a fixed number for rows other blocks also make.
+- Check: smoke.sql "salary approval OK" compares with the Owner count.
+- Repeat 2026-12-15 (full run): t27 expected exactly 8 logins; t26 had added one before it. Fixed: t27 compares with the count read just before its save.
+
+### L-048 · 2026-12-15 · Language · [language] · REPEATED (L-044 x2)
+- What happened: With Chinese chosen, much was still English (reported by Earvin): 84 browser tab titles, 266 refused-save messages from the database, field names and "System" in the change history, "← Back", the "Language" label, times ("2:05 PM"), storage places.
+- Root cause: The language check looked only at words typed into screens; tab titles, database messages, history labels and time formats were never opened in Chinese and read, so nothing found them.
+- Rule: NEVER put words a person reads anywhere but messages/<language> (tab titles, error messages, labels for screen readers, time formats included); ALWAYS run t37 (opens every page in Chinese and lists English left) before saying a screen is done.
+- Check: t37 ends with "No English left"; npm run lint runs check-error-texts.mjs and check-app-guards.mjs rule 5 (both fail on the old code). Cross-app.
+- Test fault, same day: on the full run t37 flagged "MAT" from the test code T31-MAT (data), because it split data words and screen words differently. Fixed: both are split the same ways.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -554,3 +557,16 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS save a multi-file edit script to a file and syntax-check it before running, and ALWAYS look at the text a step will replace before writing the step.
 - Check: git diff --stat shows every intended file changed once; the script file passes a syntax check first.
 - Archived 2026-12-15: covered by X-006 and L-027 (look at the text a step replaces; read git diff).
+### L-011 · 2026-11-26 · Sample data · [database]
+- What happened: The sample-data script stopped on its first local run ("Cannot complete").
+- Root cause: I assumed a delivered + fully paid order stays "Delivered"; the app completes it by itself.
+- Rule: ALWAYS read the status rules (set_order_status / mark_delivered) before scripting order steps, and run the script on the local test database first.
+- Check: The script runs with "Sample data loaded." locally before it touches the live database.
+- Archived 2026-12-15: covered by L-039 (read the rules of every function a script calls, run it on a local copy first) and the Top Rule "NEVER assume".
+### L-013 · 2026-11-26 · Logo + photos check · [testing] · REPEATED x2
+- What happened: A browser check said "PASS customer catalog", but it was looking at the login page.
+- Root cause: The customer login page changed (password moved to ?password=1); my test helper still used the old page and the check did not confirm the address.
+- Rule: ALWAYS open the page under test by its exact address with openExact() (never "click the first matching link"), and confirm something only that page has before judging it.
+- Check: Catalog check requires the /portal address and at least 8 loaded product photos.
+- Repeat 2026-11-27 (staff access test): clicked the first customer link, landed on the wrong page (the check caught it). Guard added: openExact() in the browser test helper stops the test if the address differs.
+- Archived 2026-12-15: covered by the Top Rule "open the page under test by its exact address" and its guard openExact() in scripts/e2e/lib.cjs.

@@ -5,7 +5,9 @@ import { PageHeader, Empty, Stat } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { requireAgent } from "../agent-context";
 
-export const metadata = { title: "Commissions" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("commissions") };
+}
 
 type Line = { id: string; order_no: string; customer_name: string; created_at: string; status: string; amount: number; void_reason: string | null;
   base_amount?: number | null; rate?: number | null; rate_kind?: string | null; share_pct?: number | null; transferred: boolean };

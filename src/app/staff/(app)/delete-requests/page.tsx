@@ -7,7 +7,9 @@ import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { DecideDelete } from "./DecideDelete";
 
-export const metadata = { title: "Delete requests" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("deleteRequests") };
+}
 
 /** Staff can only request a delete; the boss approves (Spec 8.4). */
 export default async function DeleteRequests() {

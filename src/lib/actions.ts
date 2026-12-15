@@ -6,6 +6,7 @@ import { asUser, dbErrorMessage, type Tx } from "./db";
 import type { Area } from "./areas";
 import { can, type Module } from "./perms";
 import { dispatchPendingPush } from "./push";
+import { myErrorText } from "./error-text";
 
 export type ActionResult<T = unknown> = { ok: true; data: T; auditId?: number | null } | { ok: false; error: string; details?: unknown };
 
@@ -18,6 +19,15 @@ export type ActionResult<T = unknown> = { ok: true; data: T; auditId?: number | 
  * - sends pending push notifications afterwards
  */
 export async function runAction<T>(
+  opts: { area: Area | Area[]; module?: Module; level?: number; revalidate?: string[]; audit?: { table: string; id: (data: T) => string | null | undefined } },
+  fn: (tx: Tx, user: SessionUser) => Promise<T>,
+): Promise<ActionResult<T>> {
+  const r = await runActionInEnglish(opts, fn);
+  // the message in the person's own language (messages/<language>/errors/server.json)
+  return r.ok ? r : { ...r, error: await myErrorText(r.error) };
+}
+
+async function runActionInEnglish<T>(
   opts: { area: Area | Area[]; module?: Module; level?: number; revalidate?: string[]; audit?: { table: string; id: (data: T) => string | null | undefined } },
   fn: (tx: Tx, user: SessionUser) => Promise<T>,
 ): Promise<ActionResult<T>> {

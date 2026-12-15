@@ -7,7 +7,9 @@ import { dateTime } from "@/lib/format";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { TrashRowActions } from "./TrashRowActions";
 
-export const metadata = { title: "Trash" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("trash") };
+}
 
 /** Trash (Spec 8.5): everything deleted can be restored; only the Owner can empty one item. */
 export default async function TrashPage({ searchParams }: PageProps<"/staff/trash">) {

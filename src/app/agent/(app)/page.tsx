@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { asUser } from "@/lib/db";
-import { date, peso } from "@/lib/format";
+import { date, peso, timeOf } from "@/lib/format";
 import { PageHeader, Stat } from "@/components/ui/PageHeader";
 import { PushOptIn } from "@/components/shell/PushOptIn";
 import { getAgentCtx } from "./agent-context";
 import { CheckInCard, type CheckLine } from "./CheckInCard";
 
-const clock = (d: unknown) => new Date(d as string | Date).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" });
 
-export const metadata = { title: "Home" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("home") };
+}
 
 // Tracker home (Spec 7.14): this month's sales, commission earned / pending, next payout, target progress.
 // The "Ranking this month" card was removed on 2026-12-15 (Earvin); the staff app's Agents list still ranks agents.
@@ -18,6 +19,7 @@ export default async function AgentHome() {
   if (!ctx.agent) return null;
   const t = await getTranslations("agentPortal");
   const locale = await getLocale();
+  const clock = (d: unknown) => timeOf(d as string | Date, locale);
   const { home, checks } = await asUser(ctx.user, async (tx) => {
     const [h] = await tx`select app.agent_home() as h`;
     // today's check-ins (Manila day); the database shows an agent only his own lines

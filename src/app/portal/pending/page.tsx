@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-export const metadata = { title: "Account pending" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("accountPending") };
+}
 // Shown after sign-up: email confirmation + approval by Sunny Foods.
 export default async function Page() {
   const t = await getTranslations("portal.signup");

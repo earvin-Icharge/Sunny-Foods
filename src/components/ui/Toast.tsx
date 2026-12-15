@@ -40,7 +40,7 @@ function ToastView({ item, onClose }: { item: ToastItem; onClose: () => void }) 
     return () => clearInterval(timer);
   }, [item.undoAuditId]);
   return (
-    <div className={`pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-xl px-4 py-3 text-white shadow-lg ${item.tone === "error" ? "bg-st-problem" : "bg-charcoal"}`}>
+    <div data-toast={item.tone} className={`pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-xl px-4 py-3 text-white shadow-lg ${item.tone === "error" ? "bg-st-problem" : "bg-charcoal"}`}>
       <span className="flex-1">{item.message}</span>
       {item.undoAuditId ? (
         <button className="rounded-lg bg-white/15 px-3 py-2 font-bold" onClick={async () => {

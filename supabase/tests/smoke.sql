@@ -796,6 +796,175 @@ do $$ begin
   assert (select count(*) = 0 from app.hr_employees) and (select count(*) = 0 from app.profiles where role_key = 'hr'), 'HR test rows are rolled back';
 end $$;
 -- =====================================================================
+-- 0032 HR salary approval. Rolled back at the end (lesson X-005).
+-- Users: 01 Owner, 02 office, 50 HR (her own employee record is on the monthly list).
+-- =====================================================================
+begin;
+select set_config('request.jwt.claims','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000050','hr@sunnyfoods.com.ph');
+insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000050','HR','hr@sunnyfoods.com.ph','hr');
+insert into app.hr_employees (id, full_name, status, date_hired, profile_id, date_ended) values
+  ('e2000000-0000-0000-0000-000000000001','Ana Monthly','regular','2025-01-06',null,null),
+  ('e2000000-0000-0000-0000-000000000002','Ben Per Day','probationary','2026-10-01',null,null),
+  ('e2000000-0000-0000-0000-000000000003','HR Herself','regular','2024-03-01','00000000-0000-0000-0000-000000000050',null),
+  ('e2000000-0000-0000-0000-000000000004','Cora Left','resigned','2024-03-01',null,'2026-10-15');
+insert into app.hr_salaries (employee_id, effective_from, pay_basis, basic_salary, allowances) values
+  ('e2000000-0000-0000-0000-000000000001','2025-01-06','monthly',20000,2000),
+  ('e2000000-0000-0000-0000-000000000002','2026-10-01','daily',600,0),
+  ('e2000000-0000-0000-0000-000000000003','2024-03-01','monthly',25000,0),
+  ('e2000000-0000-0000-0000-000000000004','2024-03-01','monthly',15000,0);
+insert into app.hr_contributions (employee_id, month, sss_ee, sss_er, philhealth_ee, philhealth_er, pagibig_ee, pagibig_er, tax) values
+  ('e2000000-0000-0000-0000-000000000001','2026-11-01',900,1900,500,500,200,200,1250);
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000050"}',false);
+do $$
+declare ok boolean; v_m uuid; v_w uuid; v_line uuid;
+begin
+  v_m := app.hr_pay_run_create('monthly', '2026-11-15');
+  assert (select period_start = '2026-11-01' and period_end = '2026-11-30' and status = 'draft' from app.hr_pay_runs where id = v_m), 'a monthly list covers the whole month';
+  assert (select count(*) = 1 from app.hr_pay_lines where run_id = v_m), 'HR sees the monthly lines except her own';
+  assert (select amount = 20000 and allowances = 2000 and gov_ee = 1600 and gov_er = 2600 and tax = 1250 and has_gov and days is null
+          from app.hr_pay_lines where run_id = v_m), 'a monthly line copies salary, allowances and government amounts';
+  ok := false;
+  begin perform app.hr_pay_run_create('monthly', '2026-11-01');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'There is already a salary list for this period.'; end;
+  assert ok, 'one monthly list per month';
+
+  v_w := app.hr_pay_run_create('weekly', '2026-11-02');
+  assert (select period_end = '2026-11-08' from app.hr_pay_runs where id = v_w), 'a weekly list covers 7 days';
+  select id into v_line from app.hr_pay_lines where run_id = v_w;
+  assert (select count(*) = 1 from app.hr_pay_lines where run_id = v_w), 'the weekly list has only the per-day employee';
+  assert (select pay_basis = 'daily' and rate = 600 and days is null and amount = 0 from app.hr_pay_lines where id = v_line), 'days start empty';
+  ok := false;
+  begin perform app.hr_pay_run_create('weekly', '2026-11-05');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'This week overlaps another weekly salary list.'; end;
+  assert ok, 'weekly lists do not overlap';
+  ok := false;
+  begin perform app.hr_pay_run_send(v_w);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Type the days worked for every per-day employee first (1 left).'; end;
+  assert ok, 'a list cannot be sent before the days are typed';
+  perform app.hr_pay_line_set(v_line, 5.5, 100);
+  assert (select days = 5.5 and amount = 3300 and allowances = 100 from app.hr_pay_lines where id = v_line), 'amount = rate x days';
+  ok := false;
+  begin perform app.hr_pay_line_set(v_line, 8, 0);
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'Days worked: enter 0 to 7%'; end;
+  assert ok, 'more than 7 days in a week is refused';
+  ok := false;
+  begin perform app.hr_pay_line_set((select id from app.hr_pay_lines where run_id = v_m), 3, 0);
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'Monthly salaries come from the HR record.%'; end;
+  assert ok, 'a monthly line takes no days';
+
+  perform app.hr_pay_run_send(v_w);
+  assert (select status = 'sent' and sent_by = auth.uid() from app.hr_pay_runs where id = v_w), 'sent to the boss';
+  ok := false;
+  begin perform app.hr_pay_line_set(v_line, 6, 0);
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'This salary list is locked%'; end;
+  assert ok, 'a sent list is locked for HR';
+  ok := false;
+  begin perform app.hr_pay_run_decide(v_w, true);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the boss can approve salaries.'; end;
+  assert ok, 'HR cannot approve';
+  update app.hr_pay_runs set status = 'approved' where id = v_w;
+  assert (select status = 'sent' from app.hr_pay_runs where id = v_w), 'HR cannot change the status directly';
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) > 0 and count(*) = (select count(*) from app.profiles where role_key = 'owner' and active and deleted_at is null) from app.notifications n join app.profiles p on p.id = n.user_id
+          where n.kind = 'pay_sent' and p.role_key = 'owner' and n.data->>'tk' = 'pay_sent'
+            and n.data->'v'->>'from' = '2026-11-02' and n.data->'b'->0->'v'->>'total' = '₱3,400.00'), 'every boss is told (with the total)';
+  assert (select count(*) = 0 from app.notifications where kind = 'pay_sent' and user_id = '00000000-0000-0000-0000-000000000050'), 'HR is not told of her own send';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$ begin
+  assert (select count(*) = 0 from app.hr_pay_runs) and (select count(*) = 0 from app.hr_pay_lines), 'office staff see no salary lists';
+end $$;
+
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$
+declare ok boolean; v_w uuid := (select id from app.hr_pay_runs where kind = 'weekly');
+begin
+  assert (select count(*) = 3 from app.hr_pay_lines), 'the boss sees every line, HR''s own too';
+  ok := false;
+  begin perform app.hr_pay_run_decide(v_w, false, '  ');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Write what HR should fix.'; end;
+  assert ok, 'sending back needs a note';
+  perform app.hr_pay_run_decide(v_w, false, 'Ben worked 6 days');
+  assert (select status = 'returned' and boss_note = 'Ben worked 6 days' from app.hr_pay_runs where id = v_w), 'sent back with the note';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000050"}',false);
+do $$
+declare ok boolean; v_w uuid := (select id from app.hr_pay_runs where kind = 'weekly');
+begin
+  perform app.hr_pay_line_set((select id from app.hr_pay_lines where run_id = v_w), 6, 0);
+  perform app.hr_pay_run_send(v_w);
+  ok := false;
+  begin perform app.hr_pay_run_release(v_w, '2026-11-10');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'The boss must approve this salary list first.'; end;
+  assert ok, 'not released before approval';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+select app.hr_pay_run_decide((select id from app.hr_pay_runs where kind = 'weekly'), true, '');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000050"}',false);
+do $$
+declare ok boolean; v_w uuid := (select id from app.hr_pay_runs where kind = 'weekly');
+begin
+  assert (select status = 'approved' and amount = 3600 from app.hr_pay_runs r join app.hr_pay_lines l on l.run_id = r.id where r.id = v_w), 'approved with the new days';
+  ok := false;
+  begin perform app.hr_pay_run_refresh(v_w);
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'This salary list is locked%'; end;
+  assert ok, 'an approved list is locked';
+  ok := false;
+  begin perform app.hr_pay_run_release(v_w, ((now() at time zone 'Asia/Manila')::date + 1));
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'The release date cannot be in the future.'; end;
+  assert ok, 'no release date in the future';
+  perform app.hr_pay_run_release(v_w, '2026-11-10');
+  assert (select status = 'released' and released_on = '2026-11-10' from app.hr_pay_runs where id = v_w), 'marked released';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$
+declare ok boolean; v_m uuid := (select id from app.hr_pay_runs where kind = 'monthly');
+begin
+  ok := false;
+  begin perform app.hr_pay_run_reopen((select id from app.hr_pay_runs where kind = 'weekly'), 'x');
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'Only an approved list that is not yet released%'; end;
+  assert ok, 'a released list cannot be reopened';
+  -- the boss can also send a list himself; then approve and reopen it
+  perform app.hr_pay_run_send(v_m);
+  perform app.hr_pay_run_decide(v_m, true, '');
+  perform app.hr_pay_run_reopen(v_m, 'Ana got a raise');
+  assert (select status = 'returned' and boss_note = 'Ana got a raise' from app.hr_pay_runs where id = v_m), 'reopened goes back to HR';
+end $$;
+reset role;
+insert into app.hr_salaries (employee_id, effective_from, pay_basis, basic_salary, allowances) values
+  ('e2000000-0000-0000-0000-000000000001','2026-11-16','monthly',21000,2000);
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000050"}',false);
+do $$
+declare v_m uuid := (select id from app.hr_pay_runs where kind = 'monthly');
+begin
+  perform app.hr_pay_run_refresh(v_m);
+  assert (select amount = 21000 from app.hr_pay_lines where run_id = v_m), 'Refresh takes the new salary';
+  perform app.hr_pay_run_remove(v_m);
+  assert (select count(*) = 0 from app.hr_pay_runs where kind = 'monthly' and deleted_at is null), 'a list being prepared can be removed';
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) = 1 from app.notifications n join app.profiles p on p.id = n.user_id where n.kind = 'pay_returned'
+          and p.id = '00000000-0000-0000-0000-000000000050' and n.data->'b'->0->'v'->>'note' = 'Ben worked 6 days'), 'HR is told it was sent back, with the note';
+  assert (select count(*) = 2 and count(distinct data->'v'->>'from') = 2 from app.notifications where kind = 'pay_approved' and user_id = '00000000-0000-0000-0000-000000000050'), 'HR is told of each approval (weekly and monthly)';
+  assert (select count(*) = 1 from app.notifications where kind = 'pay_reopened' and user_id = '00000000-0000-0000-0000-000000000050'), 'HR is told it was reopened';
+  assert (select count(*) > 0 and count(*) = (select count(*) from app.profiles where role_key = 'owner' and active and deleted_at is null) from app.notifications n join app.profiles p on p.id = n.user_id where n.kind = 'pay_released' and p.role_key = 'owner'), 'every boss is told it was released';
+  assert (select count(*) = 0 from app.notifications where kind like 'pay\_%' and user_id = '00000000-0000-0000-0000-000000000002'), 'office staff are told nothing';
+  assert (select count(*) = 0 from app.notifications where kind like 'pay\_%' and not data ? 'tk'), 'every salary notification has a text key';
+end $$;
+rollback;
+do $$ begin
+  assert (select count(*) = 0 from app.hr_pay_runs), 'salary test rows are rolled back';
+end $$;
+select 'salary approval OK' as result;
+-- =====================================================================
 -- 0029 Boss in the agent and order apps + agent check-in with location. Rolled back at the end (lesson X-005).
 -- Users: 01 Owner, 46 second Owner, 02 office, 06 agent Juan, 07 agent Maria (made inactive here),
 --        60 HR, 61 Admin with Master Control, 62 a login with no profile yet.

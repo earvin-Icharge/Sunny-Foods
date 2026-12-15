@@ -7,6 +7,7 @@ export const HR_TABS = [
   { key: "leaves", href: "/staff/hr/leaves" },
   { key: "discipline", href: "/staff/hr/discipline" },
   { key: "pay", href: "/staff/hr/pay" },
+  { key: "payroll", href: "/staff/hr/payroll" },
   { key: "agentCheckins", href: "/staff/hr/agent-checkins" },
 ] as const;
 export type HrTab = (typeof HR_TABS)[number]["key"];

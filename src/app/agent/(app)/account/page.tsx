@@ -6,7 +6,9 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { PrivacyRequests } from "@/components/portal/PrivacyRequests";
 import { getAgentCtx } from "../agent-context";
 
-export const metadata = { title: "My account" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("myAccount") };
+}
 
 // Agent's own details + Data Privacy Act requests (copy / deletion) — Spec 7.10.
 export default async function AgentAccount() {

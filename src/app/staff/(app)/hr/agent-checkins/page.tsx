@@ -2,11 +2,13 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
-import { date, todayManila } from "@/lib/format";
+import { date, todayManila, timeOf } from "@/lib/format";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { HrTabs } from "../HrTabs";
 
-export const metadata = { title: "HR · Agent check-ins" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("hrCheckins") };
+}
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -15,7 +17,6 @@ function shift(day: string, by: number): string {
   const [y, m, d] = day.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + by)).toISOString().slice(0, 10);
 }
-const clock = (d: unknown) => new Date(d as string | Date).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" });
 const mapLink = (lat: unknown, lng: unknown) => `https://www.google.com/maps?q=${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
 
 // Agent check-ins with location. Only HR and the boss can open this (HR part); the database checks again.
@@ -25,6 +26,7 @@ export default async function AgentCheckinsPage({ searchParams }: PageProps<"/st
   const t = await getTranslations("agentCheckin");
   const th = await getTranslations("hr");
   const locale = await getLocale();
+  const clock = (d: unknown) => timeOf(d as string | Date, locale);
   const sp = await searchParams;
   const today = todayManila();
   const asked = typeof sp.day === "string" && DAY.test(sp.day) && !Number.isNaN(Date.parse(sp.day)) ? sp.day : today;

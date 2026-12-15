@@ -4,7 +4,9 @@ import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { requireAgent } from "../agent-context";
 import { AgentOrderCard, type AgentOrder } from "./AgentOrderCard";
 
-export const metadata = { title: "Orders" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("orders") };
+}
 
 // Orders of my customers (Spec 7.14) with status tracker. Month filter.
 export default async function AgentOrders({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

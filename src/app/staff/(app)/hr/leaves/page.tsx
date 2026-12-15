@@ -10,7 +10,9 @@ import { LeaveItem } from "../Items";
 import { employeeOptions } from "../load";
 import { SIL_DAYS, type Row } from "../kinds";
 
-export const metadata = { title: "HR · Leaves" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("hrLeaves") };
+}
 
 // Leaves: HR records every leave. Service incentive leave has a yearly balance.
 export default async function LeavesPage({ searchParams }: PageProps<"/staff/hr/leaves">) {

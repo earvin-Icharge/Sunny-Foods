@@ -6,7 +6,9 @@ import { date } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GeneralForm, BlockedDates } from "./GeneralForm";
 
-export const metadata = { title: "General settings" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("generalSettings") };
+}
 
 export default async function GeneralSettings() {
   const user = await requirePerm("internal", "settings");

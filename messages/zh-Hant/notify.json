@@ -47,5 +47,14 @@
   "delivery_assigned": "新的送貨任務",
   "data_copy_ready": "您的資料副本已準備好",
   "delete_approved": "刪除已批准：{label}",
-  "delete_rejected": "刪除被拒絕：{label}"
+  "delete_rejected": "刪除被拒絕：{label}",
+  "pay_sent": "待審批薪資：{from} – {to}",
+  "pay_sent_body": "{n} 名員工，合計 {total}。請批准或退回。",
+  "pay_approved": "薪資已批准：{from} – {to}",
+  "pay_approved_body": "現在可以發放，發放後請標記為已發放。",
+  "pay_returned": "薪資被退回：{from} – {to}",
+  "pay_note_body": "老闆備註：{note}",
+  "pay_reopened": "老闆重新打開了薪資：{from} – {to}",
+  "pay_released": "薪資已發放：{from} – {to}",
+  "pay_released_body": "發放日期：{date}。"
 }

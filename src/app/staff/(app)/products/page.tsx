@@ -9,7 +9,9 @@ import { publicUrl } from "@/lib/storage";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
-export const metadata = { title: "Products" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("products") };
+}
 
 export default async function ProductsPage({ searchParams }: PageProps<"/staff/products">) {
   const user = await requirePerm("internal", "products");

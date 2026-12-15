@@ -1,6 +1,9 @@
 import { AppDownloads } from "@/components/apps/AppDownloads";
+import { getTranslations } from "next-intl/server";
 
-export const metadata = { title: "Android app" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("androidApp") };
+}
 export const dynamic = "force-dynamic";
 export default function Page() {
   return <AppDownloads area="portal" />;

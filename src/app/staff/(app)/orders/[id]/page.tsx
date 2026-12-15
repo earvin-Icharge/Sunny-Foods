@@ -16,7 +16,9 @@ import { OrderActions, AssignDriverForm, BirInvoiceField } from "./OrderActions"
 import { driverChoices, driverDetails, readyToSend } from "@/lib/drivers";
 import { RecordPaymentForm } from "../RecordPaymentForm";
 
-export const metadata = { title: "Order" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("order") };
+}
 
 export default async function OrderPage({ params }: PageProps<"/staff/orders/[id]">) {
   const { id } = await params;

@@ -8,7 +8,9 @@ import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { PayoutRunForm, PayoutRowActions, ApproveAll } from "./PayoutTools";
 
-export const metadata = { title: "Commission payouts" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("commissionPayouts") };
+}
 
 /** Payout run (Spec 7.13): period → Earned commissions per agent → approve → export → mark Paid. */
 export default async function PayoutsPage({ searchParams }: PageProps<"/staff/agents/payouts">) {

@@ -5,7 +5,9 @@ import { fileUrl } from "@/lib/storage";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { requireAgent } from "../agent-context";
 
-export const metadata = { title: "Payouts" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("payouts") };
+}
 
 type P = { id: string; period_start: string; period_end: string; gross: number; adjustments: number; net: number; paid_at: string; method: string | null; reference: string | null; proof_path: string | null };
 

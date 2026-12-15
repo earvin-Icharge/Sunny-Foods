@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getReadySession, type SessionUser } from "@/lib/auth";
 import { asUser, dbErrorMessage, type Tx } from "@/lib/db";
 import { runAction, UserError } from "@/lib/actions";
+import { myErrorText } from "@/lib/error-text";
 import type { Area } from "@/lib/areas";
 
 // Shared helpers for the portal JSON API (used by the web portal, the agent portal
@@ -15,12 +16,12 @@ export function json(data: unknown, status = 200) {
 /** Read as the logged-in portal (or agent) user. */
 export async function apiRead(areas: Area[], fn: (tx: Tx, user: SessionUser) => Promise<unknown>) {
   const user = await getReadySession();
-  if (!user) return json({ error: "Please log in again." }, 401);
-  if (!areas.includes(user.area)) return json({ error: "You are not allowed to do this." }, 403);
+  if (!user) return json({ error: await myErrorText("Please log in again.") }, 401);
+  if (!areas.includes(user.area)) return json({ error: await myErrorText("You are not allowed to do this.") }, 403);
   try {
     return json(await asUser(user, (tx) => fn(tx, user)));
   } catch (e) {
-    return json({ error: e instanceof UserError ? e.message : dbErrorMessage(e) }, 400);
+    return json({ error: await myErrorText(e instanceof UserError ? e.message : dbErrorMessage(e)) }, 400);
   }
 }
 

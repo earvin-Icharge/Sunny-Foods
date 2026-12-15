@@ -3,7 +3,9 @@ import { getTranslations } from "next-intl/server";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { PortalLoginForm } from "@/components/portal/PortalLoginForm";
 
-export const metadata = { title: "Customer login" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("customerLogin") };
+}
 export default async function Page({ searchParams }: PageProps<"/portal/login">) {
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error.slice(0, 40) : undefined;

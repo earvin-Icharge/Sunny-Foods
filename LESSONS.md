@@ -173,12 +173,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS read browser-only values with useSyncExternalStore (server value = false), NEVER setState directly inside useEffect.
 - Check: npm run lint passes.
 
-### L-016 · 2026-12-01 · Translations · [language]
-- What happened: Adding 2 Settings texts rewrote every line of the 4 settings.json files (caught in git diff before saving).
-- Root cause: Loaded each file and wrote it back whole with json.dump, which changes the file's layout.
-- Rule: NEVER rewrite a whole message file to add keys; insert only the new lines.
-- Check: git diff --stat messages/ shows only the added lines.
-
 ### L-017 · 2026-12-01 · Packing + staff orders · [server]
 - What happened: A changed packed quantity was never saved (no error, the boss was never told), and staff New order / Edit order used the same broken code. Found by the first full click-through of short packing.
 - Root cause: `${JSON.stringify(x)}::jsonb` with the postgres.js driver sends a JSON *string*, so the database read nothing from it. The SQL tests passed real JSON, so they could not see it; these screens had never been clicked through.
@@ -298,6 +292,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS keep listening and save the most exact location (an exact answer at once, otherwise the best after 12 seconds), NEVER the first answer; ALWAYS test a phone feature with a rough answer first and a better one later.
 - Check: t27_boss_apps_checkin.cjs part F: rough answer first, exact later, the exact place is saved (4 checks; they fail on the old code).
 - Guard added 2026-12-15 (in the repo): t27 part F. Not yet checked on a real phone (X-004). Cross-app.
+
+### L-037 · 2026-12-15 · Add agent by hand · [testing]
+- What happened: The first click-through of "Add agent with a login" found two old faults from the first build: a refused save empties the form (23 forms are built this way), and a new login can skip "set a new password" by typing another address.
+- Root cause: Every browser test clicked only the save that works; none tried a refused save or tried to walk around a forced step.
+- Rule: ALWAYS test each save once refused (the typed text must still be there) and each forced step once by typing the next address directly.
+- Check: scripts/e2e/t29_add_agent_login.cjs prints both as KNOWN GAP (G12, G13) until fixed. The fix waits for Earvin's OK (it changes what users see). Cross-app.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -490,3 +490,10 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS insert parent rows first (profiles before agents.profile_id), or set the link with an update afterwards.
 - Check: The query returns all 9 test profiles.
 - Archived 2026-12-15: covered by X-005 and the saved seed (scripts/e2e/local/seed.sql makes the test logins in the right order; start.sh stops with "test logins did not load").
+
+### L-016 · 2026-12-01 · Translations · [language]
+- What happened: Adding 2 Settings texts rewrote every line of the 4 settings.json files (caught in git diff before saving).
+- Root cause: Loaded each file and wrote it back whole with json.dump, which changes the file's layout.
+- Rule: NEVER rewrite a whole message file to add keys; insert only the new lines.
+- Check: git diff --stat messages/ shows only the added lines.
+- Archived 2026-12-15: covered by X-006 (never let a script rewrite a whole file; it lists this case).

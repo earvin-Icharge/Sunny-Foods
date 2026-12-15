@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getReadySession } from "@/lib/auth";
 import { asUser } from "@/lib/db";
+import { getLocale } from "next-intl/server";
+import { notifyText } from "@/lib/notify-text";
 
 // Latest notifications for the bell (own rows only — RLS).
 export async function GET() {
@@ -12,5 +14,8 @@ export async function GET() {
     const [c] = await tx`select count(*)::int as n from app.notifications where user_id = ${s.id} and read_at is null`;
     return { items, unread: c.n };
   });
-  return NextResponse.json(data);
+  // titles in the reader's chosen language (0031)
+  const locale = await getLocale();
+  const items = data.items.map((n) => ({ ...n, ...notifyText(locale, { title: n.title as string, body: n.body as string | null, data: n.data }) }));
+  return NextResponse.json({ items, unread: data.unread });
 }

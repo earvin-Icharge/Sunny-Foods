@@ -9,6 +9,8 @@
 //    still to be set) may be used only in the files listed below.
 // 3. G14 (rule #119): the browser's own yes/no and message boxes (confirm, alert, prompt) can fail inside the
 //    Android app. Ask with the app's own box: <ConfirmButton> from src/components/ui/ConfirmButton.tsx.
+// 4. L-030 (repeat 4): a browser test that stops part-way must report FAIL, never "all passed". Every
+//    scripts/e2e/t*.cjs counts a stop as a failure: ok(false, ...) in its catch, or its summary says "(stopped early)".
 import fs from "node:fs";
 import path from "node:path";
 
@@ -58,6 +60,13 @@ if (sessionHits.length) {
 if (boxHits.length) {
   bad = true;
   console.error("The browser's own confirm/alert/prompt box is used (it can fail inside the Android app). Use <ConfirmButton> from @/components/ui/ConfirmButton:\n  " + boxHits.join("\n  "));
+}
+const e2e = "scripts/e2e";
+const quietStops = fs.readdirSync(e2e).filter((f) => /^t\d+.*\.cjs$/.test(f))
+  .filter((f) => { const t = fs.readFileSync(path.join(e2e, f), "utf8"); return !/\bok\(false\b/.test(t) && !t.includes("(stopped early)"); });
+if (quietStops.length) {
+  bad = true;
+  console.error("A browser test does not count a stop as a failure (it could say \"all passed\" after stopping). Call ok(false, ...) in its catch:\n  " + quietStops.join("\n  "));
 }
 if (bad) process.exit(1);
 console.log("check-app-guards: OK");

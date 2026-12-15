@@ -210,13 +210,14 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: The HR block in smoke.sql starts with that check and stops with a clear message.
 - Guard added 2026-12-15: assert auth.uid() is null at the top of the HR test block (in the repo).
 
-### L-030 · 2026-12-15 · Local test set-up · [testing] · REPEATED x3
+### L-030 · 2026-12-15 · Local test set-up · [testing] · REPEATED x4
 - What happened: The new local test start script said "UP" twice while a part was missing: first its accounts file was empty (psql does not fill in :'name' values for a -c query), then the stand-in login server had not started (wrong way to load the database package).
 - Root cause: The script checked only its last step (the app answers), not each thing it made or started on the way.
 - Rule: ALWAYS make a script check every file it creates and every program it starts before its next step, and stop with a clear message; NEVER let it report success from the last step alone.
 - Check: scripts/e2e/local/start.sh stops with "the test accounts file was not made" or "the stand-in login server did not start".
 - Guard added 2026-12-15 (in the repo): both checks are in start.sh; a first test login is run before any test is trusted.
 - Repeat 3, 2026-12-15: started the local copy with the "keep the last build" switch on a normal build; it said "UP" but no test login worked (the test stopped at its first login, as designed). Guard added (in the repo): start.sh stops at once when the kept build was not made for the local test copy.
+- Repeat 4, 2026-12-15 (t34, new notification test): its first version printed "t34: all passed" after it had stopped part-way. Guard added (in the repo): check-app-guards.mjs (npm run lint) fails on any scripts/e2e/t*.cjs that does not count a stop as a failure.
 
 ### L-031 · 2026-12-15 · HR part · [deploy] · REPEATED x8 (Top Rule "NEVER assume")
 - What happened: I set the signed-copy upload to "up to 8 MB" through the app server. Vercel refuses any request above 4.5 MB (proved on the test address: 3.5 MB got through, 5.5 MB answered "413 FUNCTION_PAYLOAD_TOO_LARGE"). Found before go-live, by testing.
@@ -300,6 +301,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: The one-time password (Sf- plus random signs like "_" and "-", l/1, O/0) was copied by hand and lost one character; the staff app could only email a reset, and email sending is not set up yet.
 - Rule: ALWAYS make one-time passwords easy to read (no look-alikes, no symbols in the random part), and ALWAYS give the boss a "new temporary password" button wherever the app makes one.
 - Check: scripts/e2e/t33_new_agent_password.cjs (new password in the easy form, the agent must set a new one). Cross-app.
+
+### L-044 · 2026-12-15 · Notifications · [language]
+- What happened: Earvin's notifications were in English while his app was in Chinese (reported by Earvin). An old fault from the first build: 40 places in 24 database functions.
+- Root cause: The database wrote each title in English and the bell showed it as is; "every text in every language file" was checked for screens only, never for text the database makes.
+- Rule: NEVER write words a person will read inside the database; ALWAYS save a text key and its values (data.tk, data.v) and build the words from messages/<language> in the app.
+- Check: smoke.sql "notify texts OK", scripts/check-notify-texts.mjs (in lint) and t34 (failed on the old code). Cross-app.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 

@@ -1247,8 +1247,26 @@ begin
 end $$;
 reset role;
 select set_config('request.jwt.claims','',false);
+-- 0031: every notification made by the tests above carries its text key (titles in each person's language)
+do $$ begin
+  assert (select count(*) > 0 from app.notifications), 'the tests above made notifications';
+  assert (select count(*) = 0 from app.notifications where not data ? 'tk'),
+    'notification without a text key: ' || (select string_agg(distinct kind, ', ') from app.notifications where not data ? 'tk');
+end $$;
 rollback;
 do $$ begin
   assert (select count(*) = 0 from app.customers where name like 'TEST Agent %'), 'agent-customer test rows are rolled back';
 end $$;
 select 'agent customers OK' as result;
+
+-- 0031 guard: every database function that makes a notification gives each call a text key ('tk')
+do $$ declare r record; begin
+  for r in select p.proname, (length(p.prosrc) - length(replace(p.prosrc, 'app.notify', ''))) / 10 as calls,
+                  (length(p.prosrc) - length(replace(p.prosrc, '''tk'', ', ''))) / 6 as keys
+           from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'app' and p.prosrc like '%app.notify%'
+             and p.proname not in ('notify', 'notify_staff', 'notify_customer', 'notify_agent', 'notify_staff_once') loop
+    assert r.calls = r.keys, format('%s makes %s notifications but gives %s text keys', r.proname, r.calls, r.keys);
+  end loop;
+end $$;
+select 'notify texts OK' as result;

@@ -1,12 +1,12 @@
 {
   "name": "sunny-foods",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/check-db.mjs && next build",
     "start": "next start",
-    "lint": "eslint && node scripts/check-json-params.mjs && node scripts/check-app-guards.mjs"
+    "lint": "eslint && node scripts/check-json-params.mjs && node scripts/check-app-guards.mjs && node scripts/check-notify-texts.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

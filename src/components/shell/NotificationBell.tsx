@@ -49,7 +49,7 @@ export function NotificationBell({ userId, prefix, dark }: { userId: string; pre
 
   return (
     <div className="relative">
-      <button aria-label={t("notifications")} onClick={() => setOpen((o) => !o)}
+      <button data-bell aria-label={t("notifications")} onClick={() => setOpen((o) => !o)}
         className={`relative flex h-11 w-11 items-center justify-center rounded-full text-xl ${dark ? "text-white hover:bg-white/10" : "hover:bg-cream"}`}>
         🔔
         {unread > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-sunny px-1.5 text-center text-xs font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
@@ -63,7 +63,7 @@ export function NotificationBell({ userId, prefix, dark }: { userId: string; pre
           <div className="max-h-[60vh] overflow-y-auto">
             {items.length === 0 && <p className="p-4 text-sm text-brown/60">{t("noNotifications")}</p>}
             {items.map((n) => (
-              <Link key={n.id} href={n.link ? prefix + n.link : "#"} onClick={() => { setOpen(false); markNotificationsRead([n.id]); }}
+              <Link key={n.id} data-notification={n.kind} href={n.link ? prefix + n.link : "#"} onClick={() => { setOpen(false); markNotificationsRead([n.id]); }}
                 className={`block border-b border-brown/5 px-4 py-3 hover:bg-cream-light ${n.read_at ? "opacity-60" : ""}`}>
                 <div className="font-semibold">{n.title}</div>
                 {n.body && <div className="text-sm text-brown/70">{n.body}</div>}

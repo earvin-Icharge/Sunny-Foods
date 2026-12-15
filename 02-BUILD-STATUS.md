@@ -125,7 +125,7 @@ Open questions / later:
 - One judge: the screens (staff sign-up, Settings → Users) now ask the database (`app.is_staff_email`) instead of repeating the rule in app code.
 - Checked 2026-12-15: database tests (listed address accepted in any letter case; other addresses of the same domain refused; list refuses upper case and whole domains; off the list = refused again; office staff cannot read the list; test fails with the 0026 checker); cloud and local fingerprints match. Browser check: `scripts/e2e/t23_staff_listed_email.cjs`.
 - Browser result 2026-12-15 (test address, 360 px, 7 of 7 pass): Settings → Users refuses an unlisted address of the outside domain; the listed test address gets an Owner account (row read back: Owner, must change password); that person logs in and is sent to "set a new password" first. The test account was then moved to Trash and its login blocked; the test address was taken off the list.
-- 1 real address is on the list since 2026-12-15 (asked by Earvin). Its Owner account is made by Earvin in Settings → Users; **keep that account at go-live** when test logins are removed.
+- 2 real addresses are on the list since 2026-12-15 (asked by Earvin; both for boss access). Its Owner account is made by Earvin in Settings → Users; **keep that account at go-live** when test logins are removed.
 - Deploy waits: `/api/health` now also answers the deployed commit, and `scripts/wait-live.sh` waits for a deploy by its commit (lesson L-024).
 - Lessons review done: 2026-12-15, 1 new lesson (L-024, a repeat of the Top Rule "NEVER assume"; guard added).
 

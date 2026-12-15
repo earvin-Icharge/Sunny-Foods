@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useAction } from "@/components/ui/useAction";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { setArchived, setPaused } from "./actions";
 
 export function PauseButton({ id, paused }: { id: string; paused: boolean }) {
@@ -12,5 +13,6 @@ export function PauseButton({ id, paused }: { id: string; paused: boolean }) {
 export function ArchiveVoucherButton({ id, archived }: { id: string; archived: boolean }) {
   const t = useTranslations("vouchers");
   const { run, pending } = useAction();
-  return <button className="btn-secondary btn-sm" disabled={pending} onClick={() => { if (archived || confirm(t("archiveConfirm"))) run(() => setArchived(id, !archived), { undo: true }); }}>{archived ? t("unarchive") : t("archive")}</button>;
+  return <ConfirmButton testId="archive" className="btn-secondary btn-sm" disabled={pending} skip={archived} message={t("archiveConfirm")}
+    onConfirm={() => run(() => setArchived(id, !archived), { undo: true })}>{archived ? t("unarchive") : t("archive")}</ConfirmButton>;
 }

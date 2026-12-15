@@ -7,6 +7,8 @@
 // 2. G13: a login made by staff must set a new password first. Pages use requireArea(), saves use runAction(),
 //    data routes use getReadySession(). getSession() itself (it also answers while the new password is
 //    still to be set) may be used only in the files listed below.
+// 3. G14 (rule #119): the browser's own yes/no and message boxes (confirm, alert, prompt) can fail inside the
+//    Android app. Ask with the app's own box: <ConfirmButton> from src/components/ui/ConfirmButton.tsx.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -21,7 +23,10 @@ const inlineAction = /\baction=\{\s*(\(|async\b|function\b)/;
 const sessionCall = /\bgetSession\s*\(/;
 const sessionImport = /import\s*\{[^}]*\bgetSession\b[^}]*\}\s*from\s*["']@\/lib\/auth["']/;
 
+const browserBox = /(?<![\w.$])(?:window\.)?(confirm|alert|prompt)\(/;
+
 const formHits = [];
+const boxHits = [];
 const sessionHits = [];
 function walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -32,6 +37,7 @@ function walk(dir) {
     if (e.name.endsWith(".tsx")) {
       text.split("\n").forEach((line, i) => { if (inlineAction.test(line)) formHits.push(`${p}:${i + 1}`); });
     }
+    text.split("\n").forEach((line, i) => { if (browserBox.test(line)) boxHits.push(`${p}:${i + 1}`); });
     if (!SESSION_ALLOWED.has(p) && sessionImport.test(text)) {
       text.split("\n").forEach((line, i) => { if (sessionCall.test(line)) sessionHits.push(`${p}:${i + 1}`); });
       if (!sessionCall.test(text)) sessionHits.push(`${p} (import)`);
@@ -48,6 +54,10 @@ if (formHits.length) {
 if (sessionHits.length) {
   bad = true;
   console.error("getSession() used outside the allowed files (it skips the \"set a new password first\" rule). Use requireArea(), runAction() or getReadySession():\n  " + sessionHits.join("\n  "));
+}
+if (boxHits.length) {
+  bad = true;
+  console.error("The browser's own confirm/alert/prompt box is used (it can fail inside the Android app). Use <ConfirmButton> from @/components/ui/ConfirmButton:\n  " + boxHits.join("\n  "));
 }
 if (bad) process.exit(1);
 console.log("check-app-guards: OK");

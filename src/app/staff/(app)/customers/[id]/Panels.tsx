@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { peso } from "@/lib/format";
 import {
   addPortalUser, approveCustomer, linkAgent, removeAddress, removeEmployeeLimit, removePortalUser, saveAddress,
@@ -37,7 +38,8 @@ export function ApprovePanel({ id, terms, tierId, tiers, permitUrl, referral }: 
         </Field>
       </div>
       <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <button className="btn-secondary" disabled={pending} onClick={() => { if (confirm(t("rejectConfirm"))) run(() => approveCustomer(id, pt, tier || null, false), { success: t("rejectedMsg") }); }}>{t("reject")}</button>
+        <ConfirmButton testId="reject" className="btn-secondary" disabled={pending} message={t("rejectConfirm")}
+          onConfirm={() => run(() => approveCustomer(id, pt, tier || null, false), { success: t("rejectedMsg") })}>{t("reject")}</ConfirmButton>
         <button data-approve className="btn-primary" disabled={pending} onClick={() => run(() => approveCustomer(id, pt, tier || null, true), { success: t("approvedMsg") })}>✓ {t("approve")}</button>
       </div>
     </div>
@@ -51,7 +53,8 @@ export function StatusButton({ id, status }: { id: string; status: string }) {
     return <button className="btn-secondary btn-sm" disabled={pending} onClick={() => run(() => setCustomerStatus(id, "approved"), { undo: true })}>{t("reactivate")}</button>;
   }
   if (status !== "approved") return null;
-  return <button className="btn-secondary btn-sm" disabled={pending} onClick={() => { if (confirm(t("suspendConfirm"))) run(() => setCustomerStatus(id, "suspended"), { undo: true }); }}>{t("suspend")}</button>;
+  return <ConfirmButton testId="suspend" className="btn-secondary btn-sm" disabled={pending} message={t("suspendConfirm")}
+    onConfirm={() => run(() => setCustomerStatus(id, "suspended"), { undo: true })}>{t("suspend")}</ConfirmButton>;
 }
 
 /** Special price per product for this customer (boss only). */
@@ -96,7 +99,8 @@ export function AgentLink({ customerId, agentId, agents }: { customerId: string;
         <option value="">{t("houseAccount")}</option>
         {agents.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select>
-      <button className="btn-primary" disabled={pending || a === agentId} onClick={() => { if (confirm(t("agentChangeConfirm"))) run(() => linkAgent(customerId, a || null)); }}>{t("changeAgent")}</button>
+      <ConfirmButton testId="change-agent" className="btn-primary" disabled={pending || a === agentId} message={t("agentChangeConfirm")}
+        onConfirm={() => run(() => linkAgent(customerId, a || null))}>{t("changeAgent")}</ConfirmButton>
     </div>
   );
 }
@@ -114,7 +118,8 @@ export function UsersPanel({ customerId, users, canAdd, canRemove }: { customerI
         {users.map((u) => (
           <li key={u.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-cream-light px-3 py-2">
             <span className="flex-1"><b>{u.name}</b> · {u.email} {u.primary && <span className="rounded bg-gold/20 px-2 text-xs">{t("primary")}</span>} {!u.active && <span className="text-xs text-st-problem">{t("inactive")}</span>}</span>
-            {canRemove && <button className="btn-ghost btn-sm text-st-problem" disabled={pending} onClick={() => { if (confirm(t("removeUserConfirm"))) run(() => removePortalUser(customerId, u.id)); }}>{tc("remove")}</button>}
+            {canRemove && <ConfirmButton testId="remove-user" className="btn-ghost btn-sm text-st-problem" disabled={pending} message={t("removeUserConfirm")}
+              onConfirm={() => run(() => removePortalUser(customerId, u.id))}>{tc("remove")}</ConfirmButton>}
           </li>
         ))}
       </ul>

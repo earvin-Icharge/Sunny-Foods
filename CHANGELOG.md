@@ -2,6 +2,9 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.8.1 — 2026-12-15
+- Staff app: "Are you sure?" questions (suspend or reject a customer, change agent, remove a login, archive a voucher, deactivate a user, roll back a change) now open in the app's own box instead of the browser's, so they also work inside the Android app.
+
 ## 0.8.0 — 2026-12-15
 - Agent app: agents can add a new customer (My customers → Add customer). The customer waits for Sunny Foods to approve it and set its payment terms and prices; after that the agent can order for it. The office is told about each new customer.
 - Agent app: agents can change the contact details of their own customers (name, contact person, phone, email, and the address when allowed). Payment terms, prices and status stay with Sunny Foods.

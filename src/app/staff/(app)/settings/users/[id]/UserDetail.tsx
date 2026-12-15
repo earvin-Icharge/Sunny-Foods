@@ -2,6 +2,7 @@
 import { useTranslations } from "next-intl";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { LEVELS } from "@/lib/perms";
 import { resetOverrides, sendPasswordReset, setFieldOverride, setModuleOverride, setUserActive, updateUser } from "../actions";
 import { startViewAs } from "../../master-control/actions";
@@ -33,8 +34,8 @@ export function UserButtons({ id, active, canViewAs }: { id: string; active: boo
     <>
       {canViewAs && <form action={startViewAs.bind(null, id)}><button className="btn-secondary btn-sm">👁 {t("viewAs")}</button></form>}
       <button className="btn-secondary btn-sm" disabled={pending} onClick={() => run(() => sendPasswordReset(id), { success: t("resetSent"), refresh: false })}>{t("sendReset")}</button>
-      <button className={`btn-sm ${active ? "btn-secondary text-st-problem" : "btn-primary"}`} disabled={pending}
-        onClick={() => { if (!active || confirm(t("deactivateConfirm"))) run(() => setUserActive(id, !active)); }}>{active ? t("deactivate") : t("reactivate")}</button>
+      <ConfirmButton testId="deactivate" className={`btn-sm ${active ? "btn-secondary text-st-problem" : "btn-primary"}`} disabled={pending}
+        skip={!active} message={t("deactivateConfirm")} onConfirm={() => run(() => setUserActive(id, !active))}>{active ? t("deactivate") : t("reactivate")}</ConfirmButton>
     </>
   );
 }

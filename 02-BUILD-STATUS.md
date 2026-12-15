@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-15 · build v0.8.0 · branch `build/v1`
+Last updated: 2026-12-15 · build v0.8.1 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -254,7 +254,7 @@ Open questions / later:
 | G7 | ~~Supabase Pro + Vercel Pro~~ **paid 2026-12-07** (Supabase org shows Pro; test address answers again; v0.5.0 deployed; all 10 test logins pass, `scripts/e2e/t21_logins.cjs`). Still to do: spend alerts, Point-in-Time Recovery. **Outside uptime check: on since 2026-12-07** (lesson X-001): GitHub opens `/api/health` every 15 minutes and opens the issue "Sunny Foods is DOWN" for Earvin (`.github/workflows/uptime.yml`, `scripts/uptime-check.sh`, same files on `main` because GitHub runs scheduled checks from `main` only). It watches the test address until go-live. The 5-minute push job is back in `vercel.json` (2026-12-07). **Vercel runs scheduled jobs only on the production deployment, and there is none yet** (branch `main` holds only notes; its 3 builds failed). So the 5-minute push job and the weekly backup job start at go-live, when the app is deployed as production; check one run of each then. Until then phone alerts still go out after each action in the app | Earvin, then Claude | Go-live |
 | G12 | ~~A refused save empties the form~~ **Fixed 2026-12-15 (v0.8.0)**: all 23 forms keep what was typed; guard in `npm run lint`. | Claude | Done |
 | G13 | ~~A new login can skip "set a new password"~~ **Fixed 2026-12-15 (v0.8.0)**: no page or save works until the new password is set. | Claude | Done |
-| G14 | 7 staff buttons (customer approve/remove, vouchers, deactivate user, Master Control) still ask with the browser's own yes/no box, which can fail inside the Android app (rule #119). Change to the app's own dialog. | Claude, after Earvin's OK (changes what users see) | Before go-live |
+| G14 | ~~7 staff buttons used the browser's own yes/no box~~ **Fixed 2026-12-15 (v0.8.1)**: the app's own box (ConfirmButton); guard in `npm run lint`; browser test t32. | Claude | Done |
 
 ## Checking the database on this computer
 ```bash

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAction } from "@/components/ui/useAction";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { useToast } from "@/components/ui/Toast";
 import { LEVELS } from "@/lib/perms";
 import { copyRole, renameRole, rollback, saveApprovalRule, saveField, savePermission, setRoleActive, startViewAs, startViewAsRole } from "./actions";
@@ -245,5 +246,6 @@ export function ViewAsPanel({ roles, people }: { roles: Role[]; people: { id: st
 export function RollbackButton({ auditId }: { auditId: number }) {
   const t = useTranslations("masterControl");
   const { run, pending } = useAction();
-  return <button className="btn-secondary btn-sm" disabled={pending} onClick={() => { if (confirm(t("rollbackConfirm"))) run(() => rollback(auditId)); }}>{t("rollback")}</button>;
+  return <ConfirmButton testId="rollback" className="btn-secondary btn-sm" disabled={pending} message={t("rollbackConfirm")}
+    onConfirm={() => run(() => rollback(auditId))}>{t("rollback")}</ConfirmButton>;
 }

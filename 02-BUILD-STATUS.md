@@ -203,7 +203,11 @@ Open questions / later:
 
 **Limits to know:** the app saves a location only when the agent taps the button; it cannot follow a phone in the background. On the test address (no subdomains) the agent and order apps tell the server which app they are from by the page address; on the live addresses the subdomain does that.
 
-- Lessons review done: 2026-12-15 (boss apps + check-in), 1 new lesson: L-035 (a step for Earvin written without looking at the form's starting state; repeat of the Top Rule "NEVER assume", guard in t27).
+**On the test address since 2026-12-15:** migration 0029 is on the real database and v0.7.0 is live (health page answers the pushed commit). Checked as a visitor with `scripts/e2e/t28_visitor_pages.cjs`: 12 checks pass (the three login pages open and fit 360 px; `/agent`, `/portal`, `/staff`, `/staff/agents`, `/staff/hr/agent-checkins` send a visitor to the right login page; no page errors). The real database has 0 check-ins and 0 boss links until Earvin makes the first one.
+
+**Real database compared with the tested copy (2026-12-15):** tables and columns, table rules, indexes, access rules and triggers are identical. All 21 database functions of migration 0029 are identical. 16 older functions (order placing, dashboard, price quote and others, from the first build) show a different fingerprint only because the copy on the real database was stored without its explanation lines (comments) and with different line spacing; with comments and spacing taken out, all 16 are identical. No rule differs. Tip for the next comparison: fingerprint functions with comments and spacing removed.
+
+- Lessons review done: 2026-12-15 (boss apps + check-in), 1 new lesson: L-035 (a step for Earvin written without looking at the form's starting state; repeat of the Top Rule "NEVER assume", guard in t27). 1 repeat: L-021 x2 (a one-off picture script waited for an invisible field; guard `scripts/e2e/t28_visitor_pages.cjs`, new Top Rule).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

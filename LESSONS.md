@@ -13,6 +13,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS wait for the result itself in browser tests (clickTo for page changes), never a pause or "network idle" (OH-007, repeated).
 - ALWAYS screenshot every changed page at 360 px before saying done (phone layouts broke 4 times in Office Hub: OH-002, OH-010, OH-011, OH-013).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
+- ALWAYS take browser pictures and checks with the scripts in scripts/e2e (they use lib.cjs); NEVER write a one-off browser script outside the repo, and wait only for things a person can see (":visible") (L-021, repeated).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
 - NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page answers); look it up in the code, database or dashboard first, and look at one real answer before building on it. Assumed instead of checked 10 times: L-005, L-011, L-020, L-022, L-024, L-027, L-029, L-031, L-032, L-035.
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; ALWAYS open each screen (screenshot or its code) and write its boxes as they are when it opens (already ticked, already filled) before sending the steps (L-035); and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
@@ -202,11 +203,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS clean up test rows on business tables with deleted_at = now(), NEVER DELETE.
 - Check: The full smoke run ends with "flow fixes OK".
 
-### L-021 · 2026-12-07 · v0.5.0 click-through · [testing]
+### L-021 · 2026-12-07 · v0.5.0 click-through · [testing] · REPEATED x2
 - What happened: The product test stopped for 30 s trying to scroll to a hidden form field; later, lint failed on the new test files (require()).
 - Root cause: I pointed the test at an invisible element, and added a new file type without running lint on it first.
 - Rule: ALWAYS scroll to and click visible elements only in browser tests, and ALWAYS run npm run lint right after adding a new kind of file.
 - Check: scripts/e2e/t20_vat_driver.cjs part P passes; npm run lint passes with scripts/e2e in the repo.
+- Repeat 2026-12-15 (pictures of the live login pages): a one-off picture script waited for the first "input or button", which is an invisible form field, and stopped twice. The pages were fine. Root cause: written from scratch outside the repo instead of with lib.cjs.
+- Guard added 2026-12-15 (in the repo): scripts/e2e/t28_visitor_pages.cjs (uses openExact, waits only for ":visible" things, no login needed). Top Rule added.
 
 ### L-022 · 2026-12-07 · Scheduled jobs · [deploy]
 - What happened: I offered to "switch on" 5-minute phone alerts, then found Vercel runs scheduled jobs only on the production deployment, and there is none (so the weekly backup job has never run either).

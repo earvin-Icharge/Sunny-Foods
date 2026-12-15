@@ -14,7 +14,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS screenshot every changed page at 360 px before saying done (phone layouts broke 4 times in Office Hub: OH-002, OH-010, OH-011, OH-013).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page answers); look it up in the code, database or dashboard first, and look at one real answer before building on it. Assumed instead of checked 5 times: L-005, L-011, L-020, L-022, L-024.
+- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page answers); look it up in the code, database or dashboard first, and look at one real answer before building on it. Assumed instead of checked 6 times: L-005, L-011, L-020, L-022, L-024, L-027.
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
 
@@ -242,6 +242,19 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: Only Earvin can add that setting. It was asked once on 1 Dec inside a long message, and I started the build without first giving him the steps again.
 - Rule: ALWAYS check the "waiting for Earvin" items before starting a job that needs one, and give him the numbered steps first.
 - Check: The build's "Signing key" step is green before the build is called started.
+
+### L-026 · 2026-12-15 · Go-live clean-up · [database]
+- What happened: The sample-data loader no longer ran ("Add the driver's name, mobile and plate number before sending out"); found when the clean-up test needed it.
+- Root cause: The driver rule (migration 0025, 3 Dec) changed how an order is sent out; the loader also sends orders out, was not updated, and nothing ever ran it again.
+- Rule: ALWAYS search supabase/sample and supabase/tests for every caller of a database function when its rules change, and run them.
+- Check: supabase/tests/remove_test_data_check.sh runs the loader on a local copy and ends with "CLEAN-UP CHECK OK".
+
+### L-027 · 2026-12-15 · Go-live clean-up · [testing] · REPEATED x6 (Top Rule "NEVER assume")
+- What happened: My clean-up test needed 3 tries: test rows missed a required column, and one comparison counted rows at the wrong moment. Two look-up queries also failed on a system column type. The clean-up itself was right; nothing reached the real database until the test passed.
+- Root cause: I wrote test rows and look-up queries from memory instead of reading the table's columns first.
+- Rule: ALWAYS read a table's required columns (information_schema) before writing rows for it, and ALWAYS cast system "char" columns to text before joining them into text.
+- Check: The test's own data loads in one step, and the test stops with a clear message if it does not.
+- Guard (already in place, it caught this): every script for the real database runs on a local copy first; remove_test_data_check.sh stops at "test logins did not load".
 
 ## Lessons from Office Hub (imported 2026-11-27)
 

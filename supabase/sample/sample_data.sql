@@ -183,7 +183,8 @@ begin
     perform app.mark_packed(v_id);
   end loop;
   foreach v_id in array array[o6, o7, o8, o9] loop
-    perform app.assign_delivery(v_id, coalesce(v_driver, v_owner), current_date);
+    -- driver's mobile, car and plate are needed to send out (migration 0025)
+    perform app.assign_delivery(v_id, coalesce(v_driver, v_owner), current_date, null, '0917 555 0100', 'SAMPLE van', 'SMP 0001');
     perform app.set_order_status(v_id, 'out_for_delivery');
   end loop;
   perform set_config('request.jwt.claims', json_build_object('sub', coalesce(v_driver, v_owner))::text, true);

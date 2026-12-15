@@ -6,7 +6,7 @@ Last updated: 2026-12-15 · build v0.5.2 · branch `build/v1`
 
 **Android apps, 2026-12-15:** Earvin asked to build them. Build started; it stopped at "Signing key" with "Missing setting ANDROID_KEY_PASSWORD" (nothing signed, no key made). Waiting for: (1) Earvin adds that GitHub secret; (2) the DNS records, because the apps open app. / order. / agent.sunnyfoods.com.ph. Updates: the apps show the live website, so screen changes arrive by themselves; only icon, name, permission or address changes need a new APK.
 
-**Go-live clean-up, 2026-12-15 (not run; needs Earvin's OK):** the database holds only sample and test data (0 real accounts; 15 test logins; 13 sample orders; 8 customers, 5 marked SAMPLE; 1 listed outside boss address). No removal script exists yet; write it and test it on the local database first.
+**Go-live clean-up, done 2026-12-15 (asked by Earvin: "remove test data"):** all sample and test data and all test logins are removed from the real database. Left: 12 products (names, photos, VAT choice, packaging; prices and low-stock levels back to 0), categories, price tiers, settings, roles and access rules, 3 real Owner accounts, the list of allowed outside boss addresses. Order numbers start again at 00001. How: `supabase/sample/remove_sample_data.sql` (step 1) then `supabase/sample/remove_test_logins.sql` (step 2); both refuse to run without a real Owner or when a real person has made business rows. Proved first on local copies with `supabase/tests/remove_test_data_check.sh` (result equals a clean database; first real order gets ...-00001; fails when the script is broken on purpose). Between the two steps all 36 staff screens were opened on the empty app at 360 px (`scripts/e2e/t24_empty_app.cjs`): no errors, no SAMPLE strip. Read back after step 2: only the kept tables hold rows; 3 logins, 0 test logins. **Backup:** a full copy of every table from before the clean-up is in the database schema `backup_20261215` (not reachable from the app). Drop it once go-live is confirmed. **Browser tests now have no logins.** To test again, make test logins on a separate copy of the database, never on the live one. Still needed before real orders: real prices (Products screen), opening stock, VAT answers.
 
 ## Summary
 | Item | Status |
@@ -18,8 +18,8 @@ Last updated: 2026-12-15 · build v0.5.2 · branch `build/v1`
 | Supabase project "Sunny Foods" (Singapore) | All 15 database files loaded; security check clean; Supabase Cron jobs running. |
 | Vercel project `sunny-foods` | Live test address `sunny-foods-git-build-v1-icharge1.vercel.app` (Vercel login protected). Database + secret key connected. |
 | Screens in a browser / real logins | Owner login checked in a real browser. Full acceptance checks (spec 13) next. |
-| Test logins | 14 accounts (+ `test+agent-pedro`, `test+emp-signupstaff` made while testing the fixed screens); `test+<role>@sunnyfoods.com.ph` (incl. `test+boss` — Owner login for the boss to look around, and `test+signup-staff` / `test+signup-agent`, used to test approvals). Delete before go-live. |
-| Sample data | **Loaded 2026-11-26** for the boss to look around: example prices (all 12 products), SAMPLE stock batches, 5 "SAMPLE ·" customers, 2 SAMPLE vouchers, 10 SAMPLE orders in every stage. A yellow "SAMPLE DATA" strip shows on every screen while it is loaded. Script: `supabase/sample/sample_data.sql`. Remove before go-live (G10). |
+| Test logins | **Removed 2026-12-15** (go-live clean-up, see the top of this file). |
+| Sample data | **Removed 2026-12-15** (go-live clean-up, see the top of this file). The old loader `supabase/sample/sample_data.sql` is for local copies only. |
 | Staff access (2026-11-27) | Office + Warehouse: inventory and packing work; can view orders, customers and deliveries; no vouchers, agents or money stats. Staff Home = orders to pack + stock alerts. Boss/Admin keep the full overview. Migration 0020; changeable in Master Control. |
 | Supported browsers | Chrome, Edge, Safari, Firefox (recent versions), on phone and computer. Internet Explorer gets a "please use Chrome or Edge" page with an Open-in-Edge button. |
 | Languages | English, 简体中文, 繁體中文, Tagalog — all screens. |
@@ -77,7 +77,7 @@ Check after the builder is done: Vercel shows the 3 addresses as Valid; Resend s
 | 2-step login on GitHub, Vercel, Supabase, Resend | Earvin | Wed 2 Dec | Each asks for a phone code |
 | Decide account owner (iCharge or Sunny Foods) + a backup owner | Earvin | Thu 3 Dec | 1 owner + 1 backup each |
 | Ask the website developer who can change the DNS (in the DNS message, sent 2026-12-01) | Earvin | Thu 3 Dec | Written answer |
-| Remove test logins + sample data | Claude | Fri 4 Dec | Only real people log in |
+| ~~Remove test logins + sample data~~ **Done 2026-12-15** | Claude | Fri 4 Dec | Only real people log in |
 | Protect Vercel test copies (real addresses stay open) | Claude | Mon 7 Dec | Test copies need a Vercel login |
 | At go-live: set `APP_BASE` in `.github/workflows/android-apk.yml` to https://app.sunnyfoods.com.ph | Claude | Fri 4 Dec | New APKs publish to the live address |
 | At go-live, and before putting a Vercel login on the test copies: set `LIVE_URL` and `TEST_URL` in `.github/workflows/uptime.yml` to https://app.sunnyfoods.com.ph (on `main` and `build/v1`) | Claude | Go-live | The uptime alert watches the live address; no false "HTTP 401" alarm |
@@ -127,7 +127,7 @@ Open questions / later:
 - Browser result 2026-12-15 (test address, 360 px, 7 of 7 pass): Settings → Users refuses an unlisted address of the outside domain; the listed test address gets an Owner account (row read back: Owner, must change password); that person logs in and is sent to "set a new password" first. The test account was then moved to Trash and its login blocked; the test address was taken off the list.
 - 2 real addresses are on the list since 2026-12-15 (asked by Earvin; both for boss access). Its Owner account is made by Earvin in Settings → Users; **keep that account at go-live** when test logins are removed.
 - Deploy waits: `/api/health` now also answers the deployed commit, and `scripts/wait-live.sh` waits for a deploy by its commit (lesson L-024).
-- Lessons review done: 2026-12-15, 1 new lesson (L-024, a repeat of the Top Rule "NEVER assume"; guard added).
+- Lessons review done: 2026-12-15, 4 new lessons (L-024 and L-027 are repeats of the Top Rule "NEVER assume", guards in place; L-025 Android signing setting; L-026 sample loader not updated).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
@@ -140,7 +140,7 @@ Open questions / later:
 | G6 | Privacy policy & terms reviewed by a lawyer; record-keeping period from accountant | Earvin | Before go-live |
 | G8 | Login setup: email sender (Resend + DNS records from the builder), email templates with the 6-digit code, Google login key, Facebook app, SMS (Semaphore account + key in Vercel, Supabase SMS hook), Supabase redirect URLs. Google/Facebook inside the APKs need the new APK build. | Earvin (accounts), Claude (steps + checks) | Before go-live |
 | G9 | ~~Two older screens failed when saving (new agent with login; employee buyer)~~ **Fixed 2026-11-26** (migration 0019, browser-tested) | Claude | Done |
-| G10 | Remove sample data and test logins; enter real prices (G3) | Claude, with Earvin's OK | Before go-live |
+| G10 | ~~Remove sample data and test logins~~ **Done 2026-12-15**. Still open: enter real prices (G3) | Boss / Earvin | Before first real order |
 | G7 | ~~Supabase Pro + Vercel Pro~~ **paid 2026-12-07** (Supabase org shows Pro; test address answers again; v0.5.0 deployed; all 10 test logins pass, `scripts/e2e/t21_logins.cjs`). Still to do: spend alerts, Point-in-Time Recovery. **Outside uptime check: on since 2026-12-07** (lesson X-001): GitHub opens `/api/health` every 15 minutes and opens the issue "Sunny Foods is DOWN" for Earvin (`.github/workflows/uptime.yml`, `scripts/uptime-check.sh`, same files on `main` because GitHub runs scheduled checks from `main` only). It watches the test address until go-live. The 5-minute push job is back in `vercel.json` (2026-12-07). **Vercel runs scheduled jobs only on the production deployment, and there is none yet** (branch `main` holds only notes; its 3 builds failed). So the 5-minute push job and the weekly backup job start at go-live, when the app is deployed as production; check one run of each then. Until then phone alerts still go out after each action in the app | Earvin, then Claude | Go-live |
 
 ## Checking the database on this computer

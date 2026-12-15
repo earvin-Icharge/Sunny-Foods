@@ -155,12 +155,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS pass objects to the database with tx.json(x), NEVER JSON.stringify(x)::jsonb; ALWAYS click each save through in the browser and read the saved row back.
 - Check: npm run lint runs scripts/check-json-params.mjs (fails on the old code); browser test short-packs an order and checks the new total.
 
-### L-018 · 2026-12-03 · Driver details · [database]
-- What happened: A staff driver picked again got the car and plate but no mobile; the new database test caught it.
-- Root cause: The mobile was filled only from the driver's profile (empty), not from their last delivery like the car.
-- Rule: ALWAYS fill every remembered field from the same fallbacks (form → profile → last record), and test a profile with empty fields.
-- Check: smoke.sql "staff driver: car and plate from last delivery" asserts name, mobile, car and plate.
-
 ### L-021 · 2026-12-07 · v0.5.0 click-through · [testing] · REPEATED x2
 - What happened: The product test stopped for 30 s trying to scroll to a hidden form field; later, lint failed on the new test files (require()).
 - Root cause: I pointed the test at an invisible element, and added a new file type without running lint on it first.
@@ -300,6 +294,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: I assumed every "add" form is open when its page opens, instead of reading how the screen shows it.
 - Rule: ALWAYS read the screen's code for how a form opens (fold, button, already open) before a test fills it, and open it the way a person would (data-open-* marker).
 - Check: t31 opens each form from its own button or fold and passes on a fresh copy after t30.
+
+### L-043 · 2026-12-15 · Agent logins · [login]
+- What happened: Agent Johanna could not log in all afternoon ("wrong email or password"), and the boss had no way to give her a new password. Reported by Earvin.
+- Root cause: The one-time password (Sf- plus random signs like "_" and "-", l/1, O/0) was copied by hand and lost one character; the staff app could only email a reset, and email sending is not set up yet.
+- Rule: ALWAYS make one-time passwords easy to read (no look-alikes, no symbols in the random part), and ALWAYS give the boss a "new temporary password" button wherever the app makes one.
+- Check: scripts/e2e/t33_new_agent_password.cjs (new password in the easy form, the agent must set a new one). Cross-app.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -529,3 +529,9 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS clean up test rows on business tables with deleted_at = now(), NEVER DELETE.
 - Check: The full smoke run ends with "flow fixes OK".
 - Archived 2026-12-15: caught automatically (the database refuses DELETE on business tables with a clear message).
+### L-018 · 2026-12-03 · Driver details · [database]
+- What happened: A staff driver picked again got the car and plate but no mobile; the new database test caught it.
+- Root cause: The mobile was filled only from the driver's profile (empty), not from their last delivery like the car.
+- Rule: ALWAYS fill every remembered field from the same fallbacks (form → profile → last record), and test a profile with empty fields.
+- Check: smoke.sql "staff driver: car and plate from last delivery" asserts name, mobile, car and plate.
+- Archived 2026-12-15: caught automatically (smoke.sql "staff driver: car and plate from last delivery").

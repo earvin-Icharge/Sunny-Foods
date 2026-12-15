@@ -9,6 +9,8 @@
   "defaultRateKind": "預設佣金", "percent": "訂單金額的 %", "fixedPerOrder": "每張訂單固定 ₱", "fixedPerUnit": "每件固定 ₱",
   "defaultRate": "預設比率", "team": "團隊", "createLogin": "建立代理平台登入帳號", "loginCreated": "登入帳號已建立",
   "loginCreatedHelp": "請將這些資料交給代理。首次登入時必須更改密碼。此密碼只顯示一次。",
+  "newPassword": "新的臨時密碼",
+  "newPasswordConfirm": "要為這位代理產生新的臨時密碼嗎？舊密碼將無法再使用。",
   "openAgent": "開啟代理", "status_active": "啟用", "status_inactive": "停用", "status_resigned": "已離職",
   "status_draft": "草稿", "status_agreed": "已同意",
   "accessSettings": "存取設定", "resign": "標記為已離職",

@@ -5,9 +5,10 @@ import { useTranslations } from "next-intl";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAction } from "@/components/ui/useAction";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { peso } from "@/lib/format";
 import {
-  addAdjustment, cancelCommissions, createAgentLogin, linkCustomer, resignAgent, saveTarget, transferCustomer,
+  addAdjustment, cancelCommissions, createAgentLogin, linkCustomer, newAgentPassword, resignAgent, saveTarget, transferCustomer,
 } from "../actions";
 
 type Opt = { id: string; name: string };
@@ -19,6 +20,21 @@ export function CreateLoginButton({ agentId }: { agentId: string }) {
   const [cred, setCred] = useState<{ email: string; password: string } | null>(null);
   if (cred) return <div className="rounded-xl bg-cream p-3 font-mono text-sm">{t("loginCreatedHelp")}<br />{cred.email}<br />{cred.password}</div>;
   return <button className="btn-secondary btn-sm" data-create-login disabled={pending} onClick={() => run(() => createAgentLogin(agentId), { onDone: setCred, refresh: false })}>{t("createLogin")}</button>;
+}
+
+/** Boss: a new temporary password for the agent's login, shown once here (Earvin, 2026-12-15). */
+export function NewPasswordButton({ agentId }: { agentId: string }) {
+  const t = useTranslations("agents");
+  const { run, pending } = useAction();
+  const [cred, setCred] = useState<{ email: string; password: string } | null>(null);
+  if (cred) return (
+    <div data-new-password className="rounded-xl bg-cream p-3 text-sm">
+      <b>{t("newPassword")}</b><br />{t("loginCreatedHelp")}
+      <div className="mt-2 font-mono text-lg">{cred.email}<br /><span data-temp-password>{cred.password}</span></div>
+    </div>
+  );
+  return <ConfirmButton testId="new-password" className="btn-secondary btn-sm" disabled={pending} message={t("newPasswordConfirm")}
+    onConfirm={() => run(() => newAgentPassword(agentId), { onDone: setCred, refresh: false })}>{t("newPassword")}</ConfirmButton>;
 }
 
 export function LinkCustomerForm({ agentId, customers }: { agentId: string; customers: Opt[] }) {

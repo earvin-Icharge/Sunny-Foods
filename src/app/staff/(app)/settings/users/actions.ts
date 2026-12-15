@@ -1,6 +1,6 @@
 "use server";
-import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
+import { tempPassword } from "@/lib/temp-password";
 import { createClient } from "@supabase/supabase-js";
 import { runAction, UserError } from "@/lib/actions";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -19,7 +19,7 @@ export async function createStaffUser(fd: FormData) {
     if (!r || r.area !== "internal") throw new UserError("Choose a staff role.");
     // checked before the login is made; the database checks again on save (migrations 0026 + 0027)
     if (!(await isStaffEmail(email, tx))) throw new UserError(`Staff accounts need a @${STAFF_EMAIL_DOMAIN} email.`);
-    const password = "Sf-" + randomBytes(6).toString("base64url");
+    const password = tempPassword();
     const { data, error } = await supabaseAdmin().auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name } });
     if (error || !data.user) throw new UserError("Could not create login: " + (error?.message ?? "unknown error"));
     try {

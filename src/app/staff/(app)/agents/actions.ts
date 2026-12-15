@@ -1,15 +1,11 @@
 "use server";
-import { randomBytes } from "node:crypto";
 import { runAction, UserError } from "@/lib/actions";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { uploadFile } from "@/lib/storage";
+import { tempPassword } from "@/lib/temp-password";
 
 function str(fd: FormData, k: string) { const v = fd.get(k); return v === null || String(v).trim() === "" ? null : String(v).trim(); }
 function num(fd: FormData, k: string) { const v = str(fd, k); return v === null ? null : Number(v); }
-
-async function tempPassword() {
-  return "Sf-" + randomBytes(6).toString("base64url");
-}
 
 /** Create or edit an agent / broker (Spec 7.13). Optional portal login with a one-time password. */
 export async function saveAgent(id: string | null, fd: FormData) {
@@ -52,7 +48,7 @@ export async function saveAgent(id: string | null, fd: FormData) {
     if (ownRecord) await tx`select app.set_own_agent(${agentId}::uuid)`;
     if (fd.get("create_login") === "on" && !ownRecord) {
       if (!email) throw new UserError("An email is needed to create a login.");
-      password = await tempPassword();
+      password = tempPassword();
       const { data, error } = await supabaseAdmin().auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: row.name } });
       if (error || !data.user) throw new UserError("Could not create login: " + (error?.message ?? "unknown error"));
       const uid = data.user.id;
@@ -74,7 +70,7 @@ export async function createAgentLogin(agentId: string) {
     if (!a) throw new UserError("Agent not found.");
     if (a.profile_id) throw new UserError("This agent already has a login.");
     if (!a.email) throw new UserError("Add an email first.");
-    const password = await tempPassword();
+    const password = tempPassword();
     const { data, error } = await supabaseAdmin().auth.admin.createUser({ email: String(a.email), password, email_confirm: true });
     if (error || !data.user) throw new UserError("Could not create login: " + (error?.message ?? "unknown error"));
     const uid = data.user.id;
@@ -85,6 +81,23 @@ export async function createAgentLogin(agentId: string) {
       throw e;
     }
     return { password, email: String(a.email) };
+  });
+}
+
+/** Boss: a new temporary password for an agent's login (the old one stops working). Shown once on the boss's
+ *  screen; the agent must set a new password at first login (requireArea / runAction enforce it). */
+export async function newAgentPassword(agentId: string) {
+  return runAction({ area: "internal", module: "agents", level: 5, revalidate: [`/staff/agents/${agentId}`] }, async (tx) => {
+    const [a] = await tx`select a.id, a.profile_id, p.email, p.role_key from app.agents a left join app.profiles p on p.id = a.profile_id
+      where a.id = ${agentId} and a.deleted_at is null`;
+    if (!a) throw new UserError("Agent not found.");
+    if (!a.profile_id) throw new UserError("This agent has no login yet.");
+    if (!["agent", "broker"].includes(String(a.role_key))) throw new UserError("This login is not an agent login.");
+    await tx`update app.profiles set must_change_password = true where id = ${a.profile_id}`;
+    const password = tempPassword();
+    const { error } = await supabaseAdmin().auth.admin.updateUserById(String(a.profile_id), { password });
+    if (error) throw new UserError("Could not set the new password: " + error.message);
+    return { email: String(a.email), password };
   });
 }
 

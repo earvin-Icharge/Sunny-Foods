@@ -9,6 +9,8 @@
   "defaultRateKind": "Default commission", "percent": "% of order amount", "fixedPerOrder": "Fixed ₱ per order", "fixedPerUnit": "Fixed ₱ per unit",
   "defaultRate": "Default rate", "team": "Team", "createLogin": "Create agent-portal login", "loginCreated": "Login created",
   "loginCreatedHelp": "Give these to the agent. They must change the password at first login. This password is shown only once.",
+  "newPassword": "New temporary password",
+  "newPasswordConfirm": "Make a new temporary password for this agent? The old password stops working.",
   "openAgent": "Open agent", "status_active": "Active", "status_inactive": "Inactive", "status_resigned": "Resigned",
   "status_draft": "Draft", "status_agreed": "Agreed",
   "accessSettings": "Access settings", "resign": "Mark resigned",

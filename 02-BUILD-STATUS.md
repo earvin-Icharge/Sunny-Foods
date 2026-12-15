@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-15 · build v0.8.1 · branch `build/v1`
+Last updated: 2026-12-15 · build v0.8.2 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -237,6 +237,12 @@ Open questions / later:
 - **Sample data for the agent app** (Earvin: "On the real system, my agent only"): loader `supabase/sample/sample_agent_demo.sql` (5 SAMPLE customers on the boss's own agent record, 4 approved + 1 waiting; 6 orders in every stage; 13 SAMPLE stock batches; sample prices only where the price was 0). The yellow SAMPLE DATA strip shows while it is loaded. **Must be removed before real work**: `supabase/sample/remove_sample_agent_demo.sql` (refuses if any real customer, order or batch exists). Both checked by `supabase/tests/sample_agent_demo_check.sh`. **Loaded on the real system 2026-12-15** (after v0.8.0 was live): 5 customers (4 approved, 1 waiting), 6 agent orders (new, confirmed, packing, out for delivery, 2 completed), 13 batches, 12 sample prices; read back the same day. The boss's own agent record has commission rate 0, so sample commission shows ₱0.
 - Checks 2026-12-15: smoke.sql ("flow fixes OK", "agent customers OK"); sample check "AGENT SAMPLE CHECK OK"; browser tests on one local copy in order: t27 60, t25 85, t26 7, t29 24, t30 26, t31 14 (all PASS); build, lint, type check pass. Not checked: a real phone.
 - Lessons review done: 2026-12-15 (v0.8.0), 6 new lessons: L-038 office stock-in assumed (repeat x12), L-039 boss used as driver in the sample script (repeat x13, guard), L-040 tests run alone / referral code clash, L-027 repeat (wrong table name), L-041 empty settings box could not be saved, L-042 test assumed forms are open (repeat x14). L-003, L-015, L-006, L-008, L-019 moved to Archive (50 active lessons).
+
+## Agent logins, 2026-12-15 (v0.8.1–v0.8.2)
+
+- Bong Aguilar: his own sign-up was never finished (the email code was never sent: email sending not set up, limit reached) and blocked adding him by hand ("already registered"). At Earvin's request the unfinished sign-up and its never-used login were removed (history kept); Earvin adds him by hand.
+- Johanna Aquino: her one-time password was copied with one character missing. New: staff app > Agents > the agent > **New temporary password** (boss only, asks first, shown once, agent must set a new one). Temporary passwords for agents and staff are now "Sf-" + 10 easy-to-read letters/digits (lesson L-043). Browser test t33.
+- G14 fixed in v0.8.1 (the app's own yes/no box). Lessons review: L-027 repeat 3, L-043 new; L-018 archived (50 active).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

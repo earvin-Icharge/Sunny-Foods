@@ -9,6 +9,8 @@
   "defaultRateKind": "Default na komisyon", "percent": "% ng halaga ng order", "fixedPerOrder": "Fixed na ₱ bawat order", "fixedPerUnit": "Fixed na ₱ bawat unit",
   "defaultRate": "Default na rate", "team": "Team", "createLogin": "Gumawa ng login sa agent portal", "loginCreated": "Nagawa na ang login",
   "loginCreatedHelp": "Ibigay ito sa agent. Kailangan niyang palitan ang password sa unang login. Isang beses lang ipapakita ang password na ito.",
+  "newPassword": "Bagong pansamantalang password",
+  "newPasswordConfirm": "Gagawa ng bagong pansamantalang password para sa agent na ito? Hindi na gagana ang lumang password.",
   "openAgent": "Buksan ang agent", "status_active": "Aktibo", "status_inactive": "Hindi aktibo", "status_resigned": "Nag-resign",
   "status_draft": "Draft", "status_agreed": "Napagkasunduan",
   "accessSettings": "Settings ng access", "resign": "Markahang nag-resign",

@@ -11,7 +11,7 @@ import { AuditHistory } from "@/components/ui/AuditHistory";
 import { OwnRecordCard } from "@/components/boss/OwnRecordCard";
 import { AgentForm } from "../AgentForm";
 import { RulesEditor } from "../RulesEditor";
-import { AdjustmentForm, CancelCommissionsForm, CreateLoginButton, LinkCustomerForm, ResignForm, TargetForm, TransferForm } from "./AgentTools";
+import { AdjustmentForm, CancelCommissionsForm, CreateLoginButton, LinkCustomerForm, NewPasswordButton, ResignForm, TargetForm, TransferForm } from "./AgentTools";
 
 const TABS = ["overview", "customers", "orders", "commissions", "payouts", "rules", "profile"] as const;
 
@@ -65,7 +65,8 @@ export default async function AgentPage({ params, searchParams }: PageProps<"/st
     <>
       <PageHeader title={String(a.name)} subtitle={<>{t(`type_${a.type}`)} · {String(a.referral_code)} · <StatusBadge kind="generic" status={String(a.status)} /></>}
         back="/staff/agents" actions={boss && <>
-          {a.profile_id ? <Link className="btn-secondary btn-sm" href={`/staff/settings/users/${a.profile_id}`}>{t("accessSettings")}</Link>
+          {a.profile_id ? <><Link className="btn-secondary btn-sm" href={`/staff/settings/users/${a.profile_id}`}>{t("accessSettings")}</Link>
+            <NewPasswordButton agentId={id} /></>
             : !a.boss_record && <CreateLoginButton agentId={id} />}
           {a.status !== "resigned" && <ResignForm agentId={id} agentName={String(a.name)} />}
         </>} />

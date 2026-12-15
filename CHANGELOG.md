@@ -2,6 +2,10 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.8.2 — 2026-12-15
+- Staff app, agent page: new "New temporary password" button for an agent who has a login. The password shows once on the boss's screen; the agent must choose a new one at the next login. The old password stops working.
+- Temporary passwords for new agent and staff logins are easier to read and type: "Sf-" and 10 small letters and digits, without look-alike characters.
+
 ## 0.8.1 — 2026-12-15
 - Staff app: "Are you sure?" questions (suspend or reject a customer, change agent, remove a login, archive a voucher, deactivate a user, roll back a change) now open in the app's own box instead of the browser's, so they also work inside the Android app.
 

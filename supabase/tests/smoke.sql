@@ -504,4 +504,295 @@ do $$ begin
   assert app.is_staff_email('x46@sister.example'), 'the check itself still works for a user who cannot read the list';
 end $$;
 reset role;
+
+-- =====================================================================
+-- 0028 HR part. Runs in one transaction that is rolled back, so no HR test row stays (lesson X-005).
+-- Users: 01 Owner, 02 office, 05 customer, 50 HR, 51 Admin with Master Control, 52 office with "HR edit" given by the Owner.
+-- =====================================================================
+begin;
+-- set-up rows are made by "the system" (no logged-in user): reset role does not clear the test user of the block before
+select set_config('request.jwt.claims','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000050','hr@sunnyfoods.com.ph'),
+  ('00000000-0000-0000-0000-000000000051','admin@sunnyfoods.com.ph'),('00000000-0000-0000-0000-000000000052','hr2@sunnyfoods.com.ph'),
+  ('00000000-0000-0000-0000-000000000053','new53@sunnyfoods.com.ph');
+insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000050','HR','hr@sunnyfoods.com.ph','hr'),
+  ('00000000-0000-0000-0000-000000000051','Admin','admin@sunnyfoods.com.ph','admin'),('00000000-0000-0000-0000-000000000052','Helper','hr2@sunnyfoods.com.ph','office');
+insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000051','settings',5,'all');
+do $$ begin
+  assert (select area = 'internal' and active from app.roles where key = 'hr'), 'role HR exists and is a staff role';
+  assert app.perm_for('00000000-0000-0000-0000-000000000050','hr') = 5 and app.perm_for('00000000-0000-0000-0000-000000000001','hr') = 5, 'HR and Owner have HR access';
+  assert app.perm_for('00000000-0000-0000-0000-000000000051','hr') = 0 and app.perm_for('00000000-0000-0000-0000-000000000002','hr') = 0
+    and app.perm_for('00000000-0000-0000-0000-000000000003','hr') = 0 and app.perm_for('00000000-0000-0000-0000-000000000004','hr') = 0,
+    'Admin, office, warehouse and driver have NO HR access';
+  assert (select count(*) = 1 from app.role_permissions where role_key = 'hr' and level > 0), 'the HR role opens nothing but the HR part';
+end $$;
+
+-- ---- HR enters records
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000050"}',false);
+insert into app.hr_employees (id, full_name, position, status, date_hired, sss_no) values
+  ('e0000000-0000-0000-0000-000000000001','Ana Regular','Packer','regular','2025-01-06','34-1234567-8'),
+  ('e0000000-0000-0000-0000-000000000002','Ben Probation','Driver','probationary','2026-11-02',''),
+  ('e0000000-0000-0000-0000-000000000003','HR Herself','HR officer','regular','2024-03-01','');
+do $$
+declare ok boolean; b record; v_id uuid;
+begin
+  assert (select count(*) = 3 from app.hr_employees), 'HR sees the employees she added';
+  assert (select created_by = '00000000-0000-0000-0000-000000000050' from app.hr_employees where id = 'e0000000-0000-0000-0000-000000000001'), 'who added it is saved';
+
+  -- attendance: one line per employee per day; an empty line is refused
+  insert into app.hr_attendance (employee_id, day, time_in, time_out) values ('e0000000-0000-0000-0000-000000000001','2026-12-14','08:02','17:10');
+  insert into app.hr_attendance (employee_id, day, note) values ('e0000000-0000-0000-0000-000000000002','2026-12-14','Absent, no call');
+  ok := false;
+  begin insert into app.hr_attendance (employee_id, day, time_in) values ('e0000000-0000-0000-0000-000000000001','2026-12-14','09:00');
+  exception when unique_violation then ok := true; end;
+  assert ok, 'a second attendance line for the same employee and day is refused';
+  ok := false;
+  begin insert into app.hr_attendance (employee_id, day) values ('e0000000-0000-0000-0000-000000000001','2026-12-15');
+  exception when check_violation then ok := true; end;
+  assert ok, 'an attendance line with no time and no note is refused';
+
+  -- leaves: 5 days service incentive leave a year, only once Regular
+  ok := false;
+  begin insert into app.hr_leaves (employee_id, leave_type, start_date, end_date, days) values ('e0000000-0000-0000-0000-000000000002','service_incentive','2026-12-01','2026-12-01',1);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Service incentive leave starts once the employee is Regular.'; end;
+  assert ok, 'service incentive leave is refused for an employee who is not Regular';
+  select * into b from app.hr_leave_balance('e0000000-0000-0000-0000-000000000002', 2026);
+  assert b.entitled = 0 and b.used = 0 and b.remaining = 0, 'not Regular: 0 days';
+  insert into app.hr_leaves (employee_id, leave_type, start_date, end_date, days) values ('e0000000-0000-0000-0000-000000000002','paternity','2026-12-01','2026-12-07',7);
+  insert into app.hr_leaves (employee_id, leave_type, start_date, end_date, days, reason) values ('e0000000-0000-0000-0000-000000000001','service_incentive','2026-03-02','2026-03-04',3,'Family trip');
+  insert into app.hr_leaves (employee_id, leave_type, start_date, end_date, half_day, days) values ('e0000000-0000-0000-0000-000000000001','service_incentive','2026-06-10','2026-06-10',true,0.5);
+  select * into b from app.hr_leave_balance('e0000000-0000-0000-0000-000000000001', 2026);
+  assert b.entitled = 5 and b.used = 3.5 and b.remaining = 1.5, format('balance after 3 + 0.5 days: %s', b);
+  ok := false;
+  begin insert into app.hr_leaves (employee_id, leave_type, start_date, end_date, days) values ('e0000000-0000-0000-0000-000000000001','service_incentive','2026-09-01','2026-09-02',2);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Not enough service incentive leave: 1.5 of 5 days left this year.'; end;
+  assert ok, 'more leave than what is left is refused';
+  insert into app.hr_leaves (employee_id, leave_type, start_date, end_date, days) values ('e0000000-0000-0000-0000-000000000001','service_incentive','2026-09-01','2026-09-01',1);
+  insert into app.hr_leaves (id, employee_id, leave_type, start_date, end_date, half_day, days) values ('e1000000-0000-0000-0000-000000000001','e0000000-0000-0000-0000-000000000001','service_incentive','2026-10-05','2026-10-05',true,0.5);
+  select * into b from app.hr_leave_balance('e0000000-0000-0000-0000-000000000001', 2026);
+  assert b.used = 5 and b.remaining = 0, 'exactly 5 days can be used';
+  ok := false;
+  begin insert into app.hr_leaves (employee_id, leave_type, start_date, end_date, half_day, days) values ('e0000000-0000-0000-0000-000000000001','service_incentive','2026-11-05','2026-11-05',true,0.5);
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok, 'the 6th day is refused';
+  -- next year starts fresh (no carry-over); editing a saved leave does not count itself twice
+  insert into app.hr_leaves (employee_id, leave_type, start_date, end_date, days) values ('e0000000-0000-0000-0000-000000000001','service_incentive','2027-01-04','2027-01-08',5);
+  update app.hr_leaves set reason = 'Clinic' where id = 'e1000000-0000-0000-0000-000000000001';
+  assert (select remaining = 0 from app.hr_leave_balance('e0000000-0000-0000-0000-000000000001', 2027)), 'a new year has its own 5 days';
+  ok := false;
+  begin insert into app.hr_leaves (employee_id, leave_type, start_date, end_date, days) values ('e0000000-0000-0000-0000-000000000002','solo_parent','2026-12-10','2026-12-11',3);
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok, 'more days than the dates cover is refused';
+  ok := false;
+  begin insert into app.hr_leaves (employee_id, leave_type, start_date, end_date, half_day, days) values ('e0000000-0000-0000-0000-000000000002','solo_parent','2026-12-10','2026-12-11',true,0.5);
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok, 'a half day over two dates is refused';
+  ok := false;
+  begin insert into app.hr_leaves (employee_id, leave_type, start_date, end_date, days) values ('e0000000-0000-0000-0000-000000000002','vacation','2026-12-10','2026-12-10',1);
+  exception when check_violation then ok := true; end;
+  assert ok, 'only the 4 leave types are accepted';
+
+  -- disciplinary record: the signed copy can only sit in the record's own folder
+  insert into app.hr_discipline (id, employee_id, record_type, case_date, details) values
+    ('d0000000-0000-0000-0000-000000000001','e0000000-0000-0000-0000-000000000002','written_warning','2026-12-10','Late 3 times this month');
+  ok := false;
+  begin update app.hr_discipline set signed_copy_path = 'proofs/someone-else/file.pdf' where id = 'd0000000-0000-0000-0000-000000000001';
+  exception when check_violation then ok := true; end;
+  assert ok, 'a file path outside the record''s own folder is refused';
+  ok := false;
+  begin update app.hr_discipline set signed_copy_path = 'hr/discipline/d0000000-0000-0000-0000-000000000002/x.pdf' where id = 'd0000000-0000-0000-0000-000000000001';
+  exception when check_violation then ok := true; end;
+  assert ok, 'another record''s folder is refused';
+  update app.hr_discipline set signed_copy_path = 'hr/discipline/d0000000-0000-0000-0000-000000000001/x.pdf', signed_copy_name = 'warning.pdf', signed_copy_at = now()
+    where id = 'd0000000-0000-0000-0000-000000000001';
+  assert (select signed_copy_name = 'warning.pdf' from app.hr_discipline where id = 'd0000000-0000-0000-0000-000000000001'), 'signed copy saved';
+
+  -- salary history, government amounts, loans, 13th month
+  insert into app.hr_salaries (employee_id, effective_from, pay_basis, basic_salary, allowances) values
+    ('e0000000-0000-0000-0000-000000000001','2025-01-06','monthly',18000,1500),('e0000000-0000-0000-0000-000000000001','2026-07-01','monthly',20000.50,2000);
+  ok := false;
+  begin insert into app.hr_salaries (employee_id, effective_from, basic_salary) values ('e0000000-0000-0000-0000-000000000001','2026-07-01',21000);
+  exception when unique_violation then ok := true; end;
+  assert ok, 'two salary lines starting the same day are refused';
+  assert (select basic_salary = 20000.50 and allowances = 2000 from app.hr_salaries where employee_id = 'e0000000-0000-0000-0000-000000000001'
+          and effective_from <= '2026-12-15' order by effective_from desc limit 1), 'current salary = the newest line that has started';
+  insert into app.hr_contributions (employee_id, month, sss_ee, sss_er, philhealth_ee, philhealth_er, pagibig_ee, pagibig_er, tax) values
+    ('e0000000-0000-0000-0000-000000000001','2026-11-01',900,1900,500,500,200,200,1250.75);
+  ok := false;
+  begin insert into app.hr_contributions (employee_id, month, sss_ee) values ('e0000000-0000-0000-0000-000000000001','2026-11-15',900);
+  exception when check_violation then ok := true; end;
+  assert ok, 'a contribution month must be the first day of a month';
+  ok := false;
+  begin insert into app.hr_contributions (employee_id, month, sss_ee) values ('e0000000-0000-0000-0000-000000000001','2026-11-01',900);
+  exception when unique_violation then ok := true; end;
+  assert ok, 'one contribution line per employee per month';
+  insert into app.hr_loans (employee_id, kind, label, amount, monthly_payment, balance) values ('e0000000-0000-0000-0000-000000000001','sss','Salary loan',20000,923.50,15000);
+  ok := false;
+  begin insert into app.hr_loans (employee_id, kind, amount, balance) values ('e0000000-0000-0000-0000-000000000001','pagibig',10000,12000);
+  exception when check_violation then ok := true; end;
+  assert ok, 'a loan balance above the loan amount is refused';
+  insert into app.hr_thirteenth (employee_id, year, amount) values ('e0000000-0000-0000-0000-000000000001',2026,19000);
+  ok := false;
+  begin insert into app.hr_thirteenth (employee_id, year, amount) values ('e0000000-0000-0000-0000-000000000001',2026,1);
+  exception when unique_violation then ok := true; end;
+  assert ok, 'one 13th month line per employee per year';
+
+  -- remove = kept but marked; a real delete is blocked
+  select id into v_id from app.hr_attendance where employee_id = 'e0000000-0000-0000-0000-000000000002';
+  update app.hr_attendance set deleted_at = now() where id = v_id;
+  assert (select deleted_by = '00000000-0000-0000-0000-000000000050' from app.hr_attendance where id = v_id), 'HR can remove a line (it is kept, marked removed)';
+  insert into app.hr_attendance (employee_id, day, time_in) values ('e0000000-0000-0000-0000-000000000002','2026-12-14','08:00');
+  ok := false;
+  begin delete from app.hr_attendance where id = v_id; exception when others then ok := true; end;
+  assert ok, 'a real delete of an HR line is refused';
+
+  -- Undo of her own last change works; the history itself is for the boss only
+  assert app.my_last_change('hr_employees', 'e0000000-0000-0000-0000-000000000002') is not null, 'HR change is in the history';
+  update app.hr_employees set position = 'Helper' where id = 'e0000000-0000-0000-0000-000000000002';
+  perform app.undo_change(app.my_last_change('hr_employees', 'e0000000-0000-0000-0000-000000000002'));
+  assert (select position = 'Driver' from app.hr_employees where id = 'e0000000-0000-0000-0000-000000000002'), 'Undo puts the old value back';
+  assert (select count(*) = 0 from app.audit_log), 'HR cannot read the history list';
+end $$;
+
+-- ---- HR's own record: linked by the boss; then her own salary and disciplinary records are for the boss only
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$ begin
+  update app.hr_employees set profile_id = '00000000-0000-0000-0000-000000000050' where id = 'e0000000-0000-0000-0000-000000000003';
+  insert into app.hr_salaries (employee_id, effective_from, basic_salary) values ('e0000000-0000-0000-0000-000000000003','2024-03-01',30000);
+  insert into app.hr_discipline (employee_id, record_type, case_date, details) values ('e0000000-0000-0000-0000-000000000003','verbal_warning','2026-12-01','Boss-only note');
+  insert into app.hr_thirteenth (employee_id, year, amount) values ('e0000000-0000-0000-0000-000000000003',2026,30000);
+  assert (select count(*) = 3 from app.hr_salaries) and (select count(*) = 2 from app.hr_discipline), 'the boss sees every salary and disciplinary record';
+  assert (select count(*) > 0 from app.audit_log where table_name like 'hr\_%'), 'the boss reads the HR history';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000050"}',false);
+do $$
+declare ok boolean; n int;
+begin
+  assert (select count(*) = 2 from app.hr_salaries) and (select count(*) = 1 from app.hr_discipline) and (select count(*) = 1 from app.hr_thirteenth),
+    'HR does not see her own salary, disciplinary record or 13th month';
+  ok := false;
+  begin insert into app.hr_salaries (employee_id, effective_from, basic_salary) values ('e0000000-0000-0000-0000-000000000003','2026-12-01',99999);
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'HR cannot add a salary line to her own record';
+  update app.hr_salaries set basic_salary = 99999 where employee_id = 'e0000000-0000-0000-0000-000000000003';
+  get diagnostics n = row_count;
+  assert n = 0, 'HR cannot change her own salary';
+  ok := false;
+  begin update app.hr_employees set profile_id = null where id = 'e0000000-0000-0000-0000-000000000003';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'This is your own employee record. Only the boss can change it.'; end;
+  assert ok, 'HR cannot unlink her own employee record';
+  ok := false;
+  begin update app.hr_employees set deleted_at = now() where id = 'e0000000-0000-0000-0000-000000000003';
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok, 'HR cannot remove her own employee record';
+  ok := false;
+  begin update app.hr_employees set profile_id = '00000000-0000-0000-0000-000000000050' where id = 'e0000000-0000-0000-0000-000000000002';
+  exception when unique_violation then ok := true; end;
+  assert ok, 'one login can be linked to one employee record only';
+  -- her own attendance and leave stay hers to enter (HR enters everything)
+  insert into app.hr_attendance (employee_id, day, time_in) values ('e0000000-0000-0000-0000-000000000003','2026-12-14','08:00');
+end $$;
+
+-- ---- everyone else is blocked: office, Admin (even with Master Control), customer
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare ok boolean; t text; n int;
+begin
+  foreach t in array array['hr_employees','hr_attendance','hr_leaves','hr_discipline','hr_salaries','hr_contributions','hr_loans','hr_thirteenth'] loop
+    execute format('select count(*) from app.%I', t) into n;
+    assert n = 0, format('office staff must see nothing in %s', t);
+  end loop;
+  ok := false;
+  begin insert into app.hr_employees (full_name) values ('Sneak'); exception when insufficient_privilege then ok := true; end;
+  assert ok, 'office staff cannot add an employee';
+  ok := false;
+  begin insert into app.hr_salaries (employee_id, effective_from, basic_salary) values ('e0000000-0000-0000-0000-000000000001','2026-12-01',1);
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'office staff cannot add a salary line';
+  update app.hr_employees set full_name = 'Changed';
+  get diagnostics n = row_count;
+  assert n = 0, 'office staff cannot change employees';
+  assert not app.hr_can(1::smallint) and not app.hr_can_private('e0000000-0000-0000-0000-000000000001', 1::smallint), 'office: no HR access';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000051"}',false);
+do $$
+declare ok boolean; t text; n int;
+begin
+  assert app.can('settings', 5::smallint) and app.can('trash', 1::smallint), 'this Admin has Master Control and Trash';
+  foreach t in array array['hr_employees','hr_attendance','hr_leaves','hr_discipline','hr_salaries','hr_contributions','hr_loans','hr_thirteenth'] loop
+    execute format('select count(*) from app.%I', t) into n;
+    assert n = 0, format('Admin must see nothing in %s', t);
+  end loop;
+  assert (select count(*) > 0 from app.audit_log) and (select count(*) = 0 from app.audit_log where table_name like 'hr\_%'),
+    'Admin reads the history, but no HR lines (salary changes would show there)';
+  -- Admin cannot give HR access: to a role, to a person, or by changing someone's role
+  ok := false;
+  begin insert into app.role_permissions (role_key, module, level, scope) values ('office','hr',5,'all');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can change HR access.'; end;
+  assert ok, 'Admin cannot give HR access to a role';
+  ok := false;
+  begin update app.role_permissions set level = 0 where role_key = 'hr' and module = 'hr';
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok, 'Admin cannot take HR access away from the HR role';
+  ok := false;
+  begin insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000002','hr',5,'all');
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok, 'Admin cannot give HR access to a person';
+  ok := false;
+  begin update app.profiles set role_key = 'hr' where id = '00000000-0000-0000-0000-000000000002';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can give or remove the HR role.'; end;
+  assert ok, 'Admin cannot move a person into the HR role';
+  ok := false;
+  begin update app.profiles set role_key = 'office' where id = '00000000-0000-0000-0000-000000000050';
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok, 'Admin cannot move the HR person out of the HR role';
+  ok := false;
+  begin insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000053','New HR','new53@sunnyfoods.com.ph','hr');
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok, 'Admin cannot create an account with the HR role';
+  -- other roles and other access still work for this Admin
+  insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000053','New Office','new53@sunnyfoods.com.ph','office');
+  insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000002','reports',1,'all');
+  -- Master Control for an Admin: every access table saves (old fault: "record new has no field user_id"), the old limits still hold
+  update app.role_permissions set level = 1 where role_key = 'office' and module = 'reports';
+  assert (select level = 1 from app.role_permissions where role_key = 'office' and module = 'reports'), 'Admin with Master Control changes a role''s access';
+  insert into app.field_visibility (role_key, field, value) values ('driver','stock_qty','on');
+  insert into app.roles (key, name, area) values ('checker','Checker','internal');
+  update app.approval_rules set threshold = 6 where key = 'manual_discount';
+  ok := false;
+  begin update app.role_permissions set level = 5 where role_key = 'admin' and module = 'settings';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can change Owner/Admin access.'; end;
+  assert ok, 'Admin cannot change Admin access';
+  ok := false;
+  begin insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000051','reports',5,'all');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'You cannot change your own access or an Owner/Admin''s access.'; end;
+  assert ok, 'Admin cannot change their own access';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000005"}',false);
+do $$ begin
+  assert (select count(*) = 0 from app.hr_employees) and (select count(*) = 0 from app.hr_salaries) and not app.hr_can(1::smallint), 'a customer sees nothing of HR';
+end $$;
+
+-- ---- the Owner gives one person "HR edit" (level 3): she can add and change, but not remove
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000052','hr',3,'all');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000052"}',false);
+do $$
+declare ok boolean;
+begin
+  assert (select count(*) = 3 from app.hr_employees), 'a person given HR access by the Owner sees the employees';
+  update app.hr_employees set position = 'Senior packer' where id = 'e0000000-0000-0000-0000-000000000001';
+  assert (select position = 'Senior packer' from app.hr_employees where id = 'e0000000-0000-0000-0000-000000000001'), 'level 3 can change';
+  ok := false;
+  begin update app.hr_employees set deleted_at = now() where id = 'e0000000-0000-0000-0000-000000000002';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'You are not allowed to remove HR records.'; end;
+  assert ok, 'level 3 cannot remove';
+end $$;
+reset role;
+rollback;
+do $$ begin
+  assert (select count(*) = 0 from app.hr_employees) and (select count(*) = 0 from app.profiles where role_key = 'hr'), 'HR test rows are rolled back';
+end $$;
 select 'flow fixes OK' as result;

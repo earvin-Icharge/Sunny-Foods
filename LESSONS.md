@@ -14,8 +14,9 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS screenshot every changed page at 360 px before saying done (phone layouts broke 4 times in Office Hub: OH-002, OH-010, OH-011, OH-013).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page answers); look it up in the code, database or dashboard first, and look at one real answer before building on it. Assumed instead of checked 6 times: L-005, L-011, L-020, L-022, L-024, L-027.
+- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page answers); look it up in the code, database or dashboard first, and look at one real answer before building on it. Assumed instead of checked 7 times: L-005, L-011, L-020, L-022, L-024, L-027, L-029.
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
+- ALWAYS make a script check every file it creates and every program it starts before its next step; NEVER report success from the last step alone (L-030, repeated).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
 
 ## Every app: start and finish (follow always)
@@ -255,6 +256,26 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS read a table's required columns (information_schema) before writing rows for it, and ALWAYS cast system "char" columns to text before joining them into text.
 - Check: The test's own data loads in one step, and the test stops with a clear message if it does not.
 - Guard (already in place, it caught this): every script for the real database runs on a local copy first; remove_test_data_check.sh stops at "test logins did not load".
+
+### L-028 · 2026-12-15 · HR part · [database]
+- What happened: An Admin with Master Control could not save any access change ("record new has no field user_id"). An old fault from the first build, found by the new HR tests.
+- Root cause: One trigger function (guard_permissions) is shared by 5 tables and named a column that only one of them has; every test ran as Owner, who leaves the function at its first line.
+- Rule: ALWAYS read columns through to_jsonb(new) in a trigger function shared by tables with different columns, and ALWAYS test it on every table it is attached to as a user who is not the Owner.
+- Check: smoke.sql "Master Control for an Admin" saves on all 5 access tables; it fails with the old function.
+
+### L-029 · 2026-12-15 · HR part · [testing] · REPEATED x7 (Top Rule "NEVER assume")
+- What happened: The first run of the HR database tests stopped at their own set-up ("Only the Owner can give or remove the HR role"). The app rule was right.
+- Root cause: I assumed "reset role" also logs the test user out; the test user of the block before was still set, so the set-up ran as office staff.
+- Rule: ALWAYS clear the test user (request.jwt.claims = '') before set-up rows in a database test, and check auth.uid() is null first.
+- Check: The HR block in smoke.sql starts with that check and stops with a clear message.
+- Guard added 2026-12-15: assert auth.uid() is null at the top of the HR test block (in the repo).
+
+### L-030 · 2026-12-15 · Local test set-up · [testing] · REPEATED x2
+- What happened: The new local test start script said "UP" twice while a part was missing: first its accounts file was empty (psql does not fill in :'name' values for a -c query), then the stand-in login server had not started (wrong way to load the database package).
+- Root cause: The script checked only its last step (the app answers), not each thing it made or started on the way.
+- Rule: ALWAYS make a script check every file it creates and every program it starts before its next step, and stop with a clear message; NEVER let it report success from the last step alone.
+- Check: scripts/e2e/local/start.sh stops with "the test accounts file was not made" or "the stand-in login server did not start".
+- Guard added 2026-12-15 (in the repo): both checks are in start.sh; a first test login is run before any test is trusted.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 

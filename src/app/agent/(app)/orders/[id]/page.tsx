@@ -12,7 +12,7 @@ export default async function AgentOrder({ params, searchParams }: { params: Pro
   const sp = await searchParams;
   const ctx = await requireAgent();
   const t = await getTranslations("agentPortal");
-  const rows = await asUser(ctx.user.id, async (tx) => (await tx`select app.agent_orders(null) as l`)[0].l as AgentOrder[]);
+  const rows = await asUser(ctx.user, async (tx) => (await tx`select app.agent_orders(null) as l`)[0].l as AgentOrder[]);
   const o = rows.find((r) => r.id === id);
   if (!o) notFound();
   return (

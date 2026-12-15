@@ -8,10 +8,13 @@ import { saveAgent } from "./actions";
 
 type A = Record<string, unknown> | null;
 
-export function AgentForm({ agent, roles, teams, showRates }: {
+export function AgentForm({ agent, roles, teams, showRates, ownerSelf = false }: {
   agent: A; roles: { key: string; name: string }[]; teams: { id: string; name: string }[]; showRates: boolean;
+  ownerSelf?: boolean;   // Add agent, opened by the boss: offer "this agent is me" (he then uses his boss login in the agent app)
 }) {
   const t = useTranslations("agents");
+  const tb = useTranslations("bossApps");
+  const [mine, setMine] = useState(false);
   const tc = useTranslations("common");
   const router = useRouter();
   const { run, pending } = useAction();
@@ -76,7 +79,14 @@ export function AgentForm({ agent, roles, teams, showRates }: {
           <label className="flex items-center gap-2 font-semibold"><input type="checkbox" name="referral_active" className="h-5 w-5" defaultChecked={Boolean(agent.referral_active)} /> {t("referralActive")}</label>
         </>
       ) : (
-        <label className="flex items-center gap-2 font-semibold sm:col-span-2"><input type="checkbox" name="create_login" className="h-5 w-5" defaultChecked /> {t("createLogin")}</label>
+        <>
+          {ownerSelf && (
+            <label className="flex items-start gap-2 font-semibold sm:col-span-2">
+              <input type="checkbox" name="own_record" className="mt-0.5 h-5 w-5 shrink-0" checked={mine} onChange={(e) => setMine(e.target.checked)} /> <span>{tb("agentIsMe")}</span>
+            </label>
+          )}
+          {!mine && <label className="flex items-center gap-2 font-semibold sm:col-span-2"><input type="checkbox" name="create_login" className="h-5 w-5" defaultChecked /> {t("createLogin")}</label>}
+        </>
       )}
       <div className="flex justify-end sm:col-span-2"><button className="btn-primary" disabled={pending}>{pending ? "…" : tc("save")}</button></div>
     </form>

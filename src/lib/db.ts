@@ -1,6 +1,7 @@
 import "server-only";
 import postgres from "postgres";
 import { serverEnv } from "./env";
+import type { Area } from "./areas";
 
 // One shared connection pool to Supabase Postgres (transaction pooler).
 // Business tables live in the private schema "app" (not exposed by the REST API).
@@ -30,14 +31,26 @@ export function db(): Sql {
 export type Tx = postgres.TransactionSql<Record<string, unknown>>;
 
 /**
+ * Who the queries run as: the user id, plus "acting" when the boss (Owner) is using the
+ * agent app or the order app with his boss login. Pass the session user itself
+ * (never only its id), so "acting" cannot be forgotten.
+ */
+export type DbUser = { id: string; acting?: Area | null };
+
+/**
  * Run queries AS the logged-in user: role "authenticated" + their user id,
  * so Row Level Security and the permission functions (app.can, app.field)
- * apply exactly as in the database rules.
+ * apply exactly as in the database rules. With "acting", the database treats an
+ * Owner as the agent / customer he is in that app (migration 0029); it ignores
+ * the setting for anyone who is not an Owner.
  */
-export async function asUser<T>(userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+export async function asUser<T>(who: DbUser, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  const userId = who.id;
+  const acting = who.acting === "agent" || who.acting === "portal" ? who.acting : "";
   const claims = JSON.stringify({ sub: userId, role: "authenticated" });
   return (await db().begin(async (tx) => {
-    await tx`select set_config('request.jwt.claims', ${claims}, true), set_config('request.jwt.claim.sub', ${userId}, true)`;
+    await tx`select set_config('request.jwt.claims', ${claims}, true), set_config('request.jwt.claim.sub', ${userId}, true),
+      set_config('sf.acting_area', ${acting}, true)`;
     await tx.unsafe("set local role authenticated");
     return fn(tx);
   })) as T;

@@ -15,7 +15,7 @@ export default async function NewAgent() {
   return (
     <>
       <PageHeader title={t("add")} back="/staff/agents" />
-      <AgentForm agent={null} showRates={fieldOn(user.perms, "commission_rates")}
+      <AgentForm agent={null} showRates={fieldOn(user.perms, "commission_rates")} ownerSelf={user.roleKey === "owner" && !user.viewAs}
         roles={roles.map((r) => ({ key: String(r.key), name: String(r.name) }))}
         teams={teams.map((r) => ({ id: String(r.id), name: String(r.name) }))} />
     </>

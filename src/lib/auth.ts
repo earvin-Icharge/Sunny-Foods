@@ -13,6 +13,7 @@ export type SessionUser = {
   id: string;            // the user whose data we show (the viewed user during "View as")
   realUserId: string;    // the person actually logged in
   viewAs: boolean;       // read-only preview by the owner (Master Control)
+  acting: Area | null;   // the boss (Owner) using the agent app or the order app for real, with his own records
   email: string | null;
   fullName: string;
   roleKey: string;
@@ -26,14 +27,22 @@ export type SessionUser = {
   perms: Perms;
 };
 
-async function loadUser(userId: string): Promise<Omit<SessionUser, "realUserId" | "viewAs"> | null> {
-  return asUser(userId, async (tx) => {
+/**
+ * Load a user. With "acting" (the boss in the agent app or the order app) the database answers
+ * as the agent / customer he is there: role, area, levels and his own agent or customer record.
+ */
+async function loadUser(userId: string, acting: Area | null = null): Promise<Omit<SessionUser, "realUserId" | "viewAs"> | null> {
+  return asUser({ id: userId, acting }, async (tx) => {
     const [p] = await tx`
-      select p.id, p.email, p.full_name, p.role_key, p.language, p.customer_id, p.agent_id, p.is_employee,
-             p.must_change_password, r.area, r.name as role_name
-      from app.profiles p join app.roles r on r.key = p.role_key
+      select p.id, p.email, p.full_name, r.key as role_key, p.language, p.is_employee, p.must_change_password, r.area, r.name as role_name,
+             app.acting_area() as acting,
+             case when app.acting_area() is null then p.customer_id when app.acting_area() = 'portal' then p.own_customer_id end as customer_id,
+             case when app.acting_area() is null then p.agent_id when app.acting_area() = 'agent' then p.own_agent_id end as agent_id
+      from app.profiles p join app.roles r on r.key = app.my_role()
       where p.id = ${userId} and p.active and p.deleted_at is null and r.active`;
     if (!p) return null;
+    // asked to act, but the database says no (not an Owner): never continue as if acting
+    if (acting && p.acting !== acting) return null;
     const levels = await tx`select m, app.perm(m)::int as level, app.scope(m) as scope from unnest(${MODULES as unknown as string[]}::text[]) m`;
     const fields = await tx`select f, app.field(f) as value from unnest(${FIELDS as unknown as string[]}::text[]) f`;
     const perms: Perms = { modules: {} as Perms["modules"], fields: {} };
@@ -41,7 +50,7 @@ async function loadUser(userId: string): Promise<Omit<SessionUser, "realUserId" 
     for (const f of fields) perms.fields[String(f.f)] = String(f.value);
     // portal customer: pick first linked company if profile has none
     let customerId = (p.customer_id as string | null) ?? null;
-    if (!customerId && p.area === "portal") {
+    if (!customerId && p.area === "portal" && !p.acting) {
       const [cu] = await tx`select customer_id from app.customer_users where profile_id = ${userId} and deleted_at is null order by is_primary desc limit 1`;
       customerId = (cu?.customer_id as string) ?? null;
     }
@@ -49,7 +58,7 @@ async function loadUser(userId: string): Promise<Omit<SessionUser, "realUserId" 
       id: String(p.id), email: (p.email as string) ?? null, fullName: String(p.full_name ?? ""),
       roleKey: String(p.role_key), roleName: String(p.role_name), area: p.area as Area, language: String(p.language),
       customerId, agentId: (p.agent_id as string) ?? null, isEmployee: Boolean(p.is_employee),
-      mustChangePassword: Boolean(p.must_change_password), perms,
+      mustChangePassword: Boolean(p.must_change_password), perms, acting: (p.acting as Area | null) ?? null,
     };
   });
 }
@@ -95,6 +104,13 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
     // HR records are for the Owner and HR only: an Admin with Master Control may not preview a person who has HR access
     const hrBlocked = real.roleKey !== "owner" && (target?.perms.modules.hr?.level ?? 0) > 0;
     if (target && !hrBlocked) return { ...target, realUserId: realId, viewAs: true };
+  }
+  // The boss opened the agent app or the order app with his boss login: there he is the agent /
+  // customer of his own record (chosen in the staff app). proxy.ts says which app the request is for.
+  const here = (await headers()).get("x-sf-area");
+  if ((here === "agent" || here === "portal") && real.roleKey === "owner") {
+    const acting = await loadUser(realId, here);
+    if (acting) return { ...acting, realUserId: realId, viewAs: false };
   }
   return { ...real, realUserId: realId, viewAs: false };
 });

@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : todayManila().slice(0, 7);
   let rows: Record<string, unknown>[];
   try {
-    rows = await asUser(s.id, (tx) => tx`
+    rows = await asUser(s, (tx) => tx`
       select e.full_name as employee, coalesce(e.position, '') as position, a.day::text as date,
         to_char(a.time_in, 'HH24:MI') as time_in, to_char(a.time_out, 'HH24:MI') as time_out,
         case when a.time_in is not null and a.time_out is not null and a.time_out > a.time_in

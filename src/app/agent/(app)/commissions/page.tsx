@@ -17,7 +17,7 @@ export default async function AgentCommissions({ searchParams }: { searchParams:
   const locale = await getLocale();
   const sp = await searchParams;
   const month = typeof sp.month === "string" && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : "";
-  const data = await asUser(ctx.user.id, async (tx) =>
+  const data = await asUser(ctx.user, async (tx) =>
     (await tx`select app.agent_commissions(${month ? month + "-01" : null}::date) as c`)[0].c as { lines: Line[]; adjustments: { id: string; amount: number; reason: string; status: string; created_at: string }[] });
   const sum = (s: string[]) => data.lines.filter((l) => s.includes(l.status)).reduce((a, l) => a + Number(l.amount), 0);
   const breakdown = data.lines.some((l) => l.rate !== null && l.rate !== undefined);

@@ -77,7 +77,7 @@ export async function rollback(auditId: number) {
 export async function startViewAs(userId: string) {
   const s = await getSession();
   if (!s || s.area !== "internal" || s.viewAs || (s.perms.modules.settings?.level ?? 0) < 5) throw new Error("Not allowed");
-  const [target] = await asUser(s.id, (tx) => tx`select p.id, r.area from app.profiles p join app.roles r on r.key = p.role_key
+  const [target] = await asUser(s, (tx) => tx`select p.id, r.area from app.profiles p join app.roles r on r.key = p.role_key
     where p.id = ${userId} and p.active and p.deleted_at is null`);
   if (!target) throw new Error("User not found");
   (await cookies()).set("sf_view_as", String(target.id), { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 });
@@ -88,7 +88,7 @@ export async function startViewAs(userId: string) {
 export async function startViewAsRole(roleKey: string): Promise<{ ok: false; error: string } | void> {
   const s = await getSession();
   if (!s || s.area !== "internal" || (s.perms.modules.settings?.level ?? 0) < 5) return { ok: false, error: "Not allowed" };
-  const [p] = await asUser(s.id, (tx) => tx`select id from app.profiles where role_key = ${roleKey} and active and deleted_at is null and id <> ${s.realUserId} order by created_at limit 1`);
+  const [p] = await asUser(s, (tx) => tx`select id from app.profiles where role_key = ${roleKey} and active and deleted_at is null and id <> ${s.realUserId} order by created_at limit 1`);
   if (!p) return { ok: false, error: "Nobody has this role yet. Create a test account with this role first." };
   return startViewAs(String(p.id));
 }

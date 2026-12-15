@@ -8,6 +8,7 @@ import { date, peso } from "@/lib/format";
 import { PageHeader, Stat } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AuditHistory } from "@/components/ui/AuditHistory";
+import { OwnRecordCard } from "@/components/boss/OwnRecordCard";
 import { AgentForm } from "../AgentForm";
 import { RulesEditor } from "../RulesEditor";
 import { AdjustmentForm, CancelCommissionsForm, CreateLoginButton, LinkCustomerForm, ResignForm, TargetForm, TransferForm } from "./AgentTools";
@@ -24,7 +25,8 @@ export default async function AgentPage({ params, searchParams }: PageProps<"/st
   const boss = can(user.perms, "agents", 5);
   const showRates = fieldOn(user.perms, "commission_rates");
   const d = await readAs(user, async (tx) => {
-    const [a] = await tx`select a.*, p.email as login_email, p.active as login_active from app.agents a
+    const [a] = await tx`select a.*, p.email as login_email, p.active as login_active,
+        exists (select 1 from app.profiles o where o.own_agent_id = a.id) as boss_record from app.agents a
       left join app.profiles p on p.id = a.profile_id where a.id = ${id} and a.deleted_at is null`;
     if (!a) return null;
     const links = await tx`select l.*, c.name as customer_name, c.status as customer_status from app.agent_customers l
@@ -64,9 +66,10 @@ export default async function AgentPage({ params, searchParams }: PageProps<"/st
       <PageHeader title={String(a.name)} subtitle={<>{t(`type_${a.type}`)} · {String(a.referral_code)} · <StatusBadge kind="generic" status={String(a.status)} /></>}
         back="/staff/agents" actions={boss && <>
           {a.profile_id ? <Link className="btn-secondary btn-sm" href={`/staff/settings/users/${a.profile_id}`}>{t("accessSettings")}</Link>
-            : <CreateLoginButton agentId={id} />}
+            : !a.boss_record && <CreateLoginButton agentId={id} />}
           {a.status !== "resigned" && <ResignForm agentId={id} agentName={String(a.name)} />}
         </>} />
+      <OwnRecordCard user={user} kind="agent" recordId={id} usable={!a.profile_id} />
       <nav className="no-print mb-4 flex gap-1 overflow-x-auto">
         {TABS.filter((x) => x !== "rules" || showRates).map((x) => (
           <Link key={x} href={`?tab=${x}`} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${tab === x ? "bg-sunny text-white" : "bg-white text-brown"}`}>{t(`tab_${x}`)}</Link>

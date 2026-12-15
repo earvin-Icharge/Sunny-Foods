@@ -15,7 +15,7 @@ export type AgentCtx = {
 /** The logged-in agent (Spec 7.14). Locked agents see only the "locked" page. */
 export const getAgentCtx = cache(async (): Promise<AgentCtx> => {
   const user = await requireArea("agent");
-  const [a] = await asUser(user.id, (tx) => tx`
+  const [a] = await asUser(user, (tx) => tx`
     select a.id, a.name, a.type, a.status, a.referral_code, a.referral_active, a.last_working_day::text as last_working_day,
            a.portal_locked_at, (a.status = 'resigned' and a.last_working_day < app.today()) as read_only
     from app.agent_me() a where a.id is not null`);

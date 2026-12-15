@@ -16,11 +16,13 @@ export type LoginState = { error?: string; code?: "confirm"; email?: string; at?
  * - No profile + staff/agent sign-up  -> waiting for the boss, or rejected
  */
 async function checkAccount(userId: string, area: Area): Promise<AfterLogin> {
-  const [p] = await asSystem((tx) => tx`select p.active and r.active as active, p.deleted_at is not null as deleted, p.language, p.must_change_password, r.area
+  const [p] = await asSystem((tx) => tx`select p.active and r.active as active, p.deleted_at is not null as deleted, p.language, p.must_change_password, r.area, p.role_key
     from app.profiles p join app.roles r on r.key = p.role_key where p.id = ${userId}`);
   if (p) {
     if (!p.active || p.deleted) return { ok: false, error: "account_not_ready" };
-    if (p.area !== area) return { ok: false, error: "wrong_app" };
+    // The boss (Owner) may log in to all three apps with the same login; in the agent app and the
+    // order app he uses his own agent / customer record (see getSession and migration 0029).
+    if (p.area !== area && p.role_key !== "owner") return { ok: false, error: "wrong_app" };
     (await cookies()).set("NEXT_LOCALE", String(p.language), { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
     return { ok: true, mustChangePassword: Boolean(p.must_change_password) };
   }

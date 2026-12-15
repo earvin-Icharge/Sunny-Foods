@@ -5,6 +5,9 @@ import { date, peso } from "@/lib/format";
 import { PageHeader, Stat } from "@/components/ui/PageHeader";
 import { PushOptIn } from "@/components/shell/PushOptIn";
 import { getAgentCtx } from "./agent-context";
+import { CheckInCard, type CheckLine } from "./CheckInCard";
+
+const clock = (d: unknown) => new Date(d as string | Date).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" });
 
 export const metadata = { title: "Home" };
 
@@ -14,17 +17,22 @@ export default async function AgentHome() {
   if (!ctx.agent) return null;
   const t = await getTranslations("agentPortal");
   const locale = await getLocale();
-  const { home, board } = await asUser(ctx.user.id, async (tx) => {
+  const { home, board, checks } = await asUser(ctx.user, async (tx) => {
     const [h] = await tx`select app.agent_home() as h`;
     const [b] = await tx`select app.agent_leaderboard() as b`;
-    return { home: h.h as Record<string, unknown>, board: b.b as { rank: number; name: string | null; sales: number | null; me: boolean }[] };
+    // today's check-ins (Manila day); the database shows an agent only his own lines
+    const c = await tx`select id, in_at, out_at from app.agent_checkins
+      where agent_id = app.my_agent_id() and work_date = app.today() and deleted_at is null order by in_at`;
+    return { home: h.h as Record<string, unknown>, board: b.b as { rank: number; name: string | null; sales: number | null; me: boolean }[], checks: c };
   });
+  const lines: CheckLine[] = checks.map((c) => ({ id: String(c.id), inTime: clock(c.in_at), outTime: c.out_at ? clock(c.out_at) : null }));
   const sales = Number(home.month_sales ?? 0);
   const target = home.target ? Number(home.target) : null;
   const pct = target ? Math.min(100, Math.round((sales / target) * 100)) : null;
   return (
     <>
       <PageHeader title={t("hello", { name: ctx.agent.name })} subtitle={`${t(`type_${ctx.agent.type}`)} · ${ctx.agent.referral_code}`} actions={<PushOptIn />} />
+      {ctx.agent.status === "active" && !ctx.readOnly && <div className="mb-4 [&>section]:mt-0"><CheckInCard lines={lines} /></div>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t("monthSales")} value={peso(sales)} />
         <Stat label={t("commissionEarned")} value={peso(home.commission_earned as number)} tone="green" href="/agent/commissions" />

@@ -9,7 +9,7 @@ export async function AuditHistory({ user, table, id }: { user: SessionUser; tab
   if (!can(user.perms, "trash") && !can(user.perms, "settings", 5)) return null;
   const t = await getTranslations("common");
   const locale = await getLocale();
-  const rows = await asUser(user.id, (tx) => tx`
+  const rows = await asUser(user, (tx) => tx`
     select a.id, a.at, a.action, a.changed_fields, a.old_data, a.new_data, coalesce(p.full_name, 'System') as who
     from app.audit_log a left join app.profiles p on p.id = a.user_id
     where a.table_name = ${table} and a.record_id = ${id} order by a.at desc limit 50`);

@@ -7,10 +7,11 @@ const TABS = [
   { key: "leaves", href: "/staff/hr/leaves" },
   { key: "discipline", href: "/staff/hr/discipline" },
   { key: "pay", href: "/staff/hr/pay" },
+  { key: "agentCheckins", href: "/staff/hr/agent-checkins" },
 ] as const;
 export type HrTab = (typeof TABS)[number]["key"];
 
-/** The 5 parts of HR, shown on top of every HR page (wraps on phones). */
+/** The parts of HR, shown on top of every HR page (wraps on phones). */
 export async function HrTabs({ active }: { active: HrTab }) {
   const t = await getTranslations("hr");
   return (

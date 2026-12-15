@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-15 · build v0.5.2 · branch `build/v1`
+Last updated: 2026-12-15 · build v0.7.0 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -174,6 +174,36 @@ Open questions / later:
 - A signed copy that is replaced stays in private storage (the old file is not erased).
 - Attendance is typed by HR. Upload of a biometric or Excel file is not built (not asked yet).
 - 01-SPEC.md has no HR section yet (the spec is edited only when Earvin asks).
+
+## Boss in the agent and order apps + agent check-in with location (asked by Earvin 2026-12-15; BUILT 2026-12-15, v0.7.0, migration 0029)
+
+**Works on:** web browser (phone and computer) + the Android Agent, Order and Staff apps. Website only, the apps update by themselves (no new APK; the Agent APK already asks for the location permission).
+
+**Asked:** "agents app needs sign in feature with gps to track their location. boss login credentials should be able to access agent and customer app also."
+
+**Earvin's answers (2026-12-15):** check in / check out button (not automatic, not per customer visit); the locations are seen by the boss and HR; the boss uses both apps for real (not look-only).
+
+| # | What | How it works |
+|---|---|---|
+| 1 | Agent check in / check out | Agent app home page: one button. Each tap asks the phone for its location and saves time + place + how exact the phone said it was. One open check-in per agent per day; a second check-in is possible after checking out. Lines cannot be edited or removed by anyone. |
+| 2 | Location refused or not found | Nothing is saved. The agent sees one of 4 clear messages (not allowed / not found / took too long / phone cannot do it). |
+| 3 | Who sees the locations | The agent sees his own lines. The boss and HR see all: staff app → HR → Agent check-ins (one day for all agents, or tap a name for that agent's last 31 days; "Map" opens the place in Google Maps). Admin, office, warehouse, driver: refused (page, list, table and history lines). |
+| 4 | Boss login in the agent app | The boss logs in at the agent app with the boss login. He chooses his own agent record once in the staff app: Agents → Add agent → tick "This agent is me", or on an agent record without a login → "Use my boss login for this agent". In the agent app he is that agent: own customers, orders, commission, check-in. |
+| 5 | Boss login in the order app | Same idea: staff app → Customers → open the customer record → "Use my boss login for this customer". In the order app he orders as that customer. These are real orders. |
+| 6 | Before a record is chosen | The agent / order app shows a page with the steps and a button to the staff app (not a blank or "locked" page). |
+| 7 | Everyone else | Still kept to their own app (office at the agent login, customer at the agent login, agent at the order login: refused as before). The boss's read-only "View as" preview still works. |
+
+**How it is built (plain words):** the server tells the database which app a request is for. Only for an Owner, and only inside the agent or order app, the database then answers "who am I" as his agent / customer record. It can only lower what he sees there; in the staff app nothing changes. One rule in the database, used by every access rule, so no screen had to be rewritten.
+
+**Rules chosen by Claude (tell me if wrong):** a check-out closes today's check-in only (a check-in left open stays marked "No check-out"; it is not closed the next day). An agent record that has its own login cannot become the boss's record, and the boss's record cannot get a separate login. An employee account cannot be the boss's customer record.
+
+**Checked 2026-12-15:** database tests (smoke.sql, new block for 0029; two rules broken on purpose were caught), browser test `scripts/e2e/t27_boss_apps_checkin.cjs` on the local copy: 56 checks pass (boss in both apps with real orders, check in/out read back from the database, location refused, HR and boss see the list, 4 staff roles and agents refused, View as saves nothing). HR tests still pass (t25: 85, t26: 7). 360 px screenshots looked at. Build, lint, types pass.
+
+**Not checked (cannot be checked from here):** the location prompt on a real phone and inside the Android Agent app (no APK yet, lesson X-004); the first real check-in on the live system. Agent notifications do not reach the boss for his own agent record (they go to an agent's own login).
+
+**Limits to know:** the app saves a location only when the agent taps the button; it cannot follow a phone in the background. On the test address (no subdomains) the agent and order apps tell the server which app they are from by the page address; on the live addresses the subdomain does that.
+
+- Lessons review done: 2026-12-15 (boss apps + check-in), 1 new lesson: L-035 (a step for Earvin written without looking at the form's starting state; repeat of the Top Rule "NEVER assume", guard in t27).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

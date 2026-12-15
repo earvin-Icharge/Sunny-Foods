@@ -23,10 +23,11 @@ function testAccount(role) {
 }
 
 /** Phone-size context by default (360 px, rule OH-002/OH-010). */
-async function newContext(browser, { width = 360, height = 780 } = {}) {
+async function newContext(browser, { width = 360, height = 780, ...more } = {}) {
   return browser.newContext({
     extraHTTPHeaders: { "x-vercel-protection-bypass": bypass, "x-vercel-set-bypass-cookie": "true" },
     viewport: { width, height }, deviceScaleFactor: 1,
+    ...more,   // e.g. { geolocation: { latitude, longitude, accuracy }, permissions: ["geolocation"] } for the agent check-in
   });
 }
 

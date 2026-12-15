@@ -2,6 +2,11 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.7.0 — 2026-12-15
+- Agent app: new Check in / Check out button on the home page. Each tap saves the time and the phone's location. Only the boss and HR can see it (staff app: HR → Agent check-ins, with a map link for each place).
+- The boss login now also works in the agent app and the order app. The boss first chooses his own agent record and his own customer record in the staff app ("This agent is me" / "Use my boss login for this customer"); in those apps he then works as that agent or customer, with real orders.
+- Privacy text: new paragraph about the agent check-in location.
+
 ## 0.6.0 — 2026-12-15
 - New HR part in the staff app, for HR and the boss only: employee list, attendance (time in / time out per day, Excel file per month), leaves with the service incentive leave balance, disciplinary records with the signed copy (photo or PDF), salary history, and government amounts (SSS, PhilHealth, Pag-IBIG, withholding tax, government loans, 13th month pay).
 - New "HR" role. Only the boss can give it. Other staff, Admin included, cannot open the HR part or see its history.

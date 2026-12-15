@@ -18,7 +18,7 @@ export async function apiRead(areas: Area[], fn: (tx: Tx, user: SessionUser) => 
   if (!user) return json({ error: "Please log in again." }, 401);
   if (!areas.includes(user.area)) return json({ error: "You are not allowed to do this." }, 403);
   try {
-    return json(await asUser(user.id, (tx) => fn(tx, user)));
+    return json(await asUser(user, (tx) => fn(tx, user)));
   } catch (e) {
     return json({ error: e instanceof UserError ? e.message : dbErrorMessage(e) }, 400);
   }

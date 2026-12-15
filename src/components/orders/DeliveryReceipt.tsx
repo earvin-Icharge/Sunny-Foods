@@ -17,7 +17,7 @@ export async function DeliveryReceipt({ user, orderId, kind }: { user: SessionUs
   const t = await getTranslations("orderBreakdown");
   const locale = await getLocale();
   const portal = user.area !== "internal";
-  const data = await asUser(user.id, async (tx) => {
+  const data = await asUser(user, async (tx) => {
     const [o] = portal
       ? await tx`select o.*, c.name as customer_name, c.contact_person, c.phone as customer_phone from app.v_portal_orders o join app.customers c on c.id = o.customer_id where o.id = ${orderId}`
       : await tx`select * from app.v_orders where id = ${orderId}`;

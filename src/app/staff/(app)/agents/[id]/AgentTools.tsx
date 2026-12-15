@@ -18,7 +18,7 @@ export function CreateLoginButton({ agentId }: { agentId: string }) {
   const { run, pending } = useAction();
   const [cred, setCred] = useState<{ email: string; password: string } | null>(null);
   if (cred) return <div className="rounded-xl bg-cream p-3 font-mono text-sm">{t("loginCreatedHelp")}<br />{cred.email}<br />{cred.password}</div>;
-  return <button className="btn-secondary btn-sm" disabled={pending} onClick={() => run(() => createAgentLogin(agentId), { onDone: setCred, refresh: false })}>{t("createLogin")}</button>;
+  return <button className="btn-secondary btn-sm" data-create-login disabled={pending} onClick={() => run(() => createAgentLogin(agentId), { onDone: setCred, refresh: false })}>{t("createLogin")}</button>;
 }
 
 export function LinkCustomerForm({ agentId, customers }: { agentId: string; customers: Opt[] }) {

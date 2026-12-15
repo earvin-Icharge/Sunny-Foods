@@ -36,7 +36,10 @@ export async function saveAgent(id: string | null, fd: FormData) {
     const agentId = String(a.id);
     let password: string | null = null;
     const email = row.email as string | null;
-    if (fd.get("create_login") === "on") {
+    // "This agent is me" (boss only, checked by the database): he uses his boss login in the agent app, so no separate login
+    const ownRecord = fd.get("own_record") === "on";
+    if (ownRecord) await tx`select app.set_own_agent(${agentId}::uuid)`;
+    if (fd.get("create_login") === "on" && !ownRecord) {
       if (!email) throw new UserError("An email is needed to create a login.");
       password = await tempPassword();
       const { data, error } = await supabaseAdmin().auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: row.name } });

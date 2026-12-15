@@ -6,7 +6,7 @@ import { asUser } from "@/lib/db";
 export async function GET() {
   const s = await getSession();
   if (!s) return NextResponse.json({ items: [], unread: 0 }, { status: 401 });
-  const data = await asUser(s.id, async (tx) => {
+  const data = await asUser(s, async (tx) => {
     const items = await tx`select id, kind, title, body, link, data, read_at, created_at from app.notifications
                            where user_id = ${s.id} order by created_at desc limit 30`;
     const [c] = await tx`select count(*)::int as n from app.notifications where user_id = ${s.id} and read_at is null`;

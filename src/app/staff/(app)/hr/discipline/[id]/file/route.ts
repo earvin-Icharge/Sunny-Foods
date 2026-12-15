@@ -14,7 +14,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/staff/hr/discipline
   const s = await getSession();
   if (!s || s.area !== "internal") return answer("Please log in.", 401);
   if (!can(s.perms, "hr") || !UUID.test(id)) return answer("Not allowed.", 403);
-  const path = await asUser(s.id, async (tx) => {
+  const path = await asUser(s, async (tx) => {
     const [r] = await tx`select signed_copy_path from app.hr_discipline where id = ${id} and deleted_at is null`;
     return (r?.signed_copy_path as string | null) ?? null;
   });

@@ -14,7 +14,7 @@ export default async function AgentPayouts() {
   const ctx = await requireAgent();
   const t = await getTranslations("agentPortal");
   const locale = await getLocale();
-  const rows = await asUser(ctx.user.id, async (tx) => (await tx`select app.agent_payouts() as p`)[0].p as P[]);
+  const rows = await asUser(ctx.user, async (tx) => (await tx`select app.agent_payouts() as p`)[0].p as P[]);
   const withProof = await Promise.all(rows.map(async (p) => ({ ...p, proof: await fileUrl(p.proof_path) })));
   return (
     <>

@@ -5,5 +5,5 @@ import { asUser } from "@/lib/db";
 export async function clearMustChangePassword() {
   const s = await getSession();
   if (!s || s.viewAs) return;
-  await asUser(s.id, (tx) => tx`update app.profiles set must_change_password = false where id = ${s.id}`);
+  await asUser(s, (tx) => tx`update app.profiles set must_change_password = false where id = ${s.id}`);
 }

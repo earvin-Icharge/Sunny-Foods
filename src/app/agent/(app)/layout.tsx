@@ -2,11 +2,14 @@ import { getTranslations } from "next-intl/server";
 import { AppShell } from "@/components/shell/AppShell";
 import type { NavItem } from "@/components/shell/NavLinks";
 import { signOut } from "@/app/actions/common";
+import { BossNoRecord } from "@/components/boss/BossNoRecord";
 import { getAgentCtx } from "./agent-context";
 
 // Agent portal — agent.sunnyfoods.com.ph (Spec 7.14).
 export default async function AgentLayout({ children }: { children: React.ReactNode }) {
   const ctx = await getAgentCtx();
+  // the boss with his boss login, before he chose his own agent record in the staff app
+  if (ctx.user.acting && !ctx.agent) return <BossNoRecord area="agent" />;
   const t = await getTranslations("nav");
   const ta = await getTranslations("agentPortal");
   if (!ctx.agent || ctx.agent.portal_locked_at) {

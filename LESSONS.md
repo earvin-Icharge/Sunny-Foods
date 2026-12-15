@@ -14,8 +14,8 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS screenshot every changed page at 360 px before saying done (phone layouts broke 4 times in Office Hub: OH-002, OH-010, OH-011, OH-013).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page answers); look it up in the code, database or dashboard first, and look at one real answer before building on it. Assumed instead of checked 9 times: L-005, L-011, L-020, L-022, L-024, L-027, L-029, L-031, L-032.
-- ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
+- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page answers); look it up in the code, database or dashboard first, and look at one real answer before building on it. Assumed instead of checked 10 times: L-005, L-011, L-020, L-022, L-024, L-027, L-029, L-031, L-032, L-035.
+- ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; ALWAYS open each screen (screenshot or its code) and write its boxes as they are when it opens (already ticked, already filled) before sending the steps (L-035); and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - ALWAYS make a script check every file it creates and every program it starts before its next step; NEVER report success from the last step alone (L-030, repeated).
 - NEVER send a file through the app server (Vercel refuses any request above 4.5 MB); ALWAYS send it from the browser straight to file storage with a one-time upload link, then check the stored file on the server (L-031).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
@@ -202,12 +202,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS clean up test rows on business tables with deleted_at = now(), NEVER DELETE.
 - Check: The full smoke run ends with "flow fixes OK".
 
-### L-020 · 2026-12-07 · Login check · [testing]
-- What happened: My login test said the "employee" test login failed; the app was right (it showed "This account cannot use this app").
-- Root cause: I guessed from the role's name that it is a staff role; app.roles says employee = "Employee buyer" = customer app.
-- Rule: ALWAYS read a role's app (app.roles.area) before writing a test for it, NEVER guess it from the role name.
-- Check: scripts/e2e/t21_logins.cjs passes for all 10 test logins.
-
 ### L-021 · 2026-12-07 · v0.5.0 click-through · [testing]
 - What happened: The product test stopped for 30 s trying to scroll to a hidden form field; later, lint failed on the new test files (require()).
 - Root cause: I pointed the test at an invisible element, and added a new file type without running lint on it first.
@@ -292,6 +286,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: One long edit script typed straight into the command line, with an unchecked guess about a file in its first step.
 - Rule: ALWAYS save a multi-file edit script to a file and syntax-check it before running, and ALWAYS look at the text a step will replace before writing the step.
 - Check: git diff --stat shows every intended file changed once; the script file passes a syntax check first.
+
+### L-035 · 2026-12-15 · Boss apps + check-in · [other] · REPEATED x10 (Top Rule "NEVER assume")
+- What happened: A demo step for Earvin said "Tick Create agent-portal login"; that box is already ticked when Add agent opens. No harm done, but the step was not written from the screen.
+- Root cause: I looked up the button names in the text files, not the form itself (its starting state).
+- Rule: ALWAYS open the screen (screenshot or its code) and write each box as it is when the screen opens, before sending steps to Earvin.
+- Check: Every step names a box's starting state ("already ticked", "empty") where it matters.
+- Guard added 2026-12-15 (in the repo): t27_boss_apps_checkin.cjs fails if that box stops being ticked by default, so the steps stay true.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -463,6 +464,13 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS find buttons and fields in browser tests by form position, name or class, never by English text (users switch languages).
 - Check: The test passes whatever language the test login uses.
 - Archived 2026-12-15: covered by X-003 (the shared test helper finds elements without English text).
+
+### L-020 · 2026-12-07 · Login check · [testing]
+- What happened: My login test said the "employee" test login failed; the app was right (it showed "This account cannot use this app").
+- Root cause: I guessed from the role's name that it is a staff role; app.roles says employee = "Employee buyer" = customer app.
+- Rule: ALWAYS read a role's app (app.roles.area) before writing a test for it, NEVER guess it from the role name.
+- Check: scripts/e2e/t21_logins.cjs passes for all 10 test logins.
+- Archived 2026-12-15: covered by the Top Rule "NEVER assume" (look it up in the code or database first), which lists it.
 
 ### L-023 · 2026-12-07 · Waiting for a deploy · [other]
 - What happened: A background "wait for the Vercel build" loop ran until it was stopped by its time limit and reported nothing.

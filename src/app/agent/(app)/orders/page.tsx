@@ -12,7 +12,7 @@ export default async function AgentOrders({ searchParams }: { searchParams: Prom
   const t = await getTranslations("agentPortal");
   const sp = await searchParams;
   const month = typeof sp.month === "string" && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : "";
-  const rows = await asUser(ctx.user.id, async (tx) =>
+  const rows = await asUser(ctx.user, async (tx) =>
     (await tx`select app.agent_orders(${month ? month + "-01" : null}::date) as l`)[0].l as AgentOrder[]);
   return (
     <>

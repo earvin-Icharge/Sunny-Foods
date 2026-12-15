@@ -29,7 +29,7 @@ export async function runAction<T>(
   if (opts.module && !can(user.perms, opts.module, opts.level ?? 1)) return { ok: false, error: "You are not allowed to do this." };
   try {
     let auditId: number | null = null;
-    const data = await asUser(user.id, async (tx) => {
+    const data = await asUser(user, async (tx) => {
       const d = await fn(tx, user);
       const rid = opts.audit?.id(d);
       if (opts.audit && rid) auditId = await lastChangeId(tx, opts.audit.table, rid);
@@ -45,7 +45,7 @@ export async function runAction<T>(
 
 /** Read helper for pages: runs a query as the current user. */
 export async function readAs<T>(user: SessionUser, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  return asUser(user.id, fn);
+  return asUser(user, fn);
 }
 
 export class UserError extends Error {}

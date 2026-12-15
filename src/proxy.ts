@@ -20,6 +20,12 @@ export async function proxy(request: NextRequest) {
 
   let response: NextResponse;
 
+  // Which app is this request for? Told to the server as "x-sf-area" (always overwritten here, so a
+  // browser cannot send its own). Pages and Server Actions carry the app in the address; an /api call on
+  // an address without a subdomain (test address) carries it in the page it was sent from.
+  const reqHeaders = new Headers(request.headers);
+  reqHeaders.set("x-sf-area", hostArea ?? pathArea ?? areaFromReferer(request) ?? "");
+
   // Internet Explorer cannot run this app: show a plain "use Chrome or Edge" page instead of a broken one.
   if (isOldBrowser(request.headers.get("user-agent") ?? "") && !path.startsWith("/api/")) {
     return new NextResponse(oldBrowserPage(request.nextUrl.href), { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
@@ -49,15 +55,15 @@ export async function proxy(request: NextRequest) {
     }
     if (path === "/manifest.webmanifest") {
       url.pathname = `/api/manifest/${hostArea}`;
-      response = NextResponse.rewrite(url);
+      response = NextResponse.rewrite(url, { request: { headers: reqHeaders } });
     } else if (!pathArea && !path.startsWith("/api/")) {
       url.pathname = path === "/" ? prefix : prefix + path;
-      response = NextResponse.rewrite(url);
+      response = NextResponse.rewrite(url, { request: { headers: reqHeaders } });
     } else {
-      response = NextResponse.next({ request });
+      response = NextResponse.next({ request: { headers: reqHeaders } });
     }
   } else {
-    response = NextResponse.next({ request });
+    response = NextResponse.next({ request: { headers: reqHeaders } });
   }
 
   // Keep the Supabase session cookie fresh (login stays valid).
@@ -78,6 +84,18 @@ export async function proxy(request: NextRequest) {
 
   response.headers.set("x-area", hostArea ?? pathArea ?? "");
   return response;
+}
+
+/** The app of the page a request was sent from (same site only). */
+function areaFromReferer(request: NextRequest) {
+  const ref = request.headers.get("referer");
+  if (!ref) return null;
+  try {
+    const u = new URL(ref);
+    return u.host === request.nextUrl.host ? areaFromPath(u.pathname) : null;
+  } catch {
+    return null;
+  }
 }
 
 export const config = {

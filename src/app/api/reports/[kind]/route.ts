@@ -21,7 +21,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/reports/[kin
   const group = ["day", "week", "month"].includes(sp.get("group") ?? "") ? sp.get("group")! : "day";
   let rows: Record<string, unknown>[];
   try {
-    rows = await asUser(s.id, async (tx) => {
+    rows = await asUser(s, async (tx) => {
       const [r] = await tx`select app.report(${kind}, ${from}::date, ${to}::date, ${group}) as rows`;
       return r.rows as Record<string, unknown>[];
     });

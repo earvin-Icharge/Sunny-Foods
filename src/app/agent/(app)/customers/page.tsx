@@ -16,7 +16,7 @@ export default async function AgentCustomers() {
   const ctx = await requireAgent();
   const t = await getTranslations("agentPortal");
   const locale = await getLocale();
-  const rows = await asUser(ctx.user.id, async (tx) => (await tx`select app.agent_customers_list() as l`)[0].l as C[]);
+  const rows = await asUser(ctx.user, async (tx) => (await tx`select app.agent_customers_list() as l`)[0].l as C[]);
   return (
     <>
       <PageHeader title={t("myCustomers")} subtitle={t("customersCount", { count: rows.length })} />

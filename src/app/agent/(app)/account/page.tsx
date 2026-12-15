@@ -13,7 +13,7 @@ export default async function AgentAccount() {
   const ctx = await getAgentCtx();
   const t = await getTranslations("agentPortal");
   const locale = await getLocale();
-  const reqs = await asUser(ctx.user.id, (tx) => tx`select kind, status, created_at from app.data_requests where profile_id = ${ctx.user.id} order by created_at desc limit 10`);
+  const reqs = await asUser(ctx.user, (tx) => tx`select kind, status, created_at from app.data_requests where profile_id = ${ctx.user.id} order by created_at desc limit 10`);
   return (
     <>
       <PageHeader title={t("account")} />

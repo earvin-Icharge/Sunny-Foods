@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   const s = await getSession();
   if (!s || s.area !== "internal" || !can(s.perms, "agents")) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   const status = req.nextUrl.searchParams.get("status") ?? "open";
-  const data = await asUser(s.id, async (tx) => {
+  const data = await asUser(s, async (tx) => {
     const payouts = await tx`select p.id, a.name as agent, a.payout_method, a.payout_name, p.period_start, p.period_end, p.gross, p.adjustments, p.net,
         p.status, p.paid_at, p.method, p.reference
       from app.commission_payouts p join app.agents a on a.id = p.agent_id

@@ -7,6 +7,7 @@ import { can, fieldOn } from "@/lib/perms";
 import { date, localName, peso } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { OwnRecordCard } from "@/components/boss/OwnRecordCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AuditHistory } from "@/components/ui/AuditHistory";
 import { ConfirmDelete } from "@/components/ui/ConfirmDelete";
@@ -54,6 +55,8 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
           <StatusButton id={id} status={String(c.status)} />
           {can(user.perms, "customers", 4) && <ConfirmDelete table="customers" id={id} name={String(c.name)} />}
         </>} />
+
+      <OwnRecordCard user={user} kind="customer" recordId={id} usable={!c.is_employee_account && !c.anonymized_at} />
 
       {c.status === "pending" && can(user.perms, "customers", 3) && (
         <ApprovePanel id={id} terms={String(c.payment_terms)} tierId={String(c.price_tier_id ?? "")} tiers={tiers}

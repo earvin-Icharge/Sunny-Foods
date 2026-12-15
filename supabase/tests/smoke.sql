@@ -795,4 +795,230 @@ rollback;
 do $$ begin
   assert (select count(*) = 0 from app.hr_employees) and (select count(*) = 0 from app.profiles where role_key = 'hr'), 'HR test rows are rolled back';
 end $$;
+-- =====================================================================
+-- 0029 Boss in the agent and order apps + agent check-in with location. Rolled back at the end (lesson X-005).
+-- Users: 01 Owner, 46 second Owner, 02 office, 06 agent Juan, 07 agent Maria (made inactive here),
+--        60 HR, 61 Admin with Master Control, 62 a login with no profile yet.
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000060','hr60@sunnyfoods.com.ph'),
+  ('00000000-0000-0000-0000-000000000061','admin61@sunnyfoods.com.ph'),('00000000-0000-0000-0000-000000000062','new62@example.com');
+insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000060','HR','hr60@sunnyfoods.com.ph','hr'),
+  ('00000000-0000-0000-0000-000000000061','Admin','admin61@sunnyfoods.com.ph','admin');
+insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000061','settings',5,'all');
+insert into app.agents (id, name, referral_code) values ('b0000000-0000-0000-0000-000000000001','Boss as agent','BOSS01');
+update app.agents set status = 'inactive' where id = 'a0000000-0000-0000-0000-000000000002';
+
+-- ---- the Owner chooses his own agent record and his own customer record
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$
+declare ok boolean; n_all int;
+begin
+  ok := false;
+  begin perform app.set_own_agent('a0000000-0000-0000-0000-000000000001');
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'This agent already has its own login.%'; end;
+  assert ok, 'an agent record that has its own login cannot become the boss''s record';
+  perform app.set_own_agent('b0000000-0000-0000-0000-000000000001');
+  ok := false;
+  begin perform app.set_own_customer('c0000000-0000-0000-0000-000000000022');
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'An employee account cannot be used.%'; end;
+  assert ok, 'an employee account cannot become the boss''s customer record';
+  perform app.set_own_customer('c0000000-0000-0000-0000-000000000002');
+  assert (select own_agent_id = 'b0000000-0000-0000-0000-000000000001' and own_customer_id = 'c0000000-0000-0000-0000-000000000002'
+          from app.profiles where id = auth.uid()), 'both links are saved';
+  -- in the staff app nothing changes for him
+  assert app.is_owner() and app.is_staff() and app.my_area() = 'internal' and app.perm('orders') = 5 and app.perm('hr') = 5
+    and app.my_agent_id() is null and app.acting_area() is null, 'staff app: the Owner is still the Owner';
+  ok := false;
+  begin perform app.create_agent_profile('00000000-0000-0000-0000-000000000062','b0000000-0000-0000-0000-000000000001');
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'An Owner uses this agent record%'; end;
+  assert ok, 'the boss''s agent record cannot also get a separate login';
+end $$;
+
+-- ---- other people cannot set or take these links
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare ok boolean;
+begin
+  ok := false;
+  begin perform app.set_own_agent('b0000000-0000-0000-0000-000000000001');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can do this.'; end;
+  assert ok, 'office cannot link an agent record';
+  update app.profiles set own_agent_id = 'b0000000-0000-0000-0000-000000000001' where id = auth.uid();
+  assert (select own_agent_id is null from app.profiles where id = auth.uid()), 'a link written straight into a non-Owner profile is dropped';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000046"}',false);
+do $$
+declare ok boolean;
+begin
+  ok := false;
+  begin perform app.set_own_agent('b0000000-0000-0000-0000-000000000001');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'This agent record is already used by another Owner.'; end;
+  assert ok, 'a second Owner cannot take the same agent record';
+  ok := false;
+  begin update app.profiles set own_customer_id = null where id = '00000000-0000-0000-0000-000000000001';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can link his own agent or customer record.'; end;
+  assert ok, 'one Owner cannot change another Owner''s links';
+  perform app.set_own_customer('c0000000-0000-0000-0000-000000000030');
+end $$;
+
+-- ---- the Owner inside the AGENT app: he is an agent there, nothing more
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+create temp table t_seen as select (select count(*) from app.customers) as customers, (select count(*) from app.profiles) as profiles;
+grant select on t_seen to authenticated;
+select set_config('sf.acting_area','agent',false);
+do $$
+declare ok boolean; v_id uuid; v_id2 uuid;
+begin
+  assert app.acting_area() = 'agent' and app.my_area() = 'agent' and app.my_role() = 'agent', 'agent app: area and role are the agent''s';
+  assert not app.is_owner() and not app.is_staff() and not app.hr_can(1::smallint), 'agent app: not Owner, not staff, no HR';
+  assert app.perm('orders') = 2 and app.perm('settings') = 0 and app.perm('hr') = 0 and app.scope('orders') = 'own', 'agent app: the agent role''s levels';
+  assert app.field('ag_act_order') = 'on' and app.field('ag_commission') = 'breakdown', 'agent app: the agent role''s field settings';
+  assert app.my_agent_id() = 'b0000000-0000-0000-0000-000000000001' and (app.agent_me()).name = 'Boss as agent', 'agent app: his own agent record';
+  assert app.my_customer_ids() = '{}'::uuid[], 'agent app: no customer record';
+  assert (select customers from t_seen) >= 4 and (select count(*) from app.customers) = 0, 'agent app: he sees no customer that is not linked to his agent record';
+  assert (select profiles from t_seen) > 5 and (select count(*) from app.profiles) = 1, 'agent app: he sees only his own profile';
+
+  -- check in / check out with location
+  v_id := app.agent_check('in', 14.5995123, 120.9842456, 12.4);
+  assert (select in_lat = 14.599512 and in_lng = 120.984246 and in_accuracy_m = 12 and out_at is null and work_date = app.today()
+            and agent_id = 'b0000000-0000-0000-0000-000000000001' and profile_id = auth.uid()
+          from app.agent_checkins where id = v_id), 'check-in saved with place, exactness and Manila day';
+  ok := false;
+  begin perform app.agent_check('in', 14.6, 120.98, 10);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'You are already checked in.'; end;
+  assert ok, 'a second check-in while checked in is refused';
+  ok := false;
+  begin perform app.agent_check('out', 95, 120.98, 10);
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'The location is missing.%'; end;
+  assert ok, 'a place that cannot exist is refused';
+  ok := false;
+  begin perform app.agent_check('out', null, null, null);
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'The location is missing.%'; end;
+  assert ok, 'check-out without a location is refused';
+  assert app.agent_check('out', 14.6101, 120.99, null) = v_id, 'check-out closes the open check-in';
+  assert (select out_lat = 14.6101 and out_lng = 120.99 and out_accuracy_m is null and out_at >= in_at from app.agent_checkins where id = v_id), 'check-out saved';
+  ok := false;
+  begin perform app.agent_check('out', 14.6, 120.98, 10);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'You are not checked in today.'; end;
+  assert ok, 'check-out without a check-in is refused';
+  v_id2 := app.agent_check('in', 14.6, 120.98, 30);
+  assert v_id2 <> v_id and (select count(*) = 2 from app.agent_checkins), 'a second check-in on the same day, after checking out, is a new line';
+
+  -- nobody writes a line directly
+  ok := false;
+  begin insert into app.agent_checkins (agent_id, profile_id, work_date, in_lat, in_lng) values ('b0000000-0000-0000-0000-000000000001', auth.uid(), app.today(), 1, 1);
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'a line cannot be written straight into the table';
+  update app.agent_checkins set in_lat = 1, in_lng = 1 where id = v_id;
+  assert (select in_lat = 14.599512 from app.agent_checkins where id = v_id), 'a saved place cannot be changed';
+  ok := false;
+  begin perform * from app.agent_checkin_list(app.today(), app.today());
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok, 'agent app: the list of all agents is closed, also for the boss';
+end $$;
+
+-- ---- the Owner inside the ORDER app: he is a customer there
+select set_config('sf.acting_area','portal',false);
+do $$ begin
+  assert app.my_area() = 'portal' and app.my_role() = 'customer' and not app.is_owner() and not app.is_staff(), 'order app: he is a customer';
+  assert app.my_customer_ids() = array['c0000000-0000-0000-0000-000000000002'::uuid] and app.my_agent_id() is null, 'order app: his own customer record only';
+  assert app.perm('orders') = 2 and app.perm('customers') = 0, 'order app: the customer role''s levels';
+  assert (select count(*) from app.customers) = 1 and (select count(*) from app.agent_checkins) = 0, 'order app: he sees his own customer record and no check-ins';
+end $$;
+
+-- ---- the setting does nothing for anyone who is not an Owner
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+select set_config('sf.acting_area','agent',false);
+do $$ begin
+  assert app.acting_area() is null and app.my_area() = 'internal' and app.my_role() = 'office' and app.is_staff() and app.my_agent_id() is null,
+    'office with the agent setting is still office';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+select set_config('sf.acting_area','portal',false);
+do $$ begin
+  assert app.acting_area() is null and app.my_area() = 'agent' and app.my_agent_id() = 'a0000000-0000-0000-0000-000000000001' and app.my_customer_ids() = '{}'::uuid[],
+    'an agent with the order-app setting is still the same agent';
+end $$;
+select set_config('sf.acting_area','',false);
+
+-- ---- a real agent checks in; he sees only his own lines
+do $$
+declare ok boolean;
+begin
+  perform app.agent_check('in', 10.3157, 123.8854, 8);
+  assert (select count(*) = 1 from app.agent_checkins) and (select bool_and(agent_id = 'a0000000-0000-0000-0000-000000000001') from app.agent_checkins),
+    'an agent sees only his own check-ins';
+  ok := false;
+  begin perform * from app.agent_checkin_list(app.today(), app.today());
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok, 'an agent cannot open the list of all agents';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000007"}',false);
+do $$
+declare ok boolean := false;
+begin
+  begin perform app.agent_check('in', 10.3, 123.9, 8);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Your agent account is not active.'; end;
+  assert ok, 'an agent who is not active cannot check in';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000005"}',false);
+do $$
+declare ok boolean := false;
+begin
+  begin perform app.agent_check('in', 10.3, 123.9, 8);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only an agent can check in.'; end;
+  assert ok, 'a customer cannot check in';
+  assert (select count(*) = 0 from app.agent_checkins), 'a customer sees no check-ins';
+end $$;
+
+-- ---- who sees the locations: the boss and HR only
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000060"}',false);
+do $$ begin
+  assert (select count(*) = 3 from app.agent_checkin_list(app.today(), app.today())), 'HR sees every check-in of the day';
+  assert (select count(*) = 2 from app.agent_checkin_list(app.today(), app.today(), 'b0000000-0000-0000-0000-000000000001') where agent_name = 'Boss as agent'), 'HR can filter by agent and sees the name';
+  assert (select count(*) = 0 from app.agent_checkin_list(app.today() - 7, app.today() - 1)), 'other days are not in the list';
+  assert (select count(*) >= 5 from app.agent_checkin_agents()), 'HR gets the agent names for the filter';
+  assert (select count(*) = 0 from app.audit_log where table_name = 'agent_checkins'), 'HR does not see the history lines';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$ begin
+  assert (select count(*) = 3 from app.agent_checkin_list(app.today(), app.today())) and (select count(*) = 3 from app.agent_checkins), 'the boss (staff app) sees every check-in';
+  assert (select count(*) >= 3 from app.audit_log where table_name = 'agent_checkins'), 'the boss sees the history lines';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000061"}',false);
+do $$
+declare ok boolean := false;
+begin
+  begin perform * from app.agent_checkin_list(app.today(), app.today());
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok and (select count(*) = 0 from app.agent_checkins) and (select count(*) = 0 from app.audit_log where table_name = 'agent_checkins'),
+    'an Admin with Master Control sees no location: not the list, not the table, not the history';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare ok boolean := false;
+begin
+  begin perform * from app.agent_checkin_agents();
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok and (select count(*) = 0 from app.agent_checkins), 'office sees no location';
+end $$;
+
+-- ---- an Owner who stops being an Owner loses the links
+reset role;
+select set_config('request.jwt.claims','',false);
+update app.profiles set role_key = 'admin' where id = '00000000-0000-0000-0000-000000000046';
+do $$ begin
+  assert (select own_customer_id is null and own_agent_id is null from app.profiles where id = '00000000-0000-0000-0000-000000000046'), 'links are removed with the Owner role';
+end $$;
+rollback;
+do $$ begin
+  assert (select count(*) = 0 from app.agent_checkins) and (select count(*) = 0 from app.profiles where own_agent_id is not null or own_customer_id is not null),
+    'check-in and boss-link test rows are rolled back';
+end $$;
 select 'flow fixes OK' as result;

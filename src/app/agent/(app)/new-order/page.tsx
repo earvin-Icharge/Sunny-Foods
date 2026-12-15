@@ -10,7 +10,7 @@ export const metadata = { title: "New order" };
 export default async function NewOrderPick() {
   const ctx = await requireAgent({ order: true });
   const t = await getTranslations("agentPortal");
-  const rows = await asUser(ctx.user.id, async (tx) => (await tx`select app.agent_customers_list() as l`)[0].l as { id: string; name: string; status: string }[]);
+  const rows = await asUser(ctx.user, async (tx) => (await tx`select app.agent_customers_list() as l`)[0].l as { id: string; name: string; status: string }[]);
   const ok = rows.filter((c) => c.status === "approved");
   return (
     <>

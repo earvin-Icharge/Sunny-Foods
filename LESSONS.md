@@ -237,6 +237,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: bash scripts/wait-live.sh <address> <commit> ends with "LIVE" or "NOT live"; Vercel's deployment list shows READY for the same commit.
 - Guard added 2026-12-15: /api/health now answers the deployed commit; scripts/wait-live.sh (in the repo) refuses to wait when the answer has no commit.
 
+### L-025 · 2026-12-15 · Android build · [setup]
+- What happened: The Android build stopped at its first step: the signing password setting was not in GitHub (the build's own guard named it; nothing was signed).
+- Root cause: Only Earvin can add that setting. It was asked once on 1 Dec inside a long message, and I started the build without first giving him the steps again.
+- Rule: ALWAYS check the "waiting for Earvin" items before starting a job that needs one, and give him the numbered steps first.
+- Check: The build's "Signing key" step is green before the build is called started.
+
 ## Lessons from Office Hub (imported 2026-11-27)
 
 Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happen here too. IDs keep the Office Hub number (OH-xxx). Office Hub L-012 was merged into OH-010 and is not copied.

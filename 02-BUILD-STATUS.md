@@ -1,6 +1,12 @@
 # 02 — Build status
 
-Last updated: 2026-12-01 · build v0.4.0 · branch `build/v1`
+Last updated: 2026-12-15 · build v0.5.2 · branch `build/v1`
+
+**Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
+
+**Android apps, 2026-12-15:** Earvin asked to build them. Build started; it stopped at "Signing key" with "Missing setting ANDROID_KEY_PASSWORD" (nothing signed, no key made). Waiting for: (1) Earvin adds that GitHub secret; (2) the DNS records, because the apps open app. / order. / agent.sunnyfoods.com.ph. Updates: the apps show the live website, so screen changes arrive by themselves; only icon, name, permission or address changes need a new APK.
+
+**Go-live clean-up, 2026-12-15 (not run; needs Earvin's OK):** the database holds only sample and test data (0 real accounts; 15 test logins; 13 sample orders; 8 customers, 5 marked SAMPLE; 1 listed outside boss address). No removal script exists yet; write it and test it on the local database first.
 
 ## Summary
 | Item | Status |

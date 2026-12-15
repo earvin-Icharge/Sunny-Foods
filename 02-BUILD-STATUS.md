@@ -129,6 +129,44 @@ Open questions / later:
 - Deploy waits: `/api/health` now also answers the deployed commit, and `scripts/wait-live.sh` waits for a deploy by its commit (lesson L-024).
 - Lessons review done: 2026-12-15, 4 new lessons (L-024 and L-027 are repeats of the Top Rule "NEVER assume", guards in place; L-025 Android signing setting; L-026 sample loader not updated).
 
+## HR part (asked by Earvin 2026-12-15; NOT built yet; build it in a new chat)
+
+**Works on:** web browser (phone and computer) + the Android Staff app. Website only, the app updates by itself (no new APK).
+
+**Asked:** "an HR portion same as iCharge": attendance, leaves, disciplinary records where HR can upload the signed copy, salary and government amounts of employees for easy monitoring. Only HR and the boss may open it.
+
+**Looked up first (2026-12-15):**
+- Sunny Foods has no HR feature, no HR role and no HR access module. 01-SPEC.md only mentions "salary deduction" as a payment method for employee buyers.
+- The iCharge app (Office Hub, SPEC.md section 5, read as a reference only) has attendance, leave and disciplinary cases. It has NO salary, payroll or contribution amounts (only the SSS, PhilHealth, Pag-IBIG and TIN numbers), so that part is new for Sunny Foods.
+
+**Decided by Earvin, 2026-12-15:**
+| Question | Answer |
+|---|---|
+| Who may open the HR part | HR and the boss (Owner) only. Admin, office, warehouse and driver accounts: no. |
+| Who enters attendance and leaves | HR enters everything. Employees see nothing in the app (no phone time-in, no selfie, no location check, no self-filed leave). |
+| Which employees | All employees, including people with no login to the app. |
+| Salary | Record only: HR types the amounts, the app keeps the history. No payroll computing, no payslips. |
+| "Government subsidies" means | SSS, PhilHealth and Pag-IBIG contributions; withholding tax; government loans (SSS, Pag-IBIG); 13th month pay. |
+
+**Proposed design (Claude; Earvin must say OK before the build):**
+| # | Part | Proposal |
+|---|---|---|
+| 1 | Access | "HR access" switch per staff account, set by the boss only (Settings → Users). New access module for HR. The HR person's own salary and disciplinary records: boss only (same idea as iCharge). |
+| 2 | Employee list | One record per employee, with or without a login: name, position, status (probationary, regular, contractual, project-based, resigned), start date, end date, SSS / PhilHealth / Pag-IBIG / TIN numbers. |
+| 3 | Attendance | HR types one line per employee per day: time in, time out, note. Monthly Excel export. |
+| 4 | Leaves | HR records each leave: type, dates, half day, reason. Types and days as in iCharge: 5 days service incentive leave a year once regular (no carry-over), plus maternity, paternity and solo parent. The app shows days used and days left. |
+| 5 | Disciplinary records | Types as in iCharge: incident report, notice to explain, verbal warning, written warning, decision. HR uploads the signed copy (PDF or photo) into private storage; opened only by HR and the boss. |
+| 6 | Salary | Basic salary and allowances per employee, with the date each amount starts; older amounts stay as history. |
+| 7 | Government amounts | Per employee per month: SSS, PhilHealth, Pag-IBIG (employee share and company share) and withholding tax. Loans: kind, amount, monthly payment, balance. 13th month pay: amount per year. |
+
+**Open points (ask Earvin once, in the build chat, before the first code):**
+- OK on the proposed design above (rows 1–7).
+- Attendance: is typing time in and time out per day what HR wants, or does HR already have a file (biometric machine, Excel) to upload?
+- OK to add an HR section to 01-SPEC.md (the spec is edited only when Earvin asks).
+- Who is the HR person (which staff account gets the switch).
+
+**Rules that apply:** RLS and its policies in the same migration; never trust a file path from the browser (signed copies: check the file in storage on the server); upload finished and checked before the row is saved; new text in all 4 languages; 360 px screenshots; click every save through and read the row back; test as HR, as boss, and as a blocked account. Test logins must be made on a separate copy of the database, never the live one.
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|

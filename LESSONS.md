@@ -15,7 +15,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS take browser pictures and checks with the scripts in scripts/e2e (they use lib.cjs); NEVER write a one-off browser script outside the repo, and wait only for things a person can see (":visible") (L-021, repeated).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page answers); look it up in the code, database or dashboard first, and look at one real answer before building on it. Assumed instead of checked 10 times: L-005, L-011, L-020, L-022, L-024, L-027, L-029, L-031, L-032, L-035.
+- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 11 times: L-005, L-011, L-020, L-022, L-024, L-027, L-029, L-031, L-032, L-035, L-036.
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; ALWAYS open each screen (screenshot or its code) and write its boxes as they are when it opens (already ticked, already filled) before sending the steps (L-035); and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - ALWAYS make a script check every file it creates and every program it starts before its next step; NEVER report success from the last step alone (L-030, repeated).
 - NEVER send a file through the app server (Vercel refuses any request above 4.5 MB); ALWAYS send it from the browser straight to file storage with a one-time upload link, then check the stored file on the server (L-031).
@@ -135,12 +135,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER chain unrelated steps with &&/; in one command; ALWAYS confirm a new file exists (git status) before saying it is done.
 - Check: git status shows the file; the route answers on the test address.
 
-### L-007 · 2026-11-26 · Phase 17 · [database]
-- What happened: Creating the test logins failed once (agent row pointed to a profile not yet created).
-- Root cause: Inserted rows in the wrong order for the foreign keys.
-- Rule: ALWAYS insert parent rows first (profiles before agents.profile_id), or set the link with an update afterwards.
-- Check: The query returns all 9 test profiles.
-
 ### L-008 · 2026-11-26 · D7 APK · [deploy]
 - What happened: The APK build failed twice on GitHub and the error could not be read from this session.
 - Root cause: Used an extra setup action (setup-android) that GitHub's runner did not need; no failure report was built in.
@@ -256,12 +250,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: The HR block in smoke.sql starts with that check and stops with a clear message.
 - Guard added 2026-12-15: assert auth.uid() is null at the top of the HR test block (in the repo).
 
-### L-030 · 2026-12-15 · Local test set-up · [testing] · REPEATED x2
+### L-030 · 2026-12-15 · Local test set-up · [testing] · REPEATED x3
 - What happened: The new local test start script said "UP" twice while a part was missing: first its accounts file was empty (psql does not fill in :'name' values for a -c query), then the stand-in login server had not started (wrong way to load the database package).
 - Root cause: The script checked only its last step (the app answers), not each thing it made or started on the way.
 - Rule: ALWAYS make a script check every file it creates and every program it starts before its next step, and stop with a clear message; NEVER let it report success from the last step alone.
 - Check: scripts/e2e/local/start.sh stops with "the test accounts file was not made" or "the stand-in login server did not start".
 - Guard added 2026-12-15 (in the repo): both checks are in start.sh; a first test login is run before any test is trusted.
+- Repeat 3, 2026-12-15: started the local copy with the "keep the last build" switch on a normal build; it said "UP" but no test login worked (the test stopped at its first login, as designed). Guard added (in the repo): start.sh stops at once when the kept build was not made for the local test copy.
 
 ### L-031 · 2026-12-15 · HR part · [deploy] · REPEATED x8 (Top Rule "NEVER assume")
 - What happened: I set the signed-copy upload to "up to 8 MB" through the app server. Vercel refuses any request above 4.5 MB (proved on the test address: 3.5 MB got through, 5.5 MB answered "413 FUNCTION_PAYLOAD_TOO_LARGE"). Found before go-live, by testing.
@@ -296,6 +291,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS open the screen (screenshot or its code) and write each box as it is when the screen opens, before sending steps to Earvin.
 - Check: Every step names a box's starting state ("already ticked", "empty") where it matters.
 - Guard added 2026-12-15 (in the repo): t27_boss_apps_checkin.cjs fails if that box stops being ticked by default, so the steps stay true.
+
+### L-036 · 2026-12-15 · Agent check-in · [ui] · REPEATED x11 (Top Rule "NEVER assume")
+- What happened: Earvin's first real check-in did not save his accurate location (saved: "within 68 m", the same reading for check in and check out).
+- Root cause: The app saved the device's first location answer. A phone answers first with a rough place from Wi-Fi or the mobile network; the exact GPS answer comes seconds later. My test browser gave one perfect answer, so no test could see it.
+- Rule: ALWAYS keep listening and save the most exact location (an exact answer at once, otherwise the best after 12 seconds), NEVER the first answer; ALWAYS test a phone feature with a rough answer first and a better one later.
+- Check: t27_boss_apps_checkin.cjs part F: rough answer first, exact later, the exact place is saved (4 checks; they fail on the old code).
+- Guard added 2026-12-15 (in the repo): t27 part F. Not yet checked on a real phone (X-004). Cross-app.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -481,3 +483,10 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS give a wait loop a maximum number of tries and make it print the last answer when it gives up.
 - Check: The wait loop ends by itself with "live" or "NOT live after N tries".
 - Archived 2026-12-15: covered by L-024 and its guard scripts/wait-live.sh (bounded wait that prints the last answer).
+
+### L-007 · 2026-11-26 · Phase 17 · [database]
+- What happened: Creating the test logins failed once (agent row pointed to a profile not yet created).
+- Root cause: Inserted rows in the wrong order for the foreign keys.
+- Rule: ALWAYS insert parent rows first (profiles before agents.profile_id), or set the link with an update afterwards.
+- Check: The query returns all 9 test profiles.
+- Archived 2026-12-15: covered by X-005 and the saved seed (scripts/e2e/local/seed.sql makes the test logins in the right order; start.sh stops with "test logins did not load").

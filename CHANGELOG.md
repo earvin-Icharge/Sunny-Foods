@@ -2,6 +2,9 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.7.1 — 2026-12-15
+- Agent check-in: the saved location is now more exact. The app waits a few seconds for the phone's GPS instead of saving the first, rough answer. For the best result use a phone with Location (GPS) on.
+
 ## 0.7.0 — 2026-12-15
 - Agent app: new Check in / Check out button on the home page. Each tap saves the time and the phone's location. Only the boss and HR can see it (staff app: HR → Agent check-ins, with a map link for each place).
 - The boss login now also works in the agent app and the order app. The boss first chooses his own agent record and his own customer record in the staff app ("This agent is me" / "Use my boss login for this customer"); in those apps he then works as that agent or customer, with real orders.

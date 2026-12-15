@@ -219,6 +219,31 @@ const call = (page, url, body) => page.evaluate(async ([u, b]) => {
     ok(db("select count(*) || ':' || count(out_at) from app.agent_checkins") === before, "View as (preview): tapping Check out saves nothing");
     await bossCtx.clearCookies({ name: "sf_view_as" });
 
+    // ---------------- F. a phone answers with a rough place first (Wi-Fi / network), the exact one (GPS) seconds later ----------------
+    // Reported by Earvin 2026-12-15: his check-in saved the first, rough answer (lesson L-036).
+    const ROUGH = { latitude: 14.6, longitude: 121.05, accuracy: 800 };
+    const EXACT = { latitude: 14.5995, longitude: 120.9842, accuracy: 9 };
+    const gpsCtx = await withPlace(browser, ROUGH);
+    const gps = await gpsCtx.newPage();
+    watch(gps, "agent, rough then exact");
+    await login(gps, "agent", "/agent");                       // this agent is still checked in from part B
+    await gps.locator('[data-checkin-btn="out"]').click();
+    // the button itself says how exact the best answer is so far; the old code never waited
+    const kept = await gps.locator('[data-checkin-btn][data-checkin-live="800"]').waitFor({ timeout: 8000 }).then(() => true, () => false);
+    ok(kept, "Rough first answer (within 800 m): the app keeps looking, it does not save yet");
+    ok(db(`select count(*) from app.agent_checkins where agent_id = '${TEST_AGENT}' and out_at is not null`) === "0", "Nothing is saved while it is still looking");
+    await gpsCtx.setGeolocation(EXACT);
+    await gps.locator('[data-checkin-state="out"] [data-checkin-btn="in"]').waitFor({ timeout: 30000 });
+    ok(db(`select out_lat || ',' || out_lng || ',' || out_accuracy_m from app.agent_checkins where agent_id = '${TEST_AGENT}' and out_at is not null`) === "14.599500,120.984200,9",
+      "Rough answer first, exact answer later: the exact place is saved");
+    // only a rough place can be found (a computer, or a phone deep indoors): it is still saved, after the full wait
+    await gpsCtx.setGeolocation(ROUGH);
+    const t0 = Date.now();
+    await tapCheck(gps, "in");
+    const waited = Date.now() - t0;
+    ok(db(`select in_lat || ',' || in_lng || ',' || in_accuracy_m from app.agent_checkins where agent_id = '${TEST_AGENT}' and out_at is null`) === "14.600000,121.050000,800" && waited >= 10000,
+      `Only a rough answer: saved with "within 800 m" after looking for ${Math.round(waited / 1000)} s (at least 10)`);
+
     ok(errors.length === 0, `No page errors (${errors.join(" | ") || "none"})`);
   } catch (e) {
     console.log("STOPPED:", e.message);

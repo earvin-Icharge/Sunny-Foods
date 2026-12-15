@@ -11,6 +11,10 @@ case "$(cd "$WORK" 2>/dev/null && pwd || echo "$WORK")" in "$ROOT"*) echo "The w
 H=/var/lib/postgresql/sf; PORT=54329; DBNAME=sf_e2e
 mkdir -p "$WORK/files" "$WORK/shots"; cd "$ROOT" || exit 1
 [ -f "$WORK/pids" ] && bash "$ROOT/scripts/e2e/local/stop.sh" "$WORK"
+# a kept build must be one made by this script: a normal build points at another login server, so no test login works (lesson L-030)
+if [ "${SKIP_BUILD:-}" = "1" ] && ! grep -rqs "127.0.0.1:54400" .next/static; then
+  echo "The build in .next was not made for the local test copy. Run again without SKIP_BUILD=1."; exit 1
+fi
 
 # 1. local database
 pg_isready -q -h $H -p $PORT || { rm -f $H/data/postmaster.pid; su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D $H/data -o '-k $H -p $PORT' -l $H/log.txt -w start" >/dev/null; }

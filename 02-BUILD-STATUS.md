@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-15 · build v0.7.0 · branch `build/v1`
+Last updated: 2026-12-15 · build v0.7.1 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -205,9 +205,18 @@ Open questions / later:
 
 **On the test address since 2026-12-15:** migration 0029 is on the real database and v0.7.0 is live (health page answers the pushed commit). Checked as a visitor with `scripts/e2e/t28_visitor_pages.cjs`: 12 checks pass (the three login pages open and fit 360 px; `/agent`, `/portal`, `/staff`, `/staff/agents`, `/staff/hr/agent-checkins` send a visitor to the right login page; no page errors). The real database has 0 check-ins and 0 boss links until Earvin makes the first one.
 
+**Fix 2026-12-15, v0.7.1 (reported by Earvin: "the check in was not able to capture my accurate location"):**
+- What the real database showed: his one check-in was saved as "within 68 m", the very same reading for check in and check out. That is a Wi-Fi / network place, not a GPS one.
+- Cause: the app saved the device's first location answer. A phone gives a rough place first and the exact GPS place some seconds later.
+- Fix (agent home page, Check in / Check out): the app now keeps listening. An exact answer (25 m or better) is saved at once; otherwise it listens for 12 seconds and saves the most exact answer it heard. The button shows "Getting your location…" meanwhile. No text, rule or screen was changed; nothing changed in the database.
+- Checked on the local copy: `t27_boss_apps_checkin.cjs` 60 checks pass. The 4 new ones (rough answer first, exact later: the exact place is saved; nothing saved while looking; only a rough answer: saved after 12 s) fail on the old code. HR tests still pass (t25: 85, t26: 7). Build, lint, types pass.
+- Still true: a computer has no GPS, so a check-in from a computer stays approximate (the list shows "within … m"). Not checked on a real phone yet.
+- Open question to Earvin (asked 2026-12-15): show the agent how exact the saved place was, with his own Map link, and mark approximate places in the HR list? Not built without his OK (it changes what users see).
+
 **Real database compared with the tested copy (2026-12-15):** tables and columns, table rules, indexes, access rules and triggers are identical. All 21 database functions of migration 0029 are identical. 16 older functions (order placing, dashboard, price quote and others, from the first build) show a different fingerprint only because the copy on the real database was stored without its explanation lines (comments) and with different line spacing; with comments and spacing taken out, all 16 are identical. No rule differs. Tip for the next comparison: fingerprint functions with comments and spacing removed.
 
 - Lessons review done: 2026-12-15 (boss apps + check-in), 1 new lesson: L-035 (a step for Earvin written without looking at the form's starting state; repeat of the Top Rule "NEVER assume", guard in t27). 1 repeat: L-021 x2 (a one-off picture script waited for an invisible field; guard `scripts/e2e/t28_visitor_pages.cjs`, new Top Rule).
+- Lessons review done: 2026-12-15 (check-in location fix), 1 new lesson: L-036 (the first location answer was saved; repeat x11 of the Top Rule "NEVER assume", rule made stricter, guard: t27 part F). 1 repeat: L-030 x3 (kept build not made for the local copy; guard in start.sh). L-007 moved to Archive (50 active lessons).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

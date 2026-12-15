@@ -24,7 +24,7 @@ export function VoucherForm({ voucher, targets, products, categories, tiers, cus
   const t = useTranslations("vouchers");
   const tc = useTranslations("common");
   const router = useRouter();
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const v = (k: string) => (voucher?.[k] ?? "") as string;
   const [type, setType] = useState(v("type") || "pct_order");
   const [audience, setAudience] = useState(v("audience") || "all");
@@ -33,7 +33,7 @@ export function VoucherForm({ voucher, targets, products, categories, tiers, cus
   const chosen = useMemo(() => new Set(targets.map((x) => x.id)), [targets]);
   const filteredCustomers = customers.filter((c) => !custQ || c.name.toLowerCase().includes(custQ.toLowerCase()));
   return (
-    <form className="grid gap-4" action={(fd) => run(() => saveVoucher((voucher?.id as string) ?? null, fd), {
+    <form className="grid gap-4" onSubmit={submit((fd) => saveVoucher((voucher?.id as string) ?? null, fd), {
       undo: Boolean(voucher), onDone: (id) => router.push(`/staff/vouchers/${id}`),
     })}>
       <fieldset disabled={!canEdit} className="grid gap-4">

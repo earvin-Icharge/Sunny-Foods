@@ -8,10 +8,10 @@ import { saveTier } from "./actions";
 export function TierForm({ tier }: { tier: Record<string, unknown> | null }) {
   const t = useTranslations("pricing");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const [kind, setKind] = useState(String(tier?.kind ?? "percent"));
   return (
-    <form className="grid gap-3 sm:grid-cols-4" action={(fd) => run(() => saveTier((tier?.id as string) ?? null, fd), { undo: Boolean(tier) })}>
+    <form className="grid gap-3 sm:grid-cols-4" onSubmit={submit((fd) => saveTier((tier?.id as string) ?? null, fd), { undo: Boolean(tier) })}>
       <Field label={tc("name")} className="sm:col-span-2"><Input name="name" required defaultValue={String(tier?.name ?? "")} /></Field>
       <Field label={t("kind")}>
         <Select name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>

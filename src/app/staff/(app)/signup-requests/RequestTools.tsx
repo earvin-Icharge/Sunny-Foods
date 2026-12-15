@@ -12,7 +12,7 @@ export function RequestCard({ req, roles, teams, canDecide }: {
   req: Req; roles: { key: string; name: string }[]; teams: { id: string; name: string }[]; canDecide: boolean;
 }) {
   const t = useTranslations("signupRequests");
-  const { run, pending } = useAction();
+  const { run, submit, pending } = useAction();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const defaultRole = req.area === "agent" ? (req.agent_type ?? "agent") : "office";
@@ -31,7 +31,7 @@ export function RequestCard({ req, roles, teams, canDecide }: {
         <div className="text-xs text-brown/60">{new Date(req.created_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</div>
       </div>
       {canDecide && !rejecting && (
-        <form className="grid gap-3 sm:grid-cols-3" action={(fd) => run(() => approveSignup(req.id, fd), { success: t("approved") })}>
+        <form className="grid gap-3 sm:grid-cols-3" onSubmit={submit((fd) => approveSignup(req.id, fd), { success: t("approved") })}>
           <Field label={t("role")}>
             <Select name="role_key" required defaultValue={defaultRole}>{roles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</Select>
           </Field>

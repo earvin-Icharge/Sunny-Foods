@@ -15,7 +15,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS take browser pictures and checks with the scripts in scripts/e2e (they use lib.cjs); NEVER write a one-off browser script outside the repo, and wait only for things a person can see (":visible") (L-021, repeated).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 11 times: L-005, L-011, L-020, L-022, L-024, L-027, L-029, L-031, L-032, L-035, L-036.
+- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 14 times: L-005, L-011, L-020, L-022, L-024, L-027, L-029, L-031, L-032, L-035, L-036, L-038, L-039, L-042.
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; ALWAYS open each screen (screenshot or its code) and write its boxes as they are when it opens (already ticked, already filled) before sending the steps (L-035); and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - ALWAYS make a script check every file it creates and every program it starts before its next step; NEVER report success from the last step alone (L-030, repeated).
 - NEVER send a file through the app server (Vercel refuses any request above 4.5 MB); ALWAYS send it from the browser straight to file storage with a one-time upload link, then check the stored file on the server (L-031).
@@ -117,29 +117,11 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS use jsonb_typeof(x) = 'object' to test JSON values, and ALWAYS test the "nothing entered" case too.
 - Check: smoke.sql has a no-voucher order (regression line at the bottom).
 
-### L-003 · 2026-11-25 · Phase 1 · [ui]
-- What happened: First build failed: "Cannot apply unknown utility class btn".
-- Root cause: Tailwind v4 needs @utility for custom classes used inside @apply (v3 habit).
-- Rule: ALWAYS define shared CSS classes with @utility in globals.css (Tailwind v4).
-- Check: npm run build passes.
-
 ### L-005 · 2026-11-26 · Phase 17 · [env]
 - What happened: App could not reach the database ("tenant/user not found").
 - Root cause: Guessed the pooler address (aws-1) instead of checking it.
 - Rule: NEVER guess connection addresses; for this project the pooler is aws-0-ap-southeast-1.pooler.supabase.com:6543.
 - Check: Vercel build log shows "DB check: OK" (scripts/check-db.mjs).
-
-### L-006 · 2026-11-26 · Phase 17 · [other]
-- What happened: The health-check route was never created, but I reported it as added.
-- Root cause: A long `a && b && c; d` command stopped at a failed step (local DB down) and later steps ran anyway.
-- Rule: NEVER chain unrelated steps with &&/; in one command; ALWAYS confirm a new file exists (git status) before saying it is done.
-- Check: git status shows the file; the route answers on the test address.
-
-### L-008 · 2026-11-26 · D7 APK · [deploy]
-- What happened: The APK build failed twice on GitHub and the error could not be read from this session.
-- Root cause: Used an extra setup action (setup-android) that GitHub's runner did not need; no failure report was built in.
-- Rule: ALWAYS give CI jobs a step that reports the failing step as an error note; ALWAYS use the runner's preinstalled Android SDK.
-- Check: Check runs for the commit show success, and the Releases page lists 3 APKs.
 
 ### L-010 · 2026-11-26 · Sign-up approval · [database]
 - What happened: "Approve" on Sign-up requests failed ("linked to other records") on the test address.
@@ -167,12 +149,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: Browser test logs in with the page script OFF, and "/staff?li=1" without a login shows the "did not keep the login" message.
 - Confirmed 2026-11-27: the boss's computer opens links in Internet Explorer (no page script, no modern styling). Guard added: proxy shows a plain "use Chrome or Edge" page (4 languages, Open-in-Edge button) to Internet Explorer. Asking for a screenshot of his browser/phone: see the "Working with Earvin" rules.
 
-### L-015 · 2026-12-01 · Download page · [ui]
-- What happened: Lint failed ("Avoid calling setState() directly within an effect") in the new "Get the Android app" link.
-- Root cause: Read a browser-only value (inside the Android app or not) with useEffect + setState.
-- Rule: ALWAYS read browser-only values with useSyncExternalStore (server value = false), NEVER setState directly inside useEffect.
-- Check: npm run lint passes.
-
 ### L-017 · 2026-12-01 · Packing + staff orders · [server]
 - What happened: A changed packed quantity was never saved (no error, the boss was never told), and staff New order / Edit order used the same broken code. Found by the first full click-through of short packing.
 - Root cause: `${JSON.stringify(x)}::jsonb` with the postgres.js driver sends a JSON *string*, so the database read nothing from it. The SQL tests passed real JSON, so they could not see it; these screens had never been clicked through.
@@ -184,12 +160,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: The mobile was filled only from the driver's profile (empty), not from their last delivery like the car.
 - Rule: ALWAYS fill every remembered field from the same fallbacks (form → profile → last record), and test a profile with empty fields.
 - Check: smoke.sql "staff driver: car and plate from last delivery" asserts name, mobile, car and plate.
-
-### L-019 · 2026-12-03 · Driver details · [testing]
-- What happened: The new smoke test stopped at its clean-up step ("Hard delete is blocked on deliveries").
-- Root cause: Business tables block real deletes (Trash rule); the test used DELETE.
-- Rule: ALWAYS clean up test rows on business tables with deleted_at = now(), NEVER DELETE.
-- Check: The full smoke run ends with "flow fixes OK".
 
 ### L-021 · 2026-12-07 · v0.5.0 click-through · [testing] · REPEATED x2
 - What happened: The product test stopped for 30 s trying to scroll to a hidden form field; later, lint failed on the new test files (require()).
@@ -224,12 +194,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS search supabase/sample and supabase/tests for every caller of a database function when its rules change, and run them.
 - Check: supabase/tests/remove_test_data_check.sh runs the loader on a local copy and ends with "CLEAN-UP CHECK OK".
 
-### L-027 · 2026-12-15 · Go-live clean-up · [testing] · REPEATED x6 (Top Rule "NEVER assume")
+### L-027 · 2026-12-15 · Go-live clean-up · [testing] · REPEATED x6 (Top Rule "NEVER assume") · REPEATED x2
 - What happened: My clean-up test needed 3 tries: test rows missed a required column, and one comparison counted rows at the wrong moment. Two look-up queries also failed on a system column type. The clean-up itself was right; nothing reached the real database until the test passed.
 - Root cause: I wrote test rows and look-up queries from memory instead of reading the table's columns first.
 - Rule: ALWAYS read a table's required columns (information_schema) before writing rows for it, and ALWAYS cast system "char" columns to text before joining them into text.
 - Check: The test's own data loads in one step, and the test stops with a clear message if it does not.
 - Guard (already in place, it caught this): every script for the real database runs on a local copy first; remove_test_data_check.sh stops at "test logins did not load".
+- Repeat 2, 2026-12-15 (t31 staff forms): the test wrote to "app.materials"; the table is app.packaging_materials. My column check for it came back EMPTY and I read that as "no required columns". Stricter rule: ALWAYS treat an empty answer from a table look-up as "table not found" and stop; copy table names from the screen's own save code. Guard (in the repo): t31 reads the table names from the app's save code paths it tests, and the test stops on any database error.
 
 ### L-028 · 2026-12-15 · HR part · [database]
 - What happened: An Admin with Master Control could not save any access change ("record new has no field user_id"). An old fault from the first build, found by the new HR tests.
@@ -298,6 +269,36 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: Every browser test clicked only the save that works; none tried a refused save or tried to walk around a forced step.
 - Rule: ALWAYS test each save once refused (the typed text must still be there) and each forced step once by typing the next address directly.
 - Check: scripts/e2e/t29_add_agent_login.cjs prints both as KNOWN GAP (G12, G13) until fixed. The fix waits for Earvin's OK (it changes what users see). Cross-app.
+
+### L-038 · 2026-12-15 · Agent adds customers · [testing] · REPEATED x12 (Top Rule "NEVER assume")
+- What happened: The new database test stopped at its set-up ("Not allowed."): I let the office login add stock, but only the boss may.
+- Root cause: I wrote the set-up from memory instead of reading the function's permission check (stock_in needs inventory level 2).
+- Rule: ALWAYS read the permission line of every function a test calls, and copy the set-up from an existing test block that already passes.
+- Check: smoke.sql ends with "agent customers OK" on a fresh local copy.
+
+### L-039 · 2026-12-15 · Agent sample data · [database] · REPEATED x13 (Top Rule "NEVER assume")
+- What happened: The new sample-data script stopped on its local check ("Driver not found."): it used the boss as the driver.
+- Root cause: I copied a line from the old sample script, which had only ever run with a test driver login, and did not read assign_delivery's rule (driver login must have the driver role; a hired driver goes by name).
+- Rule: ALWAYS read the rules of every function a copied script calls, and run it on a local copy set up like the real system (same logins, same empty tables) before the real one.
+- Check: bash supabase/tests/sample_agent_demo_check.sh ends with "AGENT SAMPLE CHECK OK" (guard in the repo; it sets up the real system's state: one Owner, his agent record, nothing else).
+
+### L-040 · 2026-12-15 · Add agent by hand · [testing]
+- What happened: t29 (add agent) stopped when run after t27 ("This already exists."). It had passed alone. It found an old fault: the referral code made from a name's first word was not unique ("Juan Cruz" after "Juan Santos" failed with an unclear message).
+- Root cause: I ran t29 only on a copy where no other agent's name started with the same word, so neither the test nor the app was tried with a clash.
+- Rule: ALWAYS run all browser tests one after another on one local copy before trusting any; ALWAYS make a generated code check for clashes (add -2, -3) and give a clear message when a typed one is taken.
+- Check: t29 passes after t27 on the same copy and expects AG-TEST-2 there.
+
+### L-041 · 2026-12-15 · Staff forms check · [server]
+- What happened: Settings > General could not be saved while "Free delivery over" was empty ("Something went wrong"). An old fault since v0.4.0, found by the new staff-forms click-through.
+- Root cause: tx.json(null) sends no value at all (SQL NULL), not a stored "nothing" (JSON null), and the settings table refuses an empty value; no test ever saved that page with a box left empty.
+- Rule: ALWAYS wrap a JSON value that can be empty in coalesce(x::jsonb, 'null'::jsonb) before saving it, and ALWAYS click each save once with its optional boxes empty.
+- Check: scripts/e2e/t31_staff_forms.cjs "General settings saved" (fails on the old code: the screen said "Something went wrong").
+
+### L-042 · 2026-12-15 · Staff forms check · [testing] · REPEATED x14 (Top Rule "NEVER assume")
+- What happened: The new staff-forms test stopped 3 times on forms that were not on the screen yet: a fold, the "+ Record payment" button and the "+ Add staff" button. The app was right.
+- Root cause: I assumed every "add" form is open when its page opens, instead of reading how the screen shows it.
+- Rule: ALWAYS read the screen's code for how a form opens (fold, button, already open) before a test fills it, and open it the way a person would (data-open-* marker).
+- Check: t31 opens each form from its own button or fold and passes on a fresh copy after t30.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -497,3 +498,33 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: NEVER rewrite a whole message file to add keys; insert only the new lines.
 - Check: git diff --stat messages/ shows only the added lines.
 - Archived 2026-12-15: covered by X-006 (never let a script rewrite a whole file; it lists this case).
+### L-003 · 2026-11-25 · Phase 1 · [ui]
+- What happened: First build failed: "Cannot apply unknown utility class btn".
+- Root cause: Tailwind v4 needs @utility for custom classes used inside @apply (v3 habit).
+- Rule: ALWAYS define shared CSS classes with @utility in globals.css (Tailwind v4).
+- Check: npm run build passes.
+- Archived 2026-12-15: caught automatically (npm run build fails on it).
+### L-015 · 2026-12-01 · Download page · [ui]
+- What happened: Lint failed ("Avoid calling setState() directly within an effect") in the new "Get the Android app" link.
+- Root cause: Read a browser-only value (inside the Android app or not) with useEffect + setState.
+- Rule: ALWAYS read browser-only values with useSyncExternalStore (server value = false), NEVER setState directly inside useEffect.
+- Check: npm run lint passes.
+- Archived 2026-12-15: caught automatically (npm run lint fails on it).
+### L-006 · 2026-11-26 · Phase 17 · [other]
+- What happened: The health-check route was never created, but I reported it as added.
+- Root cause: A long `a && b && c; d` command stopped at a failed step (local DB down) and later steps ran anyway.
+- Rule: NEVER chain unrelated steps with &&/; in one command; ALWAYS confirm a new file exists (git status) before saying it is done.
+- Check: git status shows the file; the route answers on the test address.
+- Archived 2026-12-15: covered by L-030 and its Top Rule (a script checks every file and program before its next step).
+### L-008 · 2026-11-26 · D7 APK · [deploy]
+- What happened: The APK build failed twice on GitHub and the error could not be read from this session.
+- Root cause: Used an extra setup action (setup-android) that GitHub's runner did not need; no failure report was built in.
+- Rule: ALWAYS give CI jobs a step that reports the failing step as an error note; ALWAYS use the runner's preinstalled Android SDK.
+- Check: Check runs for the commit show success, and the Releases page lists 3 APKs.
+- Archived 2026-12-15: done; the APK build has its failure-report step and uses the runner's Android SDK (.github/workflows).
+### L-019 · 2026-12-03 · Driver details · [testing]
+- What happened: The new smoke test stopped at its clean-up step ("Hard delete is blocked on deliveries").
+- Root cause: Business tables block real deletes (Trash rule); the test used DELETE.
+- Rule: ALWAYS clean up test rows on business tables with deleted_at = now(), NEVER DELETE.
+- Check: The full smoke run ends with "flow fixes OK".
+- Archived 2026-12-15: caught automatically (the database refuses DELETE on business tables with a clear message).

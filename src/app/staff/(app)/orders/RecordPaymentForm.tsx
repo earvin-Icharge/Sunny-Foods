@@ -12,12 +12,12 @@ const METHODS = ["cash", "cod", "bank_transfer", "gcash", "maya", "cheque", "sal
 export function RecordPaymentForm({ orderId, balance, compact }: { orderId: string; balance: number | null; compact?: boolean }) {
   const t = useTranslations("payments");
   const tb = useTranslations("orderBreakdown");
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const [open, setOpen] = useState(!compact);
   const [key, setKey] = useState(0);
-  if (!open) return <button className="btn-secondary btn-sm" onClick={() => setOpen(true)}>+ {t("recordPayment")}</button>;
+  if (!open) return <button type="button" data-open-payment className="btn-secondary btn-sm" onClick={() => setOpen(true)}>+ {t("recordPayment")}</button>;
   return (
-    <form key={key} className="grid gap-3 sm:grid-cols-2" action={(fd) => run(() => recordPayment(orderId, fd), {
+    <form key={key} className="grid gap-3 sm:grid-cols-2" onSubmit={submit((fd) => recordPayment(orderId, fd), {
       success: t("paymentRecorded"), onDone: () => { setKey((k) => k + 1); if (compact) setOpen(false); },
     })}>
       <label><span className="label">{t("amount")}</span>

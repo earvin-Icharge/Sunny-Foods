@@ -5,21 +5,20 @@
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { chromium, BASE, OUT, testAccount, newContext, login, openExact, clickTo, clickSave, fits360, ok, failures } = require("./lib.cjs");
-// Two old faults this test found on 2026-12-15 (build status: gaps G12 and G13). The fix changes what users see, so it waits for
-// Earvin's OK. Until then they are printed as KNOWN GAP and do not fail the test; when fixed, turn each gap() into ok().
-const gap = (fixed, id, msg) => console.log(`${fixed ? "FIXED (turn this line into ok())" : "KNOWN GAP"} ${id}: ${msg}`);
+// Two old faults this test found on 2026-12-15 (gaps G12 and G13) were fixed in v0.8.0 with Earvin's OK; both are real checks now.
 if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(BASE)) throw new Error("t29 makes an agent and a login: run it on the local test copy only.");
 const db = (sql) => execFileSync("psql", ["-h", "/var/lib/postgresql/sf", "-p", "54329", "-U", "postgres", "-d", "sf_e2e", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" }).trim();
 const EMAIL = "test+newagent@example.com";   // agents may use any email address
 const NAME = "TEST New Agent";
 if (db(`select count(*) from app.agents where email = '${EMAIL}'`) !== "0") throw new Error("The test agent is already there. Start a fresh local copy first.");
 
+let boss = null;
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
   try {
     // ---------------- A. the boss adds the agent ----------------
-    const boss = await (await newContext(browser)).newPage();
+    boss = await (await newContext(browser)).newPage();
     boss.on("pageerror", (e) => errors.push(`boss: ${e}`));
     await login(boss, "owner", "/staff");
     await openExact(boss, "/staff/agents");
@@ -48,20 +47,23 @@ if (db(`select count(*) from app.agents where email = '${EMAIL}'`) !== "0") thro
 
     // what he typed must still be there after a refused save (he should only have to add the email)
     const kept = await form.locator('input[name="name"]').inputValue();
-    gap(kept === NAME, "G12", `after a refused save the typed name should still be in the form (it is "${kept}")`);
-    await form.locator('input[name="name"]').fill(NAME);
+    ok(kept === NAME, `After a refused save the typed name is still in the form (G12; it is "${kept}")`);
+    // the code is made from the first word of the name; when another agent already has it, the app adds -2
+    const CODE = db("select count(*) from app.agents where referral_code = 'AG-TEST'") === "0" ? "AG-TEST" : "AG-TEST-2";
     await form.locator('input[name="email"]').fill(EMAIL);
     await form.locator('input[name="default_rate"]').fill("5");
     await clickSave(boss, form.locator("button.btn-primary"));
-    await boss.locator("main div.font-mono").waitFor({ timeout: 20000 });   // the box with the email and the temporary password (not read)
+    // the result itself: the box with the email and the temporary password (not read), or the app's red message
+    await boss.locator("main div.font-mono, div.fixed.inset-x-0 div.bg-st-problem").first().waitFor({ timeout: 20000 });
+    if (await boss.locator("main div.font-mono").count() === 0) throw new Error(`Save refused: ${await boss.locator("div.fixed.inset-x-0 div.bg-st-problem").last().innerText()}`);
     ok(await fits360(boss), "'Login created' card fits 360 px");
     await boss.locator("main div.font-mono").evaluate((el) => { el.textContent = "(email and temporary password: hidden in this picture)"; });
     await boss.screenshot({ path: path.join(OUT, "t29_login_created.png"), fullPage: true });
     const row = db(`select a.id || '|' || a.referral_code || '|' || a.default_rate || '|' || a.status || '|' || p.role_key || '|' || p.must_change_password || '|' || (p.agent_id = a.id)
       from app.agents a join app.profiles p on p.id = a.profile_id where a.email = '${EMAIL}'`);
     const [agentId, ...rest] = row.split("|");
-    ok(/^[0-9a-f-]{36}$/.test(agentId) && /^AG-TEST\|5(\.0+)?\|active\|agent\|true\|true$/.test(rest.join("|")),
-      `Agent saved with a login: code made from the name, rate 5, active, role agent, must change the password (${rest.join("|")})`);
+    ok(/^[0-9a-f-]{36}$/.test(agentId) && new RegExp(`^${CODE}\\|5(\\.0+)?\\|active\\|agent\\|true\\|true$`).test(rest.join("|")),
+      `Agent saved with a login: code ${CODE} made from the name (unique), rate 5, active, role agent, must change the password (${rest.join("|")})`);
     ok(db(`select count(*) from auth.users u join app.profiles p on p.id = u.id where p.agent_id = '${agentId}'`) === "1", "The login itself was made and linked to the agent");
     await clickTo(boss, boss.locator("main .card button.btn-primary"), `/staff/agents/${agentId}`);
     ok((await boss.locator("main h1").first().innerText()).includes(NAME), "'Open agent' opens the new agent's page");
@@ -79,7 +81,12 @@ if (db(`select count(*) from app.agents where email = '${EMAIL}'`) !== "0") thro
     await clickTo(agent, agent.locator("main form button.btn-primary").first(), "/agent/reset-password");
     ok(true, "New agent: the first login goes to 'set a new password'");
     await agent.goto(`${BASE}/agent`);
-    gap(new URL(agent.url()).pathname !== "/agent" || await agent.locator("[data-checkin-btn]").count() === 0, "G13", "a new agent should not be able to skip 'set a new password' by typing the home address");
+    ok(new URL(agent.url()).pathname === "/agent/reset-password" && await agent.locator("[data-checkin-btn]").count() === 0,
+      `New agent: typing the home address goes back to 'set a new password' (G13; he is at ${new URL(agent.url()).pathname})`);
+    await agent.goto(`${BASE}/agent/customers`);
+    ok(new URL(agent.url()).pathname === "/agent/reset-password", "New agent: no other page opens before the new password is set");
+    const feed = await agent.request.get(`${BASE}/api/notifications`);
+    ok(feed.status() === 401, `New agent: no data is given before the new password is set (notifications answered ${feed.status()})`);
     await openExact(agent, "/agent/reset-password");
     const pws = agent.locator('main form input[type="password"]');
     await pws.nth(0).fill(pw); await pws.nth(1).fill(pw);
@@ -110,6 +117,11 @@ if (db(`select count(*) from app.agents where email = '${EMAIL}'`) !== "0") thro
     ok(errors.length === 0, `No page errors (${errors.join(" | ") || "none"})`);
   } catch (e) {
     console.log("STOPPED:", e.message.split("\n")[0]);
+    if (boss) {   // what the boss saw when it stopped (main text only; the temporary password box is never on screen here)
+      await boss.screenshot({ path: path.join(OUT, "t29_stopped.png"), fullPage: true }).catch(() => {});
+      console.log("Boss page at stop:", (await boss.locator("main").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300));
+      console.log("Messages at stop:", (await boss.locator("div.fixed.inset-x-0").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300));
+    }
     process.exitCode = 1;
   } finally {
     await browser.close();

@@ -10,14 +10,14 @@ const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 export function GeneralForm({ s, canEdit }: { s: Record<string, unknown>; canEdit: boolean }) {
   const t = useTranslations("settings");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const fees = (s.delivery_fees ?? {}) as Record<string, number>;
   const company = (s.company ?? {}) as Record<string, string>;
   const noDays = (s.no_delivery_weekdays ?? []) as number[];
   const windows = (s.time_windows ?? []) as string[];
   const n = (k: string) => (s[k] === null || s[k] === undefined ? "" : String(s[k]));
   return (
-    <form className="grid gap-4" action={(fd) => run(() => saveGeneralSettings(fd))}>
+    <form className="grid gap-4" onSubmit={submit((fd) => saveGeneralSettings(fd))}>
       <fieldset disabled={!canEdit} className="grid gap-4">
         <section className="card grid gap-4 sm:grid-cols-2">
           <h2 className="text-lg font-bold sm:col-span-2">{t("vatTitle")}</h2>

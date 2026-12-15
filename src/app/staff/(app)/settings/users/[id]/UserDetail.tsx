@@ -12,9 +12,9 @@ export function UserProfileForm({ id, profile, roles, teams, canEdit }: {
 }) {
   const t = useTranslations("settings");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   return (
-    <form className="card grid gap-3 sm:grid-cols-2" action={(fd) => run(() => updateUser(id, fd), { undo: true })}>
+    <form className="card grid gap-3 sm:grid-cols-2" onSubmit={submit((fd) => updateUser(id, fd), { undo: true })}>
       <fieldset disabled={!canEdit} className="contents">
         <Field label={t("name")}><Input name="full_name" defaultValue={profile.full_name} /></Field>
         <Field label={tc("phone")}><Input name="phone" defaultValue={profile.phone} /></Field>
@@ -42,7 +42,7 @@ export function UserButtons({ id, active, canViewAs }: { id: string; active: boo
 const AGENT_CHOICES: Record<string, string[]> = {
   ag_products: ["all", "categories"], ag_categories: [], ag_prices: ["hidden", "regular", "customer"], ag_stock: ["hidden", "badge", "exact"],
   ag_customer: ["name", "contact", "address", "balance"], ag_orders: ["status", "full"], ag_commission: ["amount", "breakdown"],
-  ag_leaderboard: ["hidden", "own", "full"], ag_act_order: ["on", "off"], ag_act_refer: ["on", "off"], ag_act_voucher: ["on", "off"], ag_act_reports: ["on", "off"],
+  ag_act_order: ["on", "off"], ag_act_refer: ["on", "off"], ag_act_voucher: ["on", "off"], ag_act_reports: ["on", "off"],
 };
 
 /** Per-person overrides: highlighted when different from the role; "Reset to role default". */

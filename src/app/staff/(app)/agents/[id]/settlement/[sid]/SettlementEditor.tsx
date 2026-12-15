@@ -16,7 +16,7 @@ export function SettlementEditor({ sid, status, canEdit, unpaidTotal, decisions,
 }) {
   const t = useTranslations("agents");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { run, submit, pending } = useAction();
   const [rows, setRows] = useState<D[]>(decisions);
   const [decision, setDecision] = useState(commissionDecision);
   const [confirm, setConfirm] = useState("");
@@ -26,7 +26,7 @@ export function SettlementEditor({ sid, status, canEdit, unpaidTotal, decisions,
   const cname = (id: string) => customers.find((c) => c.id === id)?.name ?? id;
   return (
     <div className="grid gap-4">
-      <form className="grid gap-4" action={(fd) => { fd.set("decisions", JSON.stringify(rows)); run(() => saveSettlement(sid, fd)); }}>
+      <form className="grid gap-4" onSubmit={submit((fd) => { fd.set("decisions", JSON.stringify(rows)); return saveSettlement(sid, fd); })}>
         <fieldset disabled={!editable} className="grid gap-4">
           <div className="card">
             <h2 className="mb-1 font-bold">{t("customerDecisions")}</h2>

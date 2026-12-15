@@ -17,7 +17,7 @@ export function StockForm({ mode, products, materials, batches, today }: {
   const t = useTranslations("inventory");
   const tc = useTranslations("common");
   const router = useRouter();
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const toast = useToast();
   const [type, setType] = useState<"product" | "material">("product");
   const [item, setItem] = useState("");
@@ -27,7 +27,7 @@ export function StockForm({ mode, products, materials, batches, today }: {
   const storage = list.find((i) => i.id === item)?.storage;
   const itemBatches = batches.filter((b) => b.itemId === item);
   return (
-    <form className="card grid max-w-2xl gap-4" action={(fd) => run(() => (mode === "in" ? stockIn(fd) : adjustStock(fd)), {
+    <form className="card grid max-w-2xl gap-4" onSubmit={submit((fd) => (mode === "in" ? stockIn(fd) : adjustStock(fd)), {
       success: mode === "in" ? t("stockedIn") : undefined,
       onDone: (res) => { if (mode === "adjust" && res === "pending_approval") toast.show(t("waitingApproval")); router.push("/staff/inventory"); },
     })}>

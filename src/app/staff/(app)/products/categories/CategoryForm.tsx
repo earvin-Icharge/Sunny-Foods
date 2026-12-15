@@ -7,10 +7,10 @@ import { saveCategory } from "../actions";
 export function CategoryForm({ category }: { category: Record<string, unknown> | null }) {
   const t = useTranslations("products");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const v = (k: string) => (category?.[k] ?? "") as string;
   return (
-    <form className="grid gap-3 sm:grid-cols-2" action={(fd) => run(() => saveCategory((category?.id as string) ?? null, fd))}>
+    <form className="grid gap-3 sm:grid-cols-2" onSubmit={submit((fd) => saveCategory((category?.id as string) ?? null, fd))}>
       <Field label={t("nameEn")}><Input name="name" required defaultValue={v("name")} /></Field>
       <Field label={t("nameZhHans")}><Input name="name_zh_hans" defaultValue={v("name_zh_hans")} /></Field>
       <Field label={t("nameZhHant")}><Input name="name_zh_hant" defaultValue={v("name_zh_hant")} /></Field>

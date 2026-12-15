@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getReadySession } from "@/lib/auth";
 import { asUser } from "@/lib/db";
 import { can } from "@/lib/perms";
 import { signedUrl } from "@/lib/storage";
@@ -11,7 +11,7 @@ const answer = (text: string, status: number) => new NextResponse(text, { status
 // who may see it (HR and the boss; never the person's own record). The link to the file works for 60 seconds.
 export async function GET(_req: Request, ctx: RouteContext<"/staff/hr/discipline/[id]/file">) {
   const { id } = await ctx.params;
-  const s = await getSession();
+  const s = await getReadySession();
   if (!s || s.area !== "internal") return answer("Please log in.", 401);
   if (!can(s.perms, "hr") || !UUID.test(id)) return answer("Not allowed.", 403);
   const path = await asUser(s, async (tx) => {

@@ -44,12 +44,12 @@ export function LinkCustomerForm({ agentId, customers }: { agentId: string; cust
 
 export function TransferForm({ fromAgentId, customers, agents }: { fromAgentId: string; customers: Opt[]; agents: Opt[] }) {
   const t = useTranslations("agents");
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const [customer, setCustomer] = useState("");
   const [split, setSplit] = useState(false);
   const name = customers.find((c) => c.id === customer)?.name ?? "";
   return (
-    <form className="card grid gap-3 sm:grid-cols-2" action={(fd) => run(() => transferCustomer(fd))}>
+    <form className="card grid gap-3 sm:grid-cols-2" onSubmit={submit((fd) => transferCustomer(fd))}>
       <h2 className="font-bold sm:col-span-2">{t("transferTitle")}</h2>
       <p className="text-sm text-brown/70 sm:col-span-2">{t("transferHelp")}</p>
       <input type="hidden" name="from_agent_id" value={fromAgentId} />

@@ -20,7 +20,7 @@ export function DeliveryCard({ d, isDriver, canAct, canPickup, canOpenOrder, dri
   const t = useTranslations("deliveries");
   const tb = useTranslations("orderBreakdown");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { run, submit, pending } = useAction();
   const [open, setOpen] = useState(d.focus);
   const pickup = d.method === "pickup";
   const mapUrl = d.lat !== null && d.lng !== null ? `https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}`
@@ -65,7 +65,7 @@ export function DeliveryCard({ d, isDriver, canAct, canPickup, canOpenOrder, dri
         <button className="btn-primary" onClick={() => setOpen(true)}>{pickup ? `✓ ${t("markPickedUp")}` : `✓ ${t("markDelivered")}`}</button>
       )}
       {canDeliver && open && (
-        <form className="grid gap-3 rounded-xl bg-cream-light p-3" action={(fd) => run(() => (handOverOnly ? handOverPickup(d.id, fd) : markDelivered(d.id, pickup, fd)), { success: t("deliveredDone") })}>
+        <form className="grid gap-3 rounded-xl bg-cream-light p-3" onSubmit={submit((fd) => (handOverOnly ? handOverPickup(d.id, fd) : markDelivered(d.id, pickup, fd)), { success: t("deliveredDone") })}>
           <PhotoInput name="proof" required={!pickup} label={pickup ? t("proofOptional") : t("proofRequired")} />
           {handOverOnly ? (collectCash && <p className="rounded-lg bg-gold/20 p-2 text-sm">{t("cashByOffice")}</p>) : (
             <label><span className="label">{t("collected")}</span>

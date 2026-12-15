@@ -39,7 +39,7 @@ export function ApproveAll({ ids }: { ids: string[] }) {
 export function PayoutRowActions({ id, status }: { id: string; status: string }) {
   const t = useTranslations("agents");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { run, submit, pending } = useAction();
   const [paying, setPaying] = useState(false);
   if (status === "draft") return (
     <div className="flex gap-2">
@@ -55,7 +55,7 @@ export function PayoutRowActions({ id, status }: { id: string; status: string })
     </div>
   );
   return (
-    <form className="grid w-full gap-3 rounded-xl bg-cream-light p-3 sm:grid-cols-3" action={(fd) => run(() => payPayout(id, fd), { onDone: () => setPaying(false) })}>
+    <form className="grid w-full gap-3 rounded-xl bg-cream-light p-3 sm:grid-cols-3" onSubmit={submit((fd) => payPayout(id, fd), { onDone: () => setPaying(false) })}>
       <Field label={t("paidOn")}><Input name="paid_at" type="date" required defaultValue={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" })} /></Field>
       <Field label={t("payoutMethod")}><Select name="method" defaultValue="gcash"><option value="gcash">GCash</option><option value="bank">{t("bank")}</option><option value="cash">{t("cash")}</option></Select></Field>
       <Field label={t("reference")}><Input name="reference" required /></Field>

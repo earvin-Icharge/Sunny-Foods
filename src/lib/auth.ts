@@ -115,10 +115,24 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
   return { ...real, realUserId: realId, viewAs: false };
 });
 
+/**
+ * A login made by staff starts with a temporary password. Until the person has set a new one, nothing works
+ * but the "set a new password" page (gap G13: it used to be only a redirect after login, which could be skipped).
+ * The boss's read-only "View as" preview of such a person is not affected.
+ */
+export const passwordPending = (s: SessionUser | null): boolean => Boolean(s && s.mustChangePassword && !s.viewAs);
+
+/** The current user for data routes and saves: nobody while the new password is still to be set. */
+export async function getReadySession(): Promise<SessionUser | null> {
+  const s = await getSession();
+  return passwordPending(s) ? null : s;
+}
+
 /** For pages: must be logged in to this area, else go to its login page. */
 export async function requireArea(area: Area): Promise<SessionUser> {
   const s = await getSession();
   if (!s) redirect(`${AREAS[area].prefix}/login`);
+  if (passwordPending(s)) redirect(`${AREAS[s.area].prefix}/reset-password?first=1`);
   // Owner previewing someone ("View as") opened a page of another area: end the preview.
   if (s.viewAs && s.area !== area) redirect("/staff/settings/master-control/stop");
   if (s.area !== area) redirect(`${AREAS[area].prefix}/not-allowed`);

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getReadySession } from "@/lib/auth";
 import { asUser } from "@/lib/db";
 
 // Latest notifications for the bell (own rows only — RLS).
 export async function GET() {
-  const s = await getSession();
+  const s = await getReadySession();
   if (!s) return NextResponse.json({ items: [], unread: 0 }, { status: 401 });
   const data = await asUser(s, async (tx) => {
     const items = await tx`select id, kind, title, body, link, data, read_at, created_at from app.notifications

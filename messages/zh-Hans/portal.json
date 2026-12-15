@@ -26,6 +26,7 @@
   "addToCart": "加入购物车",
   "addedToCart": "{name} 已加入购物车",
   "outOfStock": "缺货",
+  "availableNow": "现有库存：{qty} {unit}", "regularPrice": "原价",
   "viewCart": "查看购物车（{count}）",
   "unit_pack": "包",
   "unit_kg": "公斤",

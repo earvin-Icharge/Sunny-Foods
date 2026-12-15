@@ -38,7 +38,7 @@ export function ApprovePanel({ id, terms, tierId, tiers, permitUrl, referral }: 
       </div>
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         <button className="btn-secondary" disabled={pending} onClick={() => { if (confirm(t("rejectConfirm"))) run(() => approveCustomer(id, pt, tier || null, false), { success: t("rejectedMsg") }); }}>{t("reject")}</button>
-        <button className="btn-primary" disabled={pending} onClick={() => run(() => approveCustomer(id, pt, tier || null, true), { success: t("approvedMsg") })}>✓ {t("approve")}</button>
+        <button data-approve className="btn-primary" disabled={pending} onClick={() => run(() => approveCustomer(id, pt, tier || null, true), { success: t("approvedMsg") })}>✓ {t("approve")}</button>
       </div>
     </div>
   );
@@ -105,7 +105,7 @@ export function AgentLink({ customerId, agentId, agents }: { customerId: string;
 export function UsersPanel({ customerId, users, canAdd, canRemove }: { customerId: string; users: { id: string; name: string; email: string; primary: boolean; active: boolean }[]; canAdd: boolean; canRemove: boolean }) {
   const t = useTranslations("customers");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { run, submit, pending } = useAction();
   const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
   return (
     <div className="card">
@@ -125,7 +125,7 @@ export function UsersPanel({ customerId, users, canAdd, canRemove }: { customerI
         </div>
       )}
       {canAdd && (
-        <form className="mt-3 grid gap-2 sm:grid-cols-3" action={(fd) => run(() => addPortalUser(customerId, fd), { onDone: (d) => setCreated(d) })}>
+        <form className="mt-3 grid gap-2 sm:grid-cols-3" onSubmit={submit((fd) => addPortalUser(customerId, fd), { onDone: (d) => setCreated(d) })}>
           <Input name="full_name" placeholder={tc("name")} required />
           <Input name="email" type="email" placeholder={tc("email")} required />
           <button className="btn-primary" disabled={pending}>+ {t("addUser")}</button>
@@ -138,7 +138,7 @@ export function UsersPanel({ customerId, users, canAdd, canRemove }: { customerI
 export function AddressesPanel({ customerId, rows, canEdit }: { customerId: string; rows: { id: string; label: string; address: string; isDefault: boolean; lat: number | null; lng: number | null }[]; canEdit: boolean }) {
   const t = useTranslations("customers");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { run, submit, pending } = useAction();
   return (
     <div className="card">
       {rows.length === 0 && <p className="text-sm text-brown/60">{t("noAddresses")}</p>}
@@ -152,7 +152,7 @@ export function AddressesPanel({ customerId, rows, canEdit }: { customerId: stri
         ))}
       </ul>
       {canEdit && (
-        <form className="mt-3 grid gap-2 sm:grid-cols-6" action={(fd) => run(() => saveAddress(customerId, null, fd))}>
+        <form className="mt-3 grid gap-2 sm:grid-cols-6" onSubmit={submit((fd) => saveAddress(customerId, null, fd))}>
           <Input name="label" placeholder={t("addressLabel")} className="sm:col-span-1" />
           <Input name="address" placeholder={tc("address")} required className="sm:col-span-3" />
           <Input name="lat" type="number" step="0.0000001" placeholder={t("lat")} />
@@ -169,7 +169,7 @@ export function AddressesPanel({ customerId, rows, canEdit }: { customerId: stri
 export function EmployeeLimits({ customerId, rows, products, canEdit }: { customerId: string; rows: { id: string; product: string | null; amount: number | null; packs: number | null }[]; products: Opt[]; canEdit: boolean }) {
   const t = useTranslations("customers");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { run, submit, pending } = useAction();
   const [prod, setProd] = useState("");
   return (
     <div className="card">
@@ -183,7 +183,7 @@ export function EmployeeLimits({ customerId, rows, products, canEdit }: { custom
         ))}
       </ul>
       {canEdit && (
-        <form className="mt-3 grid gap-2 sm:grid-cols-3" action={(fd) => run(() => saveEmployeeLimit(customerId, fd))}>
+        <form className="mt-3 grid gap-2 sm:grid-cols-3" onSubmit={submit((fd) => saveEmployeeLimit(customerId, fd))}>
           <Select name="product_id" value={prod} onChange={(e) => setProd(e.target.value)}>
             <option value="">{t("wholeOrderPesos")}</option>
             {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

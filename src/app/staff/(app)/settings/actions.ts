@@ -41,9 +41,11 @@ export async function saveGeneralSettings(fd: FormData) {
       phone: String(fd.get("company_phone") ?? ""), email: String(fd.get("company_email") ?? ""),
     };
     for (const [key, value] of Object.entries(values)) {
+      // An empty box ("no free delivery", "pay first: off") is saved as the stored value null, as the app reads it.
+      // tx.json(null) sends no value at all (SQL NULL), which the settings table refuses (L-041).
       const json = tx.json(value as never);
-      const r = await tx`update app.app_settings set value = ${json} where key = ${key} returning id`;
-      if (!r.length) await tx`insert into app.app_settings (key, value) values (${key}, ${json})`;
+      const r = await tx`update app.app_settings set value = coalesce(${json}::jsonb, 'null'::jsonb) where key = ${key} returning id`;
+      if (!r.length) await tx`insert into app.app_settings (key, value) values (${key}, coalesce(${json}::jsonb, 'null'::jsonb))`;
     }
     return null;
   });

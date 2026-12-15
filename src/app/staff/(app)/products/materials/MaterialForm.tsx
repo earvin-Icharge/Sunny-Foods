@@ -8,10 +8,10 @@ import { saveMaterial } from "../actions";
 export function MaterialForm({ material, showCost }: { material: Record<string, unknown> | null; showCost: boolean }) {
   const t = useTranslations("products");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const v = (k: string) => (material?.[k] ?? "") as string;
   return (
-    <form className="grid gap-3 sm:grid-cols-2" action={(fd) => run(() => saveMaterial((material?.id as string) ?? null, fd))}>
+    <form className="grid gap-3 sm:grid-cols-2" onSubmit={submit((fd) => saveMaterial((material?.id as string) ?? null, fd))}>
       <Field label={t("code")}><Input name="code" required defaultValue={v("code")} /></Field>
       <Field label={t("unit")}><Input name="unit" defaultValue={v("unit") || "pc"} /></Field>
       <Field label={t("nameEn")}><Input name="name" required defaultValue={v("name")} /></Field>

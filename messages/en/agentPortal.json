@@ -5,6 +5,7 @@
   "monthSales": "Sales this month", "commissionEarned": "Commission earned", "commissionPending": "Commission pending", "nextPayout": "Next payout",
   "monthlyTarget": "Monthly target", "myCustomersBtn": "My customers", "inviteBtn": "Invite a customer", "leaderboard": "Ranking this month", "anotherAgent": "Agent",
   "myCustomers": "My customers", "customersCount": "{count} customers", "noCustomers": "No customers linked to you yet.",
+  "addCustomer": "Add customer", "addCustomerHelp": "Sunny Foods approves the new customer and sets its payment terms and prices. After that you can order for it.", "editDetails": "Edit details", "editHelp": "You can change the contact details. Payment terms and prices are set by Sunny Foods.", "saveCustomer": "Save customer", "saveDetails": "Save details", "customerAdded": "Customer added. It waits for Sunny Foods to approve it.", "detailsSaved": "Details saved.", "waitingApproval": "Waiting for Sunny Foods to approve. You can order once it is approved.", "deliveryAddress": "Delivery address", "noCustomersAdd": "No customers linked to you yet. Tap \"Add customer\" to add one.",
   "inactive30": "No order 30+ days", "lastOrder": "Last order", "unpaid": "Unpaid", "deliveryOn": "delivery",
   "source_portal": "by customer", "source_agent": "by agent", "source_staff": "by Sunny Foods",
   "orders": "Orders", "filter": "Show", "noOrders": "No orders.", "placed": "Order {no} placed for {name}.", "pickCustomer": "Choose a customer",

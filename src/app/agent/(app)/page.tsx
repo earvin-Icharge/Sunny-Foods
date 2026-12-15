@@ -12,18 +12,18 @@ const clock = (d: unknown) => new Date(d as string | Date).toLocaleTimeString("e
 export const metadata = { title: "Home" };
 
 // Tracker home (Spec 7.14): this month's sales, commission earned / pending, next payout, target progress.
+// The "Ranking this month" card was removed on 2026-12-15 (Earvin); the staff app's Agents list still ranks agents.
 export default async function AgentHome() {
   const ctx = await getAgentCtx();
   if (!ctx.agent) return null;
   const t = await getTranslations("agentPortal");
   const locale = await getLocale();
-  const { home, board, checks } = await asUser(ctx.user, async (tx) => {
+  const { home, checks } = await asUser(ctx.user, async (tx) => {
     const [h] = await tx`select app.agent_home() as h`;
-    const [b] = await tx`select app.agent_leaderboard() as b`;
     // today's check-ins (Manila day); the database shows an agent only his own lines
     const c = await tx`select id, in_at, out_at from app.agent_checkins
       where agent_id = app.my_agent_id() and work_date = app.today() and deleted_at is null order by in_at`;
-    return { home: h.h as Record<string, unknown>, board: b.b as { rank: number; name: string | null; sales: number | null; me: boolean }[], checks: c };
+    return { home: h.h as Record<string, unknown>, checks: c };
   });
   const lines: CheckLine[] = checks.map((c) => ({ id: String(c.id), inTime: clock(c.in_at), outTime: c.out_at ? clock(c.out_at) : null }));
   const sales = Number(home.month_sales ?? 0);
@@ -50,18 +50,6 @@ export default async function AgentHome() {
         <Link className="btn-secondary" href="/agent/customers">👥 {t("myCustomersBtn")}</Link>
         {ctx.canRefer && <Link className="btn-secondary" href="/agent/invite">📨 {t("inviteBtn")}</Link>}
       </div>
-      {board.length > 0 && (
-        <section className="card mt-5">
-          <h2 className="mb-2 text-lg font-bold">{t("leaderboard")}</h2>
-          <ol className="grid gap-1">
-            {board.map((r, i) => (
-              <li key={i} className={`flex justify-between rounded-lg px-3 py-2 ${r.me ? "bg-gold/20 font-bold" : ""}`}>
-                <span>#{r.rank} {r.name ?? t("anotherAgent")}</span><span>{r.sales !== null ? peso(r.sales) : ""}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
     </>
   );
 }

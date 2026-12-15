@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import ExcelJS from "exceljs";
-import { getSession } from "@/lib/auth";
+import { getReadySession } from "@/lib/auth";
 import { asUser, dbErrorMessage } from "@/lib/db";
 import { can, fieldOn } from "@/lib/perms";
 import { todayManila } from "@/lib/format";
@@ -9,7 +9,7 @@ import { MONEY_COLUMNS, isReportKind } from "@/app/staff/(app)/reports/kinds";
 // Excel export of a report (Spec 7.8). Runs as the user, so the database checks access again.
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/reports/[kind]">) {
   const { kind } = await ctx.params;
-  const s = await getSession();
+  const s = await getReadySession();
   if (!s || s.area !== "internal") return NextResponse.json({ error: "Please log in." }, { status: 401 });
   if (!can(s.perms, "reports") || !fieldOn(s.perms, "sales_totals") || !isReportKind(kind)) {
     return NextResponse.json({ error: "Not allowed." }, { status: 403 });

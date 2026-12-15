@@ -1,0 +1,53 @@
+// Guards for lesson L-037 (gaps G12 and G13). Runs with `npm run lint`.
+//
+// 1. G12: React empties a <form> when a function given to `action` finishes, also after a REFUSED save,
+//    so the person had to type everything again. Forms with typed input must use
+//    onSubmit={submit(...)} from useAction() (it empties the form only after a save that worked).
+//    Allowed in `action`: a server action by name or with .bind(...) (sign out, view as: nothing typed).
+// 2. G13: a login made by staff must set a new password first. Pages use requireArea(), saves use runAction(),
+//    data routes use getReadySession(). getSession() itself (it also answers while the new password is
+//    still to be set) may be used only in the files listed below.
+import fs from "node:fs";
+import path from "node:path";
+
+const SESSION_ALLOWED = new Set([
+  "src/lib/auth.ts", // defines it
+  "src/lib/actions.ts", // runAction: refuses with a clear message while the password is pending
+  "src/app/actions/account.ts", // clearMustChangePassword: must work while pending
+  "src/app/actions/common.ts", // language choice: allowed on the "set a new password" page
+]);
+
+const inlineAction = /\baction=\{\s*(\(|async\b|function\b)/;
+const sessionCall = /\bgetSession\s*\(/;
+const sessionImport = /import\s*\{[^}]*\bgetSession\b[^}]*\}\s*from\s*["']@\/lib\/auth["']/;
+
+const formHits = [];
+const sessionHits = [];
+function walk(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name).split(path.sep).join("/");
+    if (e.isDirectory()) { walk(p); continue; }
+    if (!/\.(ts|tsx)$/.test(e.name)) continue;
+    const text = fs.readFileSync(p, "utf8");
+    if (e.name.endsWith(".tsx")) {
+      text.split("\n").forEach((line, i) => { if (inlineAction.test(line)) formHits.push(`${p}:${i + 1}`); });
+    }
+    if (!SESSION_ALLOWED.has(p) && sessionImport.test(text)) {
+      text.split("\n").forEach((line, i) => { if (sessionCall.test(line)) sessionHits.push(`${p}:${i + 1}`); });
+      if (!sessionCall.test(text)) sessionHits.push(`${p} (import)`);
+    }
+  }
+}
+walk("src");
+
+let bad = false;
+if (formHits.length) {
+  bad = true;
+  console.error("A form runs a function in `action` (it empties itself after a refused save). Use onSubmit={submit(...)} from useAction():\n  " + formHits.join("\n  "));
+}
+if (sessionHits.length) {
+  bad = true;
+  console.error("getSession() used outside the allowed files (it skips the \"set a new password first\" rule). Use requireArea(), runAction() or getReadySession():\n  " + sessionHits.join("\n  "));
+}
+if (bad) process.exit(1);
+console.log("check-app-guards: OK");

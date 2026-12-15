@@ -15,7 +15,7 @@ export const SENSITIVE_FIELDS = [
 
 export const AGENT_FIELDS = [
   "ag_products", "ag_categories", "ag_prices", "ag_stock", "ag_customer", "ag_orders",
-  "ag_commission", "ag_leaderboard", "ag_act_order", "ag_act_refer", "ag_act_voucher", "ag_act_reports",
+  "ag_commission", "ag_act_order", "ag_act_refer", "ag_act_voucher", "ag_act_reports",
 ] as const;
 
 export const FIELDS = [...SENSITIVE_FIELDS, ...AGENT_FIELDS] as const;

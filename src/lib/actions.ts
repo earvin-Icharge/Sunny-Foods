@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getSession, type SessionUser } from "./auth";
+import { getSession, passwordPending, type SessionUser } from "./auth";
 import { asUser, dbErrorMessage, type Tx } from "./db";
 import type { Area } from "./areas";
 import { can, type Module } from "./perms";
@@ -23,6 +23,7 @@ export async function runAction<T>(
 ): Promise<ActionResult<T>> {
   const user = await getSession();
   if (!user) return { ok: false, error: "Please log in again." };
+  if (passwordPending(user)) return { ok: false, error: "Set your new password first." };
   const areas = Array.isArray(opts.area) ? opts.area : [opts.area];
   if (!areas.includes(user.area)) return { ok: false, error: "You are not allowed to do this." };
   if (user.viewAs) return { ok: false, error: "Preview mode (View as) is read-only." };

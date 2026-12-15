@@ -17,14 +17,14 @@ export function CustomerForm({ customer, tiers, canEdit, canSetTier, showContact
   const t = useTranslations("customers");
   const tc = useTranslations("common");
   const router = useRouter();
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const lat = useRef<HTMLInputElement>(null);
   const lng = useRef<HTMLInputElement>(null);
   const v = (k: string) => (customer?.[k] ?? "") as string;
   const allowed = (customer?.allowed_payment_methods as string[] | undefined) ?? ["cash", "cod", "bank_transfer", "gcash", "maya"];
   const mapsUrl = v("lat") && v("lng") ? `https://www.google.com/maps?q=${v("lat")},${v("lng")}` : v("address") ? `https://www.google.com/maps/search/${encodeURIComponent(v("address"))}` : null;
   return (
-    <form className="grid gap-4" action={(fd) => run(() => saveCustomer((customer?.id as string) ?? null, fd), {
+    <form className="grid gap-4" onSubmit={submit((fd) => saveCustomer((customer?.id as string) ?? null, fd), {
       undo: Boolean(customer), onDone: (id) => { if (!customer) router.push(`/staff/customers/${id}`); },
     })}>
       <fieldset disabled={!canEdit} className="grid gap-4">

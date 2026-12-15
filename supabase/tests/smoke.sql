@@ -1022,3 +1022,233 @@ do $$ begin
     'check-in and boss-link test rows are rolled back';
 end $$;
 select 'flow fixes OK' as result;
+
+-- =====================================================================
+-- 0030 Agents add and update their own customers. Rolled back at the end (lesson X-005).
+-- Users: 02 office, 05 a customer login, 06 agent Juan, 07 agent Maria.
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+update app.app_settings set value = '0' where key = 'min_order_amount';
+update app.agents set status = 'active', referral_active = true, portal_locked_at = null
+  where id in ('a0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000002');
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);   -- the owner stocks in (office may not)
+select app.stock_in('product', (select id from app.products where sku='ST-RIBEYE'), 'B30', current_date, current_date+10, 'freezer_1', 20) is not null as stocked_0030;
+
+-- ---- Juan adds a customer: it waits as pending, is linked to him, and the office is told
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+do $$
+declare v uuid; ok boolean; r jsonb; msg text; bad jsonb;
+begin
+  -- each missing detail is refused with its own message (the "nothing entered" case, lesson L-002)
+  for bad, msg in values
+    ('{"contact_person":"Ana","phone":"0917","address":"Pasig"}'::jsonb, 'Enter the business name.'),
+    ('{"name":"  ","contact_person":"Ana","phone":"0917","address":"Pasig"}'::jsonb, 'Enter the business name.'),
+    ('{"name":"TEST Agent Cafe","phone":"0917","address":"Pasig"}'::jsonb, 'Enter the contact person.'),
+    ('{"name":"TEST Agent Cafe","contact_person":"Ana","address":"Pasig"}'::jsonb, 'Enter the phone number.'),
+    ('{"name":"TEST Agent Cafe","contact_person":"Ana","phone":"0917"}'::jsonb, 'Enter the delivery address.'),
+    ('{"name":"TEST Agent Cafe","contact_person":"Ana","phone":"0917","address":"Pasig","email":"ana@"}'::jsonb, 'The email address is not complete.'),
+    ('{"name":"TEST Agent Cafe","contact_person":"Ana","phone":"0917","address":"Pasig","business_type":"employee"}'::jsonb, 'Choose the business type.')
+  loop
+    ok := false;
+    begin perform app.agent_add_customer(bad);
+    exception when sqlstate 'P0001' then ok := sqlerrm = msg; msg := sqlerrm; end;
+    assert ok, 'a customer with a missing detail must be refused: ' || bad::text || ' -> ' || msg;
+  end loop;
+  assert jsonb_array_length(app.agent_customers_list()) = 0, 'nothing is saved by a refused add';
+
+  v := app.agent_add_customer('{"name":" TEST Agent Cafe ","contact_person":"Ana","phone":"0917 000 0001","email":"Ana@Example.com","address":"1 Test St, Pasig","business_type":"cafe","payment_terms":"credit_30","status":"approved"}');
+  r := app.agent_customers_list();
+  assert jsonb_array_length(r) = 1 and r -> 0 ->> 'name' = 'TEST Agent Cafe' and r -> 0 ->> 'status' = 'pending', 'the agent sees his new customer as pending: ' || r::text;
+  ok := false;
+  begin perform app.agent_add_customer('{"name":"test agent CAFE","contact_person":"Ana","phone":"0917","address":"Pasig"}');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'You already have a customer with this name.'; end;
+  assert ok, 'the same business name twice (also a double tap) is refused';
+  -- no order before the office approves
+  r := app.place_order(jsonb_build_object('customer_id', v, 'delivery_method','pickup', 'delivery_date', app.earliest_delivery_date()::text, 'payment_method','cod',
+    'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',1))));
+  assert not (r ->> 'ok')::boolean and r -> 'errors' @> '[{"code":"customer_not_approved"}]', 'no order for a customer who is not approved yet: ' || r::text;
+  perform set_config('sf.test_customer', v::text, false);
+end $$;
+reset role;
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid; c app.customers;
+begin
+  select * into c from app.customers where id = v;
+  assert c.status = 'pending' and c.payment_terms = 'cod' and c.agent_id = 'a0000000-0000-0000-0000-000000000001' and c.referral_code_used = 'AG-JUAN'
+    and c.business_type = 'cafe' and c.email = 'ana@example.com' and c.created_by = '00000000-0000-0000-0000-000000000006' and c.approved_at is null,
+    'saved as pending with cash-on-delivery terms, whatever the agent sent: ' || to_jsonb(c)::text;
+  assert (select count(*) = 1 from app.customer_addresses where customer_id = v and is_default and label = 'Main' and address = '1 Test St, Pasig'), 'main delivery address saved';
+  assert (select count(*) = 1 from app.agent_customers where customer_id = v and agent_id = 'a0000000-0000-0000-0000-000000000001' and source = 'referral' and end_date is null), 'linked to the agent';
+  assert (select count(*) = 1 from app.notifications where user_id = '00000000-0000-0000-0000-000000000002' and kind = 'new_customer'
+          and title = 'New customer added by agent Juan: TEST Agent Cafe' and link = '/customers/' || v), 'the office is told';
+  assert (select count(*) = 0 from app.customer_users where customer_id = v), 'no customer login is made';
+end $$;
+
+-- ---- who may not add or change
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000007"}',false);   -- another agent
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid; ok boolean := false;
+begin
+  assert app.agent_customer_get(v) is null, 'another agent cannot open the customer';
+  begin perform app.agent_update_customer(v, '{"name":"Taken"}');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'This is not one of your customers.'; end;
+  assert ok, 'another agent cannot change the customer';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000005"}',false);   -- a customer login
+do $$
+declare ok boolean := false;
+begin
+  begin perform app.agent_add_customer('{"name":"X","contact_person":"Y","phone":"1","address":"Z"}');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only an agent can add a customer.'; end;
+  assert ok, 'a customer login cannot add a customer';
+  assert (select bool_and(x -> 'stock_qty' = 'null'::jsonb) from jsonb_array_elements(app.portal_catalog('c0000000-0000-0000-0000-000000000001')) x),
+    'a customer still sees only the stock badge, never the quantity';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);   -- office (uses the staff app)
+do $$
+declare ok boolean := false;
+begin
+  begin perform app.agent_add_customer('{"name":"X","contact_person":"Y","phone":"1","address":"Z"}');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only an agent can add a customer.'; end;
+  assert ok, 'staff cannot use the agent function';
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+insert into app.user_permission_overrides (user_id, field, value) values ('00000000-0000-0000-0000-000000000007','ag_act_refer','off');
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000007"}',false);   -- "Refer/create new customers" switched off
+do $$
+declare ok boolean := false;
+begin
+  begin perform app.agent_add_customer('{"name":"X","contact_person":"Y","phone":"1","address":"Z"}');
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'Your agent account cannot add customers.%'; end;
+  assert ok, 'an agent whose switch is off cannot add a customer';
+end $$;
+
+-- ---- Juan changes contact details: only what Master Control lets him see (agent default: contact person and phone, no address)
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid; r jsonb; ok boolean := false;
+begin
+  r := app.agent_customer_get(v);
+  assert r ->> 'level' = 'contact' and r ->> 'phone' = '0917 000 0001' and r ->> 'email' = 'ana@example.com' and r -> 'address' = 'null'::jsonb and (r ->> 'can_edit')::boolean,
+    'the edit screen gets contact details but not the address: ' || r::text;
+  perform app.agent_update_customer(v, '{"name":"TEST Agent Cafe","contact_person":"Ana Cruz","phone":"0917 000 0002","email":"","address":"SHOULD NOT BE SAVED","payment_terms":"credit_30","status":"approved","price_tier_id":"x"}');
+  begin perform app.agent_update_customer(v, '{"name":""}');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Enter the business name.'; end;
+  assert ok, 'an empty name is refused';
+  ok := false;
+  begin perform app.agent_update_customer(v, '{"phone":" "}');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Enter the phone number.'; end;
+  assert ok, 'an empty phone is refused';
+end $$;
+reset role;
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid; c app.customers;
+begin
+  select * into c from app.customers where id = v;
+  assert c.contact_person = 'Ana Cruz' and c.phone = '0917 000 0002' and c.email is null and c.address = '1 Test St, Pasig'
+    and c.status = 'pending' and c.payment_terms = 'cod' and c.price_tier_id is null,
+    'contact details changed; address, terms, price list and status untouched: ' || to_jsonb(c)::text;
+  assert (select count(*) = 1 from app.notifications where user_id = '00000000-0000-0000-0000-000000000002' and kind = 'customer_changed'), 'the office is told once (the refused tries tell nobody)';
+  update app.customers set lat = 14.5, lng = 121.0 where id = v;
+  update app.customer_addresses set lat = 14.5, lng = 121.0 where customer_id = v;
+end $$;
+select set_config('request.jwt.claims','',false);
+insert into app.user_permission_overrides (user_id, field, value) values ('00000000-0000-0000-0000-000000000006','ag_customer','address');
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid; r jsonb;
+begin
+  assert app.agent_customer_get(v) ->> 'address' = '1 Test St, Pasig', 'with the "+ address" level the agent sees the address';
+  perform app.agent_update_customer(v, '{"address":"2 New Rd, Taguig"}');
+  perform app.agent_update_customer(v, '{"address":"2 New Rd, Taguig"}');   -- the same again: no change, nobody told
+end $$;
+reset role;
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid;
+begin
+  assert (select address = '2 New Rd, Taguig' and lat is null and lng is null and contact_person = 'Ana Cruz' from app.customers where id = v), 'new address saved, old map pin removed, other details kept';
+  assert (select address = '2 New Rd, Taguig' and lat is null from app.customer_addresses where customer_id = v and is_default), 'the main delivery address follows';
+  assert (select count(*) = 2 from app.notifications where user_id = '00000000-0000-0000-0000-000000000002' and kind = 'customer_changed'), 'an unchanged save tells nobody';
+end $$;
+
+-- ---- the office approves: the agent is told and can order; the link is not doubled
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+select app.approve_customer(current_setting('sf.test_customer')::uuid, 'cod', null, true);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid; r jsonb;
+begin
+  assert app.agent_customers_list() -> 0 ->> 'status' = 'approved', 'the agent sees the customer as approved';
+  r := (select x from jsonb_array_elements(app.portal_catalog(v)) x where x ->> 'sku' = 'ST-RIBEYE');
+  assert (r ->> 'stock_qty')::numeric = app.product_stock((r ->> 'id')::uuid) - app.product_reserved((r ->> 'id')::uuid)
+    and (r ->> 'stock_qty')::numeric >= 0 and r ->> 'regular_price' is not null,
+    'the agent''s ordering page gets the exact available stock and the regular price: ' || r::text;
+  r := app.place_order(jsonb_build_object('customer_id', v, 'delivery_method','pickup', 'delivery_date', app.earliest_delivery_date()::text, 'payment_method','cod',
+    'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',1))));
+  assert (r ->> 'ok')::boolean, 'after approval the agent can order for his customer: ' || (r - 'quote')::text;
+  perform app.agent_update_customer(v, '{"phone":"0917 000 0003"}');   -- an approved customer's contact details can still be changed
+end $$;
+reset role;
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid;
+begin
+  assert (select count(*) = 1 from app.agent_customers where customer_id = v and deleted_at is null), 'approval does not link the agent a second time';
+  assert (select count(*) = 1 from app.orders where customer_id = v and source = 'agent' and agent_id = 'a0000000-0000-0000-0000-000000000001'
+          and placed_by = '00000000-0000-0000-0000-000000000006'), 'the order is saved as placed by the agent';
+  assert (select count(*) = 1 from app.notifications where user_id = '00000000-0000-0000-0000-000000000006' and kind = 'referral_approved'
+          and title like 'TEST Agent Cafe was approved%'), 'the agent is told about the approval';
+  assert (select phone = '0917 000 0003' and status = 'approved' from app.customers where id = v), 'approved customer: phone changed, still approved';
+end $$;
+
+-- ---- not approved: the agent is told and can no longer change it; an agent who is not active changes nothing
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+select set_config('sf.test_customer2', app.agent_add_customer('{"name":"TEST Agent Resto","contact_person":"Ben","phone":"0918","address":"Makati"}')::text, false) is not null as added_second;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+select app.approve_customer(current_setting('sf.test_customer2')::uuid, 'cod', null, false);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+do $$
+declare v2 uuid := current_setting('sf.test_customer2')::uuid; ok boolean := false;
+begin
+  assert not (app.agent_customer_get(v2) ->> 'can_edit')::boolean, 'a customer who was not approved cannot be edited';
+  begin perform app.agent_update_customer(v2, '{"phone":"1"}');
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'This customer cannot be changed here.%'; end;
+  assert ok, 'a customer who was not approved cannot be changed by the agent';
+  perform app.agent_add_customer('{"name":"TEST Agent Resto","contact_person":"Ben","phone":"0918","address":"Makati"}');   -- he may send it again after a "no"
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) = 1 from app.notifications where user_id = '00000000-0000-0000-0000-000000000006' and kind = 'customer_rejected'), 'the agent is told about the "no"';
+end $$;
+select set_config('request.jwt.claims','',false);
+update app.agents set status = 'inactive' where id = 'a0000000-0000-0000-0000-000000000001';
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid; ok boolean := false;
+begin
+  begin perform app.agent_update_customer(v, '{"phone":"9"}');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Your agent account is not active.'; end;
+  assert ok, 'an agent who is not active cannot change a customer';
+  ok := false;
+  begin perform app.agent_add_customer('{"name":"X","contact_person":"Y","phone":"1","address":"Z"}');
+  exception when sqlstate 'P0001' then ok := sqlerrm like 'Your agent account cannot add customers.%'; end;
+  assert ok, 'an agent who is not active cannot add a customer';
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+rollback;
+do $$ begin
+  assert (select count(*) = 0 from app.customers where name like 'TEST Agent %'), 'agent-customer test rows are rolled back';
+end $$;
+select 'agent customers OK' as result;

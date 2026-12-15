@@ -17,7 +17,7 @@ export function AgentForm({ agent, roles, teams, showRates, ownerSelf = false }:
   const [mine, setMine] = useState(false);
   const tc = useTranslations("common");
   const router = useRouter();
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const [created, setCreated] = useState<{ email: string | null; password: string | null; id: string } | null>(null);
   const v = (k: string) => (agent?.[k] ?? "") as string;
   if (created?.password) {
@@ -31,7 +31,7 @@ export function AgentForm({ agent, roles, teams, showRates, ownerSelf = false }:
     );
   }
   return (
-    <form className="card grid gap-4 sm:grid-cols-2" action={(fd) => run(() => saveAgent((agent?.id as string) ?? null, fd), {
+    <form className="card grid gap-4 sm:grid-cols-2" onSubmit={submit((fd) => saveAgent((agent?.id as string) ?? null, fd), {
       undo: Boolean(agent), onDone: (d) => { if (!agent) { if (d.password) setCreated(d); else router.push(`/staff/agents/${d.id}`); } },
     })}>
       <Field label={t("name")}><Input name="name" required defaultValue={v("name")} /></Field>

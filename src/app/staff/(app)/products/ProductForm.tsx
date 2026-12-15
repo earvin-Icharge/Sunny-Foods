@@ -17,7 +17,7 @@ export function ProductForm({ product, categories, showPrice, showCost, canEdit,
   const t = useTranslations("products");
   const tc = useTranslations("common");
   const router = useRouter();
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const v = (k: string) => (product?.[k] ?? "") as string;
   const [vatType, setVatType] = useState(v("vat_type") || "vatable");
   const [price, setPrice] = useState(v("default_price"));
@@ -28,7 +28,7 @@ export function ProductForm({ product, categories, showPrice, showCost, canEdit,
   const pays = vatType === "vatable" && !vat.included ? n + vatAmt : n;
   const pct = Math.round(vat.rate * 100);
   return (
-    <form className="grid gap-4" action={(fd) => run(() => saveProduct((product?.id as string) ?? null, fd), {
+    <form className="grid gap-4" onSubmit={submit((fd) => saveProduct((product?.id as string) ?? null, fd), {
       undo: Boolean(product), onDone: (id) => { if (!product) router.push(`/staff/products/${id}`); },
     })}>
       <fieldset disabled={!canEdit} className="grid gap-4">

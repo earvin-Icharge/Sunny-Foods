@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { getSession, type SessionUser } from "@/lib/auth";
+import { getReadySession, type SessionUser } from "@/lib/auth";
 import { asUser, dbErrorMessage, type Tx } from "@/lib/db";
 import { runAction, UserError } from "@/lib/actions";
 import type { Area } from "@/lib/areas";
@@ -14,7 +14,7 @@ export function json(data: unknown, status = 200) {
 
 /** Read as the logged-in portal (or agent) user. */
 export async function apiRead(areas: Area[], fn: (tx: Tx, user: SessionUser) => Promise<unknown>) {
-  const user = await getSession();
+  const user = await getReadySession();
   if (!user) return json({ error: "Please log in again." }, 401);
   if (!areas.includes(user.area)) return json({ error: "You are not allowed to do this." }, 403);
   try {

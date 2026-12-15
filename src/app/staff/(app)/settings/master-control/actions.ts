@@ -2,7 +2,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { runAction, UserError } from "@/lib/actions";
-import { getSession } from "@/lib/auth";
+import { getReadySession } from "@/lib/auth";
 import { asUser } from "@/lib/db";
 import { AREAS, type Area } from "@/lib/areas";
 import { MODULES } from "@/lib/perms";
@@ -75,7 +75,7 @@ export async function rollback(auditId: number) {
 
 /** "View as…": read-only preview of exactly what that person sees (Spec 3a). */
 export async function startViewAs(userId: string) {
-  const s = await getSession();
+  const s = await getReadySession();
   if (!s || s.area !== "internal" || s.viewAs || (s.perms.modules.settings?.level ?? 0) < 5) throw new Error("Not allowed");
   const [target] = await asUser(s, (tx) => tx`select p.id, r.area from app.profiles p join app.roles r on r.key = p.role_key
     where p.id = ${userId} and p.active and p.deleted_at is null`);
@@ -86,7 +86,7 @@ export async function startViewAs(userId: string) {
 
 /** View as a role: previews the first active person with that role. */
 export async function startViewAsRole(roleKey: string): Promise<{ ok: false; error: string } | void> {
-  const s = await getSession();
+  const s = await getReadySession();
   if (!s || s.area !== "internal" || (s.perms.modules.settings?.level ?? 0) < 5) return { ok: false, error: "Not allowed" };
   const [p] = await asUser(s, (tx) => tx`select id from app.profiles where role_key = ${roleKey} and active and deleted_at is null and id <> ${s.realUserId} order by created_at limit 1`);
   if (!p) return { ok: false, error: "Nobody has this role yet. Create a test account with this role first." };

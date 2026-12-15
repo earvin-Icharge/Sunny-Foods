@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import ExcelJS from "exceljs";
-import { getSession } from "@/lib/auth";
+import { getReadySession } from "@/lib/auth";
 import { asUser } from "@/lib/db";
 import { can } from "@/lib/perms";
 
 // Excel export of commission payouts + their lines (Spec 7.13 payout run).
 export async function GET(req: NextRequest) {
-  const s = await getSession();
+  const s = await getReadySession();
   if (!s || s.area !== "internal" || !can(s.perms, "agents")) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   const status = req.nextUrl.searchParams.get("status") ?? "open";
   const data = await asUser(s, async (tx) => {

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useToast } from "./Toast";
@@ -26,5 +26,21 @@ export function useAction() {
       opts.onDone?.(r.data);
     });
   }
-  return { run, pending, error };
+  /**
+   * For <form onSubmit={submit((fd) => saveSomething(fd), opts)}>: sends the form and empties it only after a save
+   * that worked. NEVER give a form a function in `action`: React then empties the form after every try, so a refused
+   * save loses everything the person typed (gap G12; guard: scripts/check-app-guards.mjs).
+   */
+  function submit<T>(fn: (fd: FormData) => Promise<ActionResult<T>>, opts: { success?: string; undo?: boolean; onDone?: (data: T) => void; refresh?: boolean } = {}) {
+    return (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const fd = new FormData(form);
+      // the button that was tapped counts as a field too (as it does for a plain form)
+      const button = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+      if (button?.name) fd.append(button.name, button.value);
+      run(() => fn(fd), { ...opts, onDone: (d) => { form.reset(); opts.onDone?.(d); } });
+    };
+  }
+  return { run, submit, pending, error };
 }

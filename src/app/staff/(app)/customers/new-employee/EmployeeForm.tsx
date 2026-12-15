@@ -9,7 +9,7 @@ import { createEmployeeBuyer } from "../actions";
 export function EmployeeForm({ staff }: { staff: { id: string; name: string; email: string }[] }) {
   const t = useTranslations("customers");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const [sid, setSid] = useState("");
   const [done, setDone] = useState<{ customerId: string; email: string; password: string } | null>(null);
   if (done) {
@@ -23,7 +23,7 @@ export function EmployeeForm({ staff }: { staff: { id: string; name: string; ema
     );
   }
   return (
-    <form className="card grid max-w-xl gap-4" action={(fd) => run(() => createEmployeeBuyer(fd), { onDone: (d) => setDone(d) })}>
+    <form className="card grid max-w-xl gap-4" onSubmit={submit((fd) => createEmployeeBuyer(fd), { onDone: (d) => setDone(d) })}>
       <Field label={t("staffMember")}>
         <Select name="staff_profile_id" required value={sid} onChange={(e) => setSid(e.target.value)}>
           <option value="">{t("chooseStaff")}</option>

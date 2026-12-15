@@ -2,6 +2,16 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.8.0 — 2026-12-15
+- Agent app: agents can add a new customer (My customers → Add customer). The customer waits for Sunny Foods to approve it and set its payment terms and prices; after that the agent can order for it. The office is told about each new customer.
+- Agent app: agents can change the contact details of their own customers (name, contact person, phone, email, and the address when allowed). Payment terms, prices and status stay with Sunny Foods.
+- Agent app, New order: each product shows the stock available right now (warehouse stock minus what open orders hold, updated every 30 seconds) and the regular price.
+- Agent app: "Ranking this month" removed from the home page (and its switch from Master Control).
+- All apps: a refused save no longer empties the form; what was typed stays there.
+- All apps: a new login made by staff must set a new password before anything else opens.
+- Staff app, Add agent: the referral code made from the name no longer clashes with another agent's (it adds -2, -3).
+- Staff app, Settings → General: saving works again when "Free delivery over" is left empty.
+
 ## 0.7.1 — 2026-12-15
 - Agent check-in: the saved location is now more exact. The app waits a few seconds for the phone's GPS instead of saving the first, rough answer. For the best result use a phone with Location (GPS) on.
 

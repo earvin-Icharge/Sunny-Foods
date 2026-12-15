@@ -26,6 +26,7 @@
   "addToCart": "加入購物車",
   "addedToCart": "已將 {name} 加入購物車",
   "outOfStock": "缺貨",
+  "availableNow": "現有庫存：{qty} {unit}", "regularPrice": "原價",
   "viewCart": "查看購物車（{count}）",
   "unit_pack": "包",
   "unit_kg": "公斤",

@@ -9,7 +9,7 @@ import { createStaffUser, removeTeam, saveTeam } from "./actions";
 export function CreateUserForm({ roles, teams }: { roles: { key: string; name: string }[]; teams: { id: string; name: string }[] }) {
   const t = useTranslations("settings");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const [open, setOpen] = useState(false);
   const [cred, setCred] = useState<{ email: string; password: string } | null>(null);
   if (cred) return (
@@ -20,9 +20,9 @@ export function CreateUserForm({ roles, teams }: { roles: { key: string; name: s
       <button className="btn-secondary" onClick={() => { setCred(null); setOpen(false); }}>{tc("close")}</button>
     </div>
   );
-  if (!open) return <button className="btn-primary" onClick={() => setOpen(true)}>+ {t("addStaff")}</button>;
+  if (!open) return <button type="button" data-open-add-staff className="btn-primary" onClick={() => setOpen(true)}>+ {t("addStaff")}</button>;
   return (
-    <form className="card grid gap-3 sm:grid-cols-2" action={(fd) => run(() => createStaffUser(fd), { onDone: (d) => setCred(d) })}>
+    <form className="card grid gap-3 sm:grid-cols-2" onSubmit={submit((fd) => createStaffUser(fd), { onDone: (d) => setCred(d) })}>
       <Field label={t("name")}><Input name="full_name" required /></Field>
       <Field label={tc("email")} hint={t("staffEmailHint", { domain: STAFF_EMAIL_DOMAIN })}><Input name="email" type="email" required /></Field>
       <Field label={tc("phone")}><Input name="phone" type="tel" /></Field>

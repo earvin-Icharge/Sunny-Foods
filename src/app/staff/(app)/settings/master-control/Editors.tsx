@@ -101,7 +101,7 @@ export function FieldsEditor({ roles, fieldNames, values }: { roles: Role[]; fie
 const AGENT_CHOICES: Record<string, string[]> = {
   ag_products: ["all", "categories"], ag_prices: ["hidden", "regular", "customer"], ag_stock: ["hidden", "badge", "exact"],
   ag_customer: ["name", "contact", "address", "balance"], ag_orders: ["status", "full"], ag_commission: ["amount", "breakdown"],
-  ag_leaderboard: ["hidden", "own", "full"], ag_act_order: ["on", "off"], ag_act_refer: ["on", "off"], ag_act_voucher: ["on", "off"], ag_act_reports: ["on", "off"],
+  ag_act_order: ["on", "off"], ag_act_refer: ["on", "off"], ag_act_voucher: ["on", "off"], ag_act_reports: ["on", "off"],
 };
 
 /** Agent & broker visibility panel (Spec 3a table). */
@@ -193,14 +193,14 @@ export function RolesEditor({ roles }: { roles: Role[] }) {
 export function ApprovalRulesEditor({ rules }: { rules: { key: string; label: string; enabled: boolean; threshold: number | null }[] }) {
   const t = useTranslations("masterControl");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { submit, pending } = useAction();
   const withThreshold = ["manual_discount", "stock_adjustment"];
   return (
     <div className="card grid gap-3">
       <p className="text-sm text-brown/70">{t("approvalsHelp")}</p>
       {rules.map((r) => (
         <form key={r.key} className="flex flex-wrap items-center gap-3 rounded-xl bg-cream-light px-3 py-2"
-          action={(fd) => run(() => saveApprovalRule(r.key, fd.get("enabled") === "on", fd.get("threshold") ? Number(fd.get("threshold")) : null))}>
+          onSubmit={submit((fd) => saveApprovalRule(r.key, fd.get("enabled") === "on", fd.get("threshold") ? Number(fd.get("threshold")) : null))}>
           <label className="flex flex-1 items-center gap-2 font-semibold"><input type="checkbox" name="enabled" defaultChecked={r.enabled} className="h-5 w-5" /> {t(`rule_${r.key}`)}</label>
           {withThreshold.includes(r.key) && <label className="flex items-center gap-2 text-sm">X = <input className="input w-24" name="threshold" type="number" min="0" defaultValue={r.threshold ?? ""} /></label>}
           <button className="btn-secondary btn-sm" disabled={pending}>{tc("save")}</button>

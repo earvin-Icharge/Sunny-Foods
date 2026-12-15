@@ -26,6 +26,7 @@
   "addToCart": "Add to cart",
   "addedToCart": "{name} added to cart",
   "outOfStock": "Out of stock",
+  "availableNow": "Available now: {qty} {unit}", "regularPrice": "Regular price",
   "viewCart": "View cart ({count})",
   "unit_pack": "Pack",
   "unit_kg": "Kilo",

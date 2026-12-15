@@ -23,7 +23,18 @@ export async function saveAgent(id: string | null, fd: FormData) {
       team_id: str(fd, "team_id"),
     };
     if (!row.name) throw new UserError("Name is required.");
-    if (!row.referral_code) row.referral_code = "AG-" + String(row.name).split(/\s+/)[0].toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+    // the referral code must be unique: a typed one that is taken gets a clear message; one made from the name
+    // gets -2, -3 … when taken ("Juan Cruz" after "Juan Santos"), instead of the database's "This already exists."
+    const taken = async (code: string) =>
+      (await tx`select 1 from app.agents where upper(referral_code) = ${code} and id is distinct from ${id}::uuid`).length > 0;
+    if (row.referral_code) {
+      if (await taken(row.referral_code as string)) throw new UserError("This referral code is already used by another agent.");
+    } else {
+      const base = "AG-" + (String(row.name).split(/\s+/)[0].toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) || "AGENT");
+      let code = base;
+      for (let n = 2; await taken(code); n++) code = `${base}-${n}`;
+      row.referral_code = code;
+    }
     if (id) {
       if (fd.has("status")) row.status = str(fd, "status");
       if (fd.has("referral_active")) row.referral_active = fd.get("referral_active") === "on";

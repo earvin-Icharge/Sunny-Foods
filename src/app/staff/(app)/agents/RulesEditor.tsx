@@ -15,7 +15,7 @@ export function RulesEditor({ agentId, rules, products, categories, canEdit, def
 }) {
   const t = useTranslations("agents");
   const tc = useTranslations("common");
-  const { run, pending } = useAction();
+  const { run, submit, pending } = useAction();
   const [scope, setScope] = useState("category");
   return (
     <div className="grid gap-4">
@@ -41,7 +41,7 @@ export function RulesEditor({ agentId, rules, products, categories, canEdit, def
         </ul>
       </div>
       {canEdit && (
-        <form className="card grid gap-3 sm:grid-cols-3" action={(fd) => run(() => saveRule(agentId, fd))}>
+        <form className="card grid gap-3 sm:grid-cols-3" onSubmit={submit((fd) => saveRule(agentId, fd))}>
           <h2 className="font-bold sm:col-span-3">{t("addRule")}</h2>
           <Field label={t("ruleType")}>
             <Select name="scope" value={scope} onChange={(e) => setScope(e.target.value)}>

@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-15 · build v0.7.1 · branch `build/v1`
+Last updated: 2026-12-15 · build v0.8.0 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -220,6 +220,24 @@ Open questions / later:
 - Lessons review done: 2026-12-15 (add agent by hand), 1 new lesson: L-037. L-016 moved to Archive (50 active lessons).
 - Lessons review done: 2026-12-15 (check-in location fix), 1 new lesson: L-036 (the first location answer was saved; repeat x11 of the Top Rule "NEVER assume", rule made stricter, guard: t27 part F). 1 repeat: L-030 x3 (kept build not made for the local copy; guard in start.sh). L-007 moved to Archive (50 active lessons).
 
+## Agents add customers, live stock, forms keep typing (asked by Earvin 2026-12-15; BUILT 2026-12-15, v0.8.0, migration 0030)
+
+**Platforms:** web browser (phone and computer) + the Android apps. Website only: the apps update by themselves (no new APK).
+
+| Change | What it does |
+|---|---|
+| Agent adds customers | Agent app > My customers > "+ Add customer". Saved as **waiting for approval** and linked to that agent. The boss/office approves it in the staff app (payment terms, price list); then the agent can order for it. Earvin's answers: approval first; agent may later change **contact details only** (name, contact person, phone, email, address, as far as Master Control lets him see them). The agent is told when a customer is approved or not. |
+| Agent ordering page | Shows **"Available now: N"** (stock minus what open orders hold) and the **regular price** on every product, and refreshes by itself every 30 seconds. The agent/broker Stock switch was moved from "Badge only" to "Exact quantity" (migration 0030). Customers still see only the badge. |
+| "Ranking this month" | Removed from the agent Home (and its switch from Master Control). |
+| G12 fixed | A refused save keeps what was typed, on all 23 forms. Guard: `scripts/check-app-guards.mjs` in `npm run lint`. |
+| G13 fixed | A new login must set a new password before any page or save works (typing another address goes back to "set a new password"). The 2 boss logins still marked "must set a new password" will be asked once. |
+| Old fault fixed (L-041) | Settings > General could not be saved while "Free delivery over" was empty. |
+| Referral codes | An automatic agent code that is taken gets -2, -3; a typed code that is taken gives a clear message. |
+
+- **Sample data for the agent app** (Earvin: "On the real system, my agent only"): loader `supabase/sample/sample_agent_demo.sql` (5 SAMPLE customers on the boss's own agent record, 4 approved + 1 waiting; 6 orders in every stage; 13 SAMPLE stock batches; sample prices only where the price was 0). The yellow SAMPLE DATA strip shows while it is loaded. **Must be removed before real work**: `supabase/sample/remove_sample_agent_demo.sql` (refuses if any real customer, order or batch exists). Both checked by `supabase/tests/sample_agent_demo_check.sh`.
+- Checks 2026-12-15: smoke.sql ("flow fixes OK", "agent customers OK"); sample check "AGENT SAMPLE CHECK OK"; browser tests on one local copy in order: t27 60, t25 85, t26 7, t29 24, t30 26, t31 14 (all PASS); build, lint, type check pass. Not checked: a real phone.
+- Lessons review done: 2026-12-15 (v0.8.0), 6 new lessons: L-038 office stock-in assumed (repeat x12), L-039 boss used as driver in the sample script (repeat x13, guard), L-040 tests run alone / referral code clash, L-027 repeat (wrong table name), L-041 empty settings box could not be saved, L-042 test assumed forms are open (repeat x14). L-003, L-015, L-006, L-008, L-019 moved to Archive (50 active lessons).
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|
@@ -234,8 +252,9 @@ Open questions / later:
 | G10 | ~~Remove sample data and test logins~~ **Done 2026-12-15**. Still open: enter real prices (G3) | Boss / Earvin | Before first real order |
 | G11 | Photos and files above 4.5 MB fail on Vercel (proved 2026-12-15 on the test address; the screens say "max 10 MB"). Affects the 9 older uploads: customer payment proof, payment proof entered by staff, delivery photo, packing photo, product and material photos, permit at sign-up, agent settlement and payout files. The HR signed copy already uses the fix (file goes straight to storage, lesson L-031). Move the 9 older uploads to the same way. | Claude, after Earvin's OK | Before the first real order |
 | G7 | ~~Supabase Pro + Vercel Pro~~ **paid 2026-12-07** (Supabase org shows Pro; test address answers again; v0.5.0 deployed; all 10 test logins pass, `scripts/e2e/t21_logins.cjs`). Still to do: spend alerts, Point-in-Time Recovery. **Outside uptime check: on since 2026-12-07** (lesson X-001): GitHub opens `/api/health` every 15 minutes and opens the issue "Sunny Foods is DOWN" for Earvin (`.github/workflows/uptime.yml`, `scripts/uptime-check.sh`, same files on `main` because GitHub runs scheduled checks from `main` only). It watches the test address until go-live. The 5-minute push job is back in `vercel.json` (2026-12-07). **Vercel runs scheduled jobs only on the production deployment, and there is none yet** (branch `main` holds only notes; its 3 builds failed). So the 5-minute push job and the weekly backup job start at go-live, when the app is deployed as production; check one run of each then. Until then phone alerts still go out after each action in the app | Earvin, then Claude | Go-live |
-| G12 | A refused save empties the form: what the person typed is gone and must be typed again (example: Add agent without an email). 23 forms in 20 screens are built this way. Found 2026-12-15 by `scripts/e2e/t29_add_agent_login.cjs`. | Claude, after Earvin's OK | Before go-live |
-| G13 | A new login made by staff (agent, staff, customer) is sent to "set a new password" at first login, but can skip it by opening another page; the temporary password then keeps working. Found 2026-12-15 by the same test. Note for the fix: 2 of the 3 boss logins on the real system are still marked "must set a new password", so they will be asked once after the fix. | Claude, after Earvin's OK | Before agents get logins |
+| G12 | ~~A refused save empties the form~~ **Fixed 2026-12-15 (v0.8.0)**: all 23 forms keep what was typed; guard in `npm run lint`. | Claude | Done |
+| G13 | ~~A new login can skip "set a new password"~~ **Fixed 2026-12-15 (v0.8.0)**: no page or save works until the new password is set. | Claude | Done |
+| G14 | 7 staff buttons (customer approve/remove, vouchers, deactivate user, Master Control) still ask with the browser's own yes/no box, which can fail inside the Android app (rule #119). Change to the app's own dialog. | Claude, after Earvin's OK (changes what users see) | Before go-live |
 
 ## Checking the database on this computer
 ```bash

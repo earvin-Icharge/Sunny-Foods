@@ -5,6 +5,7 @@
   "monthSales": "本月銷售額", "commissionEarned": "已賺取佣金", "commissionPending": "待定佣金", "nextPayout": "下次佣金發放",
   "monthlyTarget": "每月目標", "myCustomersBtn": "我的客戶", "inviteBtn": "邀請客戶", "leaderboard": "本月排名", "anotherAgent": "代理",
   "myCustomers": "我的客戶", "customersCount": "{count} 位客戶", "noCustomers": "目前還沒有客戶連結到您。",
+  "addCustomer": "新增客戶", "addCustomerHelp": "新客戶由 Sunny Foods 批准，並設定付款條件和價格。批准後您就可以為其下單。", "editDetails": "修改資料", "editHelp": "您可以修改聯絡資料。付款條件和價格由 Sunny Foods 設定。", "saveCustomer": "儲存客戶", "saveDetails": "儲存資料", "customerAdded": "已新增客戶，等待 Sunny Foods 批准。", "detailsSaved": "資料已儲存。", "waitingApproval": "等待 Sunny Foods 批准。批准後即可下單。", "deliveryAddress": "送貨地址", "noCustomersAdd": "您還沒有關聯的客戶。點「新增客戶」新增。",
   "inactive30": "超過 30 天未下單", "lastOrder": "最近訂單", "unpaid": "未付款", "deliveryOn": "送貨",
   "source_portal": "客戶下單", "source_agent": "代理下單", "source_staff": "Sunny Foods 下單",
   "orders": "訂單", "filter": "顯示", "noOrders": "沒有訂單。", "placed": "已為 {name} 下單，訂單編號 {no}。", "pickCustomer": "選擇客戶",

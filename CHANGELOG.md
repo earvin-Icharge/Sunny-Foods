@@ -2,6 +2,10 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.8.3 — 2026-12-15
+- All apps: notifications (the bell and phone alerts) now show in each person's own language (English, 简体中文, 繁體中文, Tagalog), also the ones already received. Order status words are translated too.
+- Staff app, HR on a computer: the HR parts (Employees, Attendance, Leaves, Disciplinary records, Salary & government, Agent check-ins) are now in the left menu under HR. On phones they stay as buttons on top.
+
 ## 0.8.2 — 2026-12-15
 - Staff app, agent page: new "New temporary password" button for an agent who has a login. The password shows once on the boss's screen; the agent must choose a new one at the next login. The old password stops working.
 - Temporary passwords for new agent and staff logins are easier to read and type: "Sf-" and 10 small letters and digits, without look-alike characters.

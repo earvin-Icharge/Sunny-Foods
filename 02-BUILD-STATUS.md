@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-15 · build v0.8.2 · branch `build/v1`
+Last updated: 2026-12-15 · build v0.8.3 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -243,6 +243,14 @@ Open questions / later:
 - Bong Aguilar: his own sign-up was never finished (the email code was never sent: email sending not set up, limit reached) and blocked adding him by hand ("already registered"). At Earvin's request the unfinished sign-up and its never-used login were removed (history kept); Earvin adds him by hand.
 - Johanna Aquino: her one-time password was copied with one character missing. New: staff app > Agents > the agent > **New temporary password** (boss only, asks first, shown once, agent must set a new one). Temporary passwords for agents and staff are now "Sf-" + 10 easy-to-read letters/digits (lesson L-043). Browser test t33.
 - G14 fixed in v0.8.1 (the app's own yes/no box). Lessons review: L-027 repeat 3, L-043 new; L-018 archived (50 active).
+
+## Notifications in each language + HR left menu, 2026-12-15 (v0.8.3, migration 0031)
+- Platforms: staff, agent and order apps on the web and in the Android app (website only, the app updates by itself).
+- Asked by Earvin: "notification title is not in mandarin" (L-044) and "improve hr interface … choices on top can be relocated to left side".
+- 0031: every notification also saves a text key and values; the bell and phone alerts build the words from messages/*/notify.json in the reader's language. The 39 notifications already on the real system were filled in (none left without a key).
+- Applied to the real database 2026-12-15 after the fingerprint check (supabase/checks/function_fingerprints.sql: the real database keeps functions without comment lines, so comments are left out of the fingerprint). All 25 changed functions match the tested copy.
+- Checks: smoke.sql "notify texts OK"; lint runs check-notify-texts.mjs; t34 (bell in Chinese, failed on the old code), t35 (HR left menu); all browser tests t25–t35 pass.
+- Next: HR salary approval (HR sends, boss approves or sends back, locked, HR marks released; monthly and weekly per-day).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

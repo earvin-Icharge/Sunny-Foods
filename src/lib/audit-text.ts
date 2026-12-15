@@ -11,7 +11,7 @@ export async function auditText(max = 80) {
     if (typeof v === "boolean") return v ? tf("_yes") : tf("_no");
     if (typeof v === "string" && field === "language" && v in LOCALE_LABELS) return LOCALE_LABELS[v as Locale];
     if (typeof v === "string" && /(^|_)status$/.test(field) && ts.has(v)) return ts(v);
-    if (typeof v === "object") return JSON.stringify(v).slice(0, max);
+    if (typeof v === "object") return tf("_details"); // a data block (e.g. the price calculation): raw text is unreadable in any language
     return String(v).slice(0, max);
   };
   return { label, value, system: tf("_system") };

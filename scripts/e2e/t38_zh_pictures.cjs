@@ -13,7 +13,9 @@ const CJK = /[一-鿿]/;
 async function look(page, name, pathname) {
   await openExact(page, pathname);
   await page.locator("main h1:visible").first().waitFor();
-  ok(CJK.test(await page.title()), `${name}: browser tab title in Chinese ("${await page.title()}")`);
+  // a detail page may show only the brand name; besides the brand and "HR" (kept as is, as in t37), the tab title is Chinese
+  const title = await page.title();
+  ok(!/[A-Za-z]/.test(title.replace(/Sunny Foods|\bHR\b/g, "")), `${name}: no English in the browser tab title ("${title}")`);
   ok(await fits360(page), `${name}: fits a 360 px screen`);
   return page;
 }
@@ -61,7 +63,8 @@ async function look(page, name, pathname) {
     // 4. Check-in times in Chinese (HR list and the agent's home page)
     await look(page, "Agent check-ins", "/staff/hr/agent-checkins");
     const inTimes = await page.locator("[data-in]:visible").allInnerTexts();
-    if (inTimes.length) ok(inTimes.every((x) => /上午|下午/.test(x) && !/\b[AP]M\b/.test(x)), `Check-in times in Chinese ("${inTimes[0]}")`);
+    // Simplified Chinese writes the 24-hour clock (18:05); English writes 6:05 PM
+    if (inTimes.length) ok(inTimes.every((x) => /\d{1,2}:\d{2}/.test(x) && !/\b[AP]M\b/.test(x)), `Check-in times in Chinese style ("${inTimes[0]}")`);
     else console.log("NOTE no check-ins on this day on this copy (times not checked)");
     await page.screenshot({ path: path.join(OUT, "t38_checkins_zh.png"), fullPage: true });
 

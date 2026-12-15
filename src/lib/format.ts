@@ -27,7 +27,7 @@ export function dateTime(d: string | Date | null | undefined, locale = "en"): st
   return v.toLocaleString(LOCALE_MAP[locale] ?? "en-PH", { timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-/** Clock time only (e.g. 2:05 PM, 下午2:05), in the person's language. */
+/** Clock time only, in the person's language (6:05 PM; Simplified Chinese 18:05; Traditional Chinese 下午6:05). */
 export function timeOf(d: string | Date, locale = "en"): string {
   const v = typeof d === "string" ? new Date(d) : d;
   return v.toLocaleTimeString(LOCALE_MAP[locale] ?? "en-PH", { timeZone: TZ, hour: "numeric", minute: "2-digit" });

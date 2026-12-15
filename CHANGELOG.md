@@ -5,7 +5,7 @@ Newest first. Add `[critical]` after the version title to force everyone to upda
 ## 0.9.0 — 2026-12-15
 - Staff app, HR: new "Salary list" part. HR makes the list for a month (monthly-salary staff) or for a week (per-day staff, Monday to Sunday), types the days worked for each per-day person (half days as .5), and sends it to the boss. The app shows rate × days and the total.
 - The boss is told and opens the list: Approve, or Send back with a note of what to fix. A sent or approved list is locked. After paying, HR marks it released with the date paid; the boss is told. Only HR and the boss can see it.
-- All apps in Chinese or Tagalog: page titles in the browser tab, messages when a save is refused, the change history (field names, yes/no, "System"), the "Back" link, times (下午 2:05) and storage places now follow the chosen language.
+- All apps in Chinese or Tagalog: page titles in the browser tab, messages when a save is refused, the change history (field names, yes/no, "System"), the "Back" link, times (Chinese: 18:05) and storage places now follow the chosen language.
 
 ## 0.8.3 — 2026-12-15
 - All apps: notifications (the bell and phone alerts) now show in each person's own language (English, 简体中文, 繁體中文, Tagalog), also the ones already received. Order status words are translated too.

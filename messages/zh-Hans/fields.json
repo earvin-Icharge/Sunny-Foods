@@ -139,6 +139,7 @@
   "voucher_discount": "优惠券折扣",
   "_yes": "是",
   "_no": "否",
+  "_details": "（详细内容已更改）",
   "_system": "系统",
   "area": "应用",
   "is_agent_role": "代理角色",

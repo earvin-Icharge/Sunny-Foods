@@ -139,6 +139,7 @@
   "voucher_discount": "Voucher discount",
   "_yes": "Yes",
   "_no": "No",
+  "_details": "(details changed)",
   "_system": "System",
   "area": "App",
   "is_agent_role": "Agent role",

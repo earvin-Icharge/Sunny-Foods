@@ -1,0 +1,75 @@
+## 0.9.1 — 2026-12-15
+- Staff app, Settings → Ano'ng bago: ang mga tala ng update ay nasa napiling wika na (English, 简体中文, 繁體中文, Tagalog), pati ang mga lumang version.
+
+## 0.9.0 — 2026-12-15
+- Staff app, HR: bagong "Pag-apruba ng sahod". Gumagawa ang HR ng listahan para sa isang buwan (mga buwanang sahod) o para sa isang linggo (mga arawang sahod, Lunes hanggang Linggo), tina-type ang mga araw na pumasok ng bawat arawan (kalahating araw = .5), at ipinapadala ito sa boss. Ipinapakita ng app ang rate × araw at ang kabuuan.
+- Sinasabihan ang boss at binubuksan niya ang listahan: Aprubahan, o Ibalik na may tala kung ano ang aayusin. Naka-lock ang listahang naipadala o naaprubahan na. Pagkatapos magbayad, minamarkahan ito ng HR na naibigay kasama ang petsa ng bayad; sinasabihan ang boss. HR at boss lang ang nakakakita nito.
+- Lahat ng app sa Chinese o Tagalog: ang pamagat ng page sa tab ng browser, ang mensahe kapag hindi tinanggap ang pag-save, ang kasaysayan ng pagbabago (pangalan ng field, oo/hindi, "System"), ang link na "Bumalik", ang oras (Chinese: 18:05) at ang mga lugar na imbakan ay sumusunod na sa napiling wika.
+
+## 0.8.3 — 2026-12-15
+- Lahat ng app: ang mga notification (ang bell at ang alert sa phone) ay nasa sariling wika na ng bawat tao (English, 简体中文, 繁體中文, Tagalog), pati ang mga natanggap na. Naisalin na rin ang mga salita ng status ng order.
+- Staff app, HR sa computer: ang mga bahagi ng HR (Mga empleyado, Attendance, Mga leave, Mga disciplinary record, Sahod at gobyerno, Check-in ng mga agent) ay nasa kaliwang menu na sa ilalim ng HR. Sa phone, nananatili silang mga button sa itaas.
+
+## 0.8.2 — 2026-12-15
+- Staff app, page ng agent: bagong button na "Bagong pansamantalang password" para sa agent na may login. Isang beses lang lumalabas ang password sa screen ng boss; kailangang pumili ng bagong password ang agent sa susunod na login. Hindi na gagana ang lumang password.
+- Mas madaling basahin at i-type ang mga pansamantalang password ng bagong login ng agent at staff: "Sf-" at 10 maliliit na letra at numero, walang magkakamukhang character.
+
+## 0.8.1 — 2026-12-15
+- Staff app: ang mga tanong na "Sigurado ka ba?" (i-suspend o tanggihan ang customer, palitan ang agent, alisin ang login, i-archive ang voucher, i-deactivate ang user, ibalik ang isang pagbabago) ay bumubukas na sa sariling kahon ng app sa halip na sa browser, kaya gumagana na rin sa loob ng Android app.
+
+## 0.8.0 — 2026-12-15
+- Agent app: puwede nang magdagdag ng bagong customer ang mga agent (Mga customer ko → Magdagdag ng customer). Hinihintay ng customer na aprubahan ito ng Sunny Foods at itakda ang payment terms at mga presyo; pagkatapos noon, puwede nang mag-order ang agent para dito. Sinasabihan ang opisina sa bawat bagong customer.
+- Agent app: puwede nang baguhin ng mga agent ang contact details ng sarili nilang mga customer (pangalan, contact person, phone, email, at ang address kapag pinapayagan). Ang payment terms, mga presyo at status ay nananatili sa Sunny Foods.
+- Agent app, Bagong order: ipinapakita ng bawat produkto ang stock na available ngayon (stock sa warehouse bawas ang hawak ng mga bukas na order, ina-update bawat 30 segundo) at ang regular na presyo.
+- Agent app: inalis ang "Ranking ngayong buwan" sa home page (pati ang switch nito sa Master Control).
+- Lahat ng app: hindi na nabubura ang form kapag hindi tinanggap ang pag-save; nananatili ang na-type.
+- Lahat ng app: ang bagong login na ginawa ng staff ay kailangang magtakda muna ng bagong password bago magbukas ang iba.
+- Staff app, Magdagdag ng agent: hindi na kapareho ng sa ibang agent ang referral code na galing sa pangalan (nagdadagdag ito ng -2, -3).
+- Staff app, Settings → Pangkalahatang settings: gumagana na ulit ang pag-save kapag walang laman ang "Libreng delivery kapag lampas".
+
+## 0.7.1 — 2026-12-15
+- Check-in ng agent: mas eksakto na ang na-save na lokasyon. Naghihintay ang app nang ilang segundo para sa GPS ng phone sa halip na i-save ang una at magaspang na sagot. Para sa pinakamagandang resulta, gumamit ng phone na naka-on ang Location (GPS).
+
+## 0.7.0 — 2026-12-15
+- Agent app: bagong button na Mag-check in / Mag-check out sa home page. Bawat pindot ay nagse-save ng oras at ng lokasyon ng phone. Ang boss at HR lang ang nakakakita nito (staff app: HR → Check-in ng mga agent, may link sa mapa para sa bawat lugar).
+- Gumagana na rin ang login ng boss sa agent app at sa order app. Pinipili muna ng boss ang sarili niyang agent record at sarili niyang customer record sa staff app ("Ako ang agent na ito" / "Gamitin ang boss login ko para sa customer na ito"); sa mga app na iyon, gumagana siya bilang agent o customer na iyon, na may totoong mga order.
+- Privacy text: bagong talata tungkol sa lokasyon ng check-in ng agent.
+
+## 0.6.0 — 2026-12-15
+- Bagong bahagi na HR sa staff app, para sa HR at boss lang: listahan ng empleyado, attendance (time in / time out bawat araw, Excel file bawat buwan), mga leave kasama ang natitirang service incentive leave, mga disciplinary record na may pirmadong kopya (litrato o PDF), kasaysayan ng sahod, at mga halaga sa gobyerno (SSS, PhilHealth, Pag-IBIG, withholding tax, mga utang sa gobyerno, 13th month pay).
+- Bagong role na "HR". Ang boss lang ang puwedeng magbigay nito. Ang ibang staff, kasama ang Admin, ay hindi makakabukas ng HR o makakakita ng kasaysayan nito.
+- Ang taong may HR account ay hindi makakakita o makakapagbago ng sarili niyang sahod, mga halaga sa gobyerno o disciplinary record; ang boss lang ang puwede.
+
+## 0.5.2 — 2026-12-15
+- Staff app: puwedeng payagan ang isang email address sa labas na magkaroon ng staff account kapag hiniling ng boss (halimbawa, boss na ang mailbox ay nasa kapatid na kompanya). Ang iba ay kailangan pa rin ng @sunnyfoods.com.ph na email.
+
+## 0.5.1 — 2026-12-07
+- Staff app: @sunnyfoods.com.ph na email lang ang puwedeng mag-sign up o mabigyan ng staff account. Puwede pa ring gumamit ng kahit anong email ang mga agent at customer.
+
+## 0.5.0 — 2026-12-03
+- Mga produkto: piliin ang "May VAT" o "Walang VAT" sa tabi mismo ng presyo. Ipinapakita ng screen kung magkano ang babayaran ng customer at ang VAT na kasama roon.
+- Mga delivery: pumili ng staff driver o i-type ang inupahang driver (pangalan, mobile, sasakyan, plate number). Hindi maipapadala ang order nang walang pangalan, mobile at plate ng driver.
+- Nakikita ng mga customer ang pangalan, mobile, sasakyan at plate number ng driver kapag naipadala na ang order. Nakalagay rin ang driver sa naka-print na resibo.
+
+## 0.4.0 — 2026-12-01
+- Kulang na packing: kapag mas kaunti ang naipadalang pack kaysa sa in-order, ang bill at ang delivery receipt ay sumusunod na sa na-pack. Sinasabihan ang boss at ang customer.
+- Cut-off ng order: ang mga customer at agent na mag-o-order pagkatapos ng cut-off (12:00 tanghali) ay may isang araw pang dagdag bago ang delivery. Baguhin ito sa Settings → Pangkalahatang settings.
+- Puwede nang iabot ng warehouse ang mga pickup order. Ang opisina pa rin ang nagtatala ng bayad.
+- Paalala kapag hindi pa nakukumpirma ang bagong order pagkatapos ng 30 minuto.
+- Patakarang "Magbayad muna" para sa bank transfer / GCash / Maya na order na mas mababa sa ₱5,000: walang packing, pagpapadala o pag-abot hangga't hindi pa nave-verify ang bayad. Baguhin ang halaga sa Settings → Pangkalahatang settings.
+- Sinasabihan ang boss kapag may bagong credit order mula sa customer na may overdue na bill.
+
+## 0.3.0 — 2026-12-01
+- Bagong page na "Kunin ang Android app" (may link sa bawat login page at sa Settings): i-download ang Staff, Order o Agent app, kasama ang version at mga hakbang sa pag-install. Sa loob ng app, ipinapakita nito kapag may mas bagong version na.
+- Mga bagong icon ng app na may araw ng Sunny Foods (mga label na STAFF, ORDER at AGENT).
+
+## 0.2.0 — 2026-11-26
+- Puwede nang mag-log in ang mga customer gamit ang Google, Facebook, mobile number (text code) o email (code), walang password. Isang beses lang pupunan ng bagong customer ang detalye ng negosyo.
+- Puwede nang mag-sign up mismo ang staff at mga agent sa kanilang app. Kinukumpirma nila ang email gamit ang 6 na digit na code at hinihintay ang pag-apruba ng boss.
+- Bagong page na "Mga sign-up request" para sa boss: aprubahan (piliin ang role) o tanggihan.
+
+## 0.1.0 — 2026-11-25
+- Unang buong build ng Sunny Foods app: Staff app, ordering portal ng customer at Agent portal.
+- Mga order, checklist sa packing, mga delivery, mga bayad, stock ayon sa batch (unang mag-e-expire, unang lalabas).
+- Presyo bawat customer, presyo para sa empleyado, mga voucher, komisyon at payout ng agent.
+- Master Control para sa access, Trash na may restore, kasaysayan ng pagbabago, 4 na wika.

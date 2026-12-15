@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }],
   },
-  outputFileTracingIncludes: { "/**": ["./messages/**/*.json", "./CHANGELOG.md"] },
+  outputFileTracingIncludes: { "/**": ["./messages/**/*.json", "./messages/**/changelog.md", "./CHANGELOG.md"] },
   serverExternalPackages: ["postgres", "exceljs", "web-push"],
   experimental: {
     serverActions: { bodySizeLimit: "10mb" },

@@ -2,6 +2,7 @@
 // the change history (field names, yes/no), Master Control history, the "Back" link, the browser tab title,
 // the agent's check-in times. Run after t25–t37 on the same local copy (it uses their rows).
 // LOCAL TEST COPY ONLY. Usage: SF_E2E_DIR=<work folder> SF_E2E_BASE=http://localhost:3100 node scripts/e2e/t38_zh_pictures.cjs
+const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { chromium, BASE, OUT, newContext, login, openExact, fits360, ok, failures } = require("./lib.cjs");
@@ -58,6 +59,15 @@ async function look(page, name, pathname) {
     await page.screenshot({ path: path.join(OUT, "t38_payroll_zh.png"), fullPage: true });
     await look(page, "What's new", "/staff/settings/changelog");
     ok(!(await page.locator("main").innerText()).includes("[critical]"), "What's new: the note for developers is not shown");
+    {
+      // the notes come from messages/zh-Hans/changelog.md: its first point must be on the page, and no English point
+      const zhNotes = fs.readFileSync(path.join(__dirname, "../../messages/zh-Hans/changelog.md"), "utf8");
+      const enNotes = fs.readFileSync(path.join(__dirname, "../../CHANGELOG.md"), "utf8");
+      const first = (md) => md.split("\n").find((l) => l.startsWith("- ")).slice(2, 40);
+      const notes = await page.locator("[data-notes]").innerText();
+      ok(notes.includes(first(zhNotes)), `What's new notes in Chinese ("${first(zhNotes)}…")`);
+      ok(!notes.includes(first(enNotes)), "What's new: the English notes are not shown");
+    }
     await page.screenshot({ path: path.join(OUT, "t38_whats_new_zh.png") });
 
     // 4. Check-in times in Chinese (HR list and the agent's home page)

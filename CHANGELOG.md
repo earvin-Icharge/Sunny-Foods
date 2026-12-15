@@ -2,6 +2,9 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.9.1 — 2026-12-15
+- Staff app, Settings → What's new: the update notes now show in the chosen language (English, 简体中文, 繁體中文, Tagalog), older versions included.
+
 ## 0.9.0 — 2026-12-15
 - Staff app, HR: new "Salary list" part. HR makes the list for a month (monthly-salary staff) or for a week (per-day staff, Monday to Sunday), types the days worked for each per-day person (half days as .5), and sends it to the boss. The app shows rate × days and the total.
 - The boss is told and opens the list: Approve, or Send back with a note of what to fix. A sent or approved list is locked. After paying, HR marks it released with the date paid; the boss is told. Only HR and the boss can see it.

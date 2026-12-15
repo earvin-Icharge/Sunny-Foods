@@ -264,6 +264,14 @@ Open questions / later:
 - Checks: smoke.sql "salary approval OK"; t36 (salary flow, boss phone at 360 px); t37 (every page in Chinese, 136 English phrases before, none after); lint rule 5 in check-app-guards.mjs (fixed English titles, labels, "← Back").
 - Lessons review done: 2026-12-15 (v0.9.0), 2 new lessons: L-047 fixed counts in the salary test (repeat x16 of "NEVER assume"; also t27), L-048 English left when Chinese is chosen (repeat of L-044, Top Rule, guards t37 + lint). 1 repeat: L-040 (tests run out of order). L-011 and L-013 moved to Archive (50 active lessons).
 
+## "What's new" in every language, 2026-12-15 (v0.9.1)
+- Platforms: staff app on the web and in the Android app (website only, the app updates by itself).
+- Asked by Earvin: "yes, translate the What's new page too".
+- English notes stay in /CHANGELOG.md (also read by /api/version for [critical]); translations in messages/<language>/changelog.md (zh-Hans written, zh-Hant from it with OpenCC s2twp and the app's own words, e.g. 總控台, 最新更新; tl written). The page shows the person's language.
+- Guard: scripts/check-changelog-texts.mjs in npm run lint fails when a version in CHANGELOG.md is missing in a language, has a different number of points, or a point is the English text (proved: an added untranslated 0.9.1 failed it). So every new version needs its 3 translations.
+- Checks: full run t25–t38 on one fresh copy, all passed; t37 now also checks this page (the English-only exception is gone); t38 checks the Chinese notes are shown and the English ones are not.
+- Lessons review done: 2026-12-15 (v0.9.1), no new lessons.
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|

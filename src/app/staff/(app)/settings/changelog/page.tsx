@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireArea } from "@/lib/auth";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -32,13 +32,18 @@ function render(md: string) {
 export default async function Changelog() {
   await requireArea("internal");
   const t = await getTranslations("settings");
+  // English notes: /CHANGELOG.md. Other languages: messages/<language>/changelog.md, the same versions
+  // (npm run lint fails when a version is missing in a language: scripts/check-changelog-texts.mjs).
+  const locale = await getLocale();
+  const file = locale === "en" ? "CHANGELOG.md" : path.join("messages", locale, "changelog.md");
   let md = "";
-  try { md = fs.readFileSync(path.join(process.cwd(), "CHANGELOG.md"), "utf8"); } catch {}
+  try { md = fs.readFileSync(path.join(process.cwd(), file), "utf8"); }
+  catch (e) { console.error(`What's new: cannot read ${file}`, e); }
   const version = process.env.NEXT_PUBLIC_BUILD_ID ?? "dev";
   return (
     <>
       <PageHeader title={t("whatsNew")} subtitle={`${t("version")}: ${version.slice(0, 7)}`} back="/staff/settings" />
-      <div className="card" data-english-notes>{md ? render(md) : <p className="text-brown/60">{t("noChangelog")}</p>}</div>
+      <div className="card" data-notes>{md ? render(md) : <p className="text-brown/60">{t("noChangelog")}</p>}</div>
     </>
   );
 }

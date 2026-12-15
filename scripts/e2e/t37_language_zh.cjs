@@ -71,8 +71,7 @@ const shape = (p) => p.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id").replace(/\/
             for (const n of el.childNodes) {
               if (n.nodeType === 3) {
                 const p = n.parentElement;
-                // [data-english-notes]: the "What's new" notes, written in English only (Earvin decides if they get translated)
-                if (p && p.offsetParent !== null && getComputedStyle(p).visibility !== "hidden" && !p.closest("[data-english-notes]")) out.push(n.textContent);
+                if (p && p.offsetParent !== null && getComputedStyle(p).visibility !== "hidden") out.push(n.textContent);
               } else if (n.nodeType === 1 && !["SCRIPT", "STYLE", "NOSCRIPT"].includes(n.nodeName)) walk(n);
             }
           };

@@ -128,16 +128,13 @@ Open questions / later:
 - 2 real addresses are on the list since 2026-12-15 (asked by Earvin; both for boss access). Its Owner account is made by Earvin in Settings → Users; **keep that account at go-live** when test logins are removed.
 - Deploy waits: `/api/health` now also answers the deployed commit, and `scripts/wait-live.sh` waits for a deploy by its commit (lesson L-024).
 - Lessons review done: 2026-12-15, 4 new lessons (L-024 and L-027 are repeats of the Top Rule "NEVER assume", guards in place; L-025 Android signing setting; L-026 sample loader not updated).
+- Lessons review done: 2026-12-15 (HR part), 7 new lessons: L-028 shared trigger function, L-029 test user not cleared (repeat), L-030 start script said UP too early (repeat), L-031 uploads above 4.5 MB (repeat, cross-app), L-032 settings file points to a local address (repeat), L-033 test asked the wrong element (repeat of X-003, cross-app). L-034 notes script needed 3 tries. Guards for all repeats are in the repo. L-012 and L-023 archived as covered.
 
-## HR part (asked by Earvin 2026-12-15; NOT built yet; build it in a new chat)
+## HR part (asked by Earvin 2026-12-15; BUILT 2026-12-15, v0.6.0)
 
 **Works on:** web browser (phone and computer) + the Android Staff app. Website only, the app updates by itself (no new APK).
 
-**Asked:** "an HR portion same as iCharge": attendance, leaves, disciplinary records where HR can upload the signed copy, salary and government amounts of employees for easy monitoring. Only HR and the boss may open it.
-
-**Looked up first (2026-12-15):**
-- Sunny Foods has no HR feature, no HR role and no HR access module. 01-SPEC.md only mentions "salary deduction" as a payment method for employee buyers.
-- The iCharge app (Office Hub, SPEC.md section 5, read as a reference only) has attendance, leave and disciplinary cases. It has NO salary, payroll or contribution amounts (only the SSS, PhilHealth, Pag-IBIG and TIN numbers), so that part is new for Sunny Foods.
+**Asked:** "an HR portion same as iCharge": attendance, leaves, disciplinary records where HR can upload the signed copy, salary and government amounts of employees for easy monitoring. Only HR and the boss may open it. Built in the Sunny Foods build chat ("Just build it here", Earvin); the account is named "HR" for now.
 
 **Decided by Earvin, 2026-12-15:**
 | Question | Answer |
@@ -147,25 +144,35 @@ Open questions / later:
 | Which employees | All employees, including people with no login to the app. |
 | Salary | Record only: HR types the amounts, the app keeps the history. No payroll computing, no payslips. |
 | "Government subsidies" means | SSS, PhilHealth and Pag-IBIG contributions; withholding tax; government loans (SSS, Pag-IBIG); 13th month pay. |
+| Where to build / name | In the build chat. The role and the account are called "HR" for the time being. |
 
-**Proposed design (Claude; Earvin must say OK before the build):**
-| # | Part | Proposal |
-|---|---|---|
-| 1 | Access | "HR access" switch per staff account, set by the boss only (Settings → Users). New access module for HR. The HR person's own salary and disciplinary records: boss only (same idea as iCharge). |
-| 2 | Employee list | One record per employee, with or without a login: name, position, status (probationary, regular, contractual, project-based, resigned), start date, end date, SSS / PhilHealth / Pag-IBIG / TIN numbers. |
-| 3 | Attendance | HR types one line per employee per day: time in, time out, note. Monthly Excel export. |
-| 4 | Leaves | HR records each leave: type, dates, half day, reason. Types and days as in iCharge: 5 days service incentive leave a year once regular (no carry-over), plus maternity, paternity and solo parent. The app shows days used and days left. |
-| 5 | Disciplinary records | Types as in iCharge: incident report, notice to explain, verbal warning, written warning, decision. HR uploads the signed copy (PDF or photo) into private storage; opened only by HR and the boss. |
-| 6 | Salary | Basic salary and allowances per employee, with the date each amount starts; older amounts stay as history. |
-| 7 | Government amounts | Per employee per month: SSS, PhilHealth, Pag-IBIG (employee share and company share) and withholding tax. Loans: kind, amount, monthly payment, balance. 13th month pay: amount per year. |
+**What was built:**
+| # | Part | Where | What it does |
+|---|---|---|---|
+| 1 | Access | Role "HR" (Settings → Users) | The HR role opens the HR part only. Only the boss can give or remove the HR role or HR access; an Admin (also with Master Control) cannot, cannot preview ("View as") HR or the boss, and does not see HR lines in the history. |
+| 2 | Employees | Staff app → HR | One record per employee, with or without an app login: name, position, status, date hired, last day, SSS / PhilHealth / Pag-IBIG / TIN numbers. |
+| 3 | Attendance | HR → Attendance | One day at a time: time in, time out, note for every employee. Excel file per month. |
+| 4 | Leaves | HR → Leaves | Type, dates, half day, reason. Service incentive leave: 5 days a year for Regular employees, not carried over (same as iCharge); the app refuses more and shows days used and left. Maternity, paternity, solo parent: no limit in the app. |
+| 5 | Disciplinary records | HR → Disciplinary records | Incident report, notice to explain, verbal warning, written warning, decision. Signed copy (JPG, PNG or PDF, up to 10 MB) kept in private storage; opened only by HR and the boss, through a link that works for 60 seconds. |
+| 6 | Salary | Employee page | Basic salary, per month or per day, allowances, start date; older amounts stay as history. A record only: nothing is computed, no payslip. |
+| 7 | Government amounts | Employee page + HR → Salary & government | Per month: SSS, PhilHealth, Pag-IBIG (employee and company share), withholding tax; "Copy from last month". Government loans (amount, monthly payment, balance). 13th month pay per year. |
+| 8 | Own record | Employee page | When the boss links an HR account to its own employee record, that person cannot change the record and cannot see its salary, government amounts or disciplinary records. |
 
-**Open points (ask Earvin once, in the build chat, before the first code):**
-- OK on the proposed design above (rows 1–7).
-- Attendance: is typing time in and time out per day what HR wants, or does HR already have a file (biometric machine, Excel) to upload?
-- OK to add an HR section to 01-SPEC.md (the spec is edited only when Earvin asks).
-- Who is the HR person (which staff account gets the switch).
+**Files:** migration `0028_hr`; screens in `src/app/staff/(app)/hr/`; Excel route `src/app/api/hr/attendance`; texts `messages/*/hr.json` (4 languages).
 
-**Rules that apply:** RLS and its policies in the same migration; never trust a file path from the browser (signed copies: check the file in storage on the server); upload finished and checked before the row is saved; new text in all 4 languages; 360 px screenshots; click every save through and read the row back; test as HR, as boss, and as a blocked account. Test logins must be made on a separate copy of the database, never the live one.
+**Checked (2026-12-15):**
+- Database tests (`supabase/tests/smoke.sql`, HR block): every rule, and each rule broken on purpose is caught.
+- Browser tests on a local test copy, never the live system (`scripts/e2e/local/start.sh`): `t25_hr.cjs` 85 checks (HR and boss do every save and each row is read back; admin, office, warehouse, driver, customer and not-logged-in are refused on every HR page, file and Excel; "View as" guard; 360 px screenshots looked at) and `t26_hr_account.cjs` (the boss makes the HR account; an Admin is not offered the HR role).
+- Build, lint, type check, go-live clean-up check: pass.
+- NOT checked on the live system: no test logins exist there any more (removed 2026-12-15). First real check: Earvin makes the HR account and uploads one signed copy (steps given in the chat).
+
+**Limits to know:**
+- The own-record rule (row 8) works only after the boss links the HR account to that person's employee record.
+- A removed HR line can be brought back only with "Undo" right after. It stays in the database (nothing is erased) but there is no "removed HR records" screen.
+- The weekly backup file includes the HR tables. It can be reached only from the Supabase dashboard (account owners).
+- A signed copy that is replaced stays in private storage (the old file is not erased).
+- Attendance is typed by HR. Upload of a biometric or Excel file is not built (not asked yet).
+- 01-SPEC.md has no HR section yet (the spec is edited only when Earvin asks).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
@@ -179,6 +186,7 @@ Open questions / later:
 | G8 | Login setup: email sender (Resend + DNS records from the builder), email templates with the 6-digit code, Google login key, Facebook app, SMS (Semaphore account + key in Vercel, Supabase SMS hook), Supabase redirect URLs. Google/Facebook inside the APKs need the new APK build. | Earvin (accounts), Claude (steps + checks) | Before go-live |
 | G9 | ~~Two older screens failed when saving (new agent with login; employee buyer)~~ **Fixed 2026-11-26** (migration 0019, browser-tested) | Claude | Done |
 | G10 | ~~Remove sample data and test logins~~ **Done 2026-12-15**. Still open: enter real prices (G3) | Boss / Earvin | Before first real order |
+| G11 | Photos and files above 4.5 MB fail on Vercel (proved 2026-12-15 on the test address; the screens say "max 10 MB"). Affects the 9 older uploads: customer payment proof, payment proof entered by staff, delivery photo, packing photo, product and material photos, permit at sign-up, agent settlement and payout files. The HR signed copy already uses the fix (file goes straight to storage, lesson L-031). Move the 9 older uploads to the same way. | Claude, after Earvin's OK | Before the first real order |
 | G7 | ~~Supabase Pro + Vercel Pro~~ **paid 2026-12-07** (Supabase org shows Pro; test address answers again; v0.5.0 deployed; all 10 test logins pass, `scripts/e2e/t21_logins.cjs`). Still to do: spend alerts, Point-in-Time Recovery. **Outside uptime check: on since 2026-12-07** (lesson X-001): GitHub opens `/api/health` every 15 minutes and opens the issue "Sunny Foods is DOWN" for Earvin (`.github/workflows/uptime.yml`, `scripts/uptime-check.sh`, same files on `main` because GitHub runs scheduled checks from `main` only). It watches the test address until go-live. The 5-minute push job is back in `vercel.json` (2026-12-07). **Vercel runs scheduled jobs only on the production deployment, and there is none yet** (branch `main` holds only notes; its 3 builds failed). So the 5-minute push job and the weekly backup job start at go-live, when the app is deployed as production; check one run of each then. Until then phone alerts still go out after each action in the app | Earvin, then Claude | Go-live |
 
 ## Checking the database on this computer

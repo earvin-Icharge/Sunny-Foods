@@ -6,7 +6,8 @@
 //   Logins : every row in the local table auth.users can log in with ONE password, made new on each start
 //            (env FAKE_PASSWORD, kept outside git). Tokens are HS256, so the app checks them by asking
 //            GET /auth/v1/user here (that is how supabase-js treats HS256 tokens).
-//   Storage: files are kept in a folder (env FAKE_FILES); signed links work for this server only.
+//   Storage: files are kept in a folder (env FAKE_FILES) and listed in the local table storage.objects (as the real
+//            storage does); signed links and one-time upload links work for this server only.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -59,9 +60,11 @@ function readBody(req) {
     req.on("error", reject);
   });
 }
+// the browser calls this server from another address (the app's), so every answer says that is allowed, like the real one
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS", "access-control-allow-headers": "*", "access-control-max-age": "3600" };
 const send = (res, status, body, headers = {}) => {
   const data = body === null ? "" : typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body);
-  res.writeHead(status, { "content-type": "application/json", ...headers });
+  res.writeHead(status, { "content-type": "application/json", ...CORS, ...headers });
   res.end(data);
 };
 const filePath = (bucket, key) => {
@@ -107,9 +110,39 @@ async function auth(req, res, url, body) {
   return send(res, 404, { msg: `fake-supabase: auth route not built: ${req.method} ${route}` });
 }
 
+/** Keeps one file and lists it in storage.objects with its size and type, like the real storage. */
+async function store(bucket, key, req, body) {
+  let data = body, type = req.headers["content-type"] || "application/octet-stream";
+  if (type.startsWith("multipart/form-data")) { // supabase-js sends File/Blob uploads as a form
+    const form = await new Response(body, { headers: { "content-type": type } }).formData();
+    const file = [...form.values()].find((v) => typeof v !== "string");
+    data = Buffer.from(await file.arrayBuffer());
+    type = file.type || "application/octet-stream";
+  }
+  const p = filePath(bucket, key);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, data);
+  fs.writeFileSync(p + ".type", type);
+  await sql`insert into storage.objects (bucket_id, name, metadata) values (${bucket}, ${key}, ${sql.json({ size: data.length, mimetype: type })})
+    on conflict (bucket_id, name) do update set metadata = excluded.metadata`;
+  return { Key: `${bucket}/${key}`, Id: crypto.randomUUID() };
+}
+
 async function storage(req, res, url, body) {
   const route = decodeURIComponent(url.pathname.replace("/storage/v1", ""));
-  let m = route.match(/^\/object\/sign\/([^/]+)\/(.+)$/);
+  // one-time upload link: the server asks for it (POST), the browser sends the file to it (PUT)
+  let m = route.match(/^\/object\/upload\/sign\/([^/]+)\/(.+)$/);
+  if (m && req.method === "POST") {
+    const token = sign({ up: `${m[1]}/${m[2]}`, exp: Math.floor(Date.now() / 1000) + 7200 });
+    return send(res, 200, { url: `/object/upload/sign/${m[1]}/${encodeURI(m[2])}?token=${token}`, token });
+  }
+  if (m && req.method === "PUT") {
+    const t = verify(url.searchParams.get("token"));
+    if (!t || t.up !== `${m[1]}/${m[2]}`) return send(res, 400, { statusCode: "400", error: "InvalidJWT", message: "upload link expired or wrong" });
+    if (fs.existsSync(filePath(m[1], m[2]))) return send(res, 400, { statusCode: "409", error: "Duplicate", message: "The resource already exists" });
+    return send(res, 200, await store(m[1], m[2], req, body));
+  }
+  m = route.match(/^\/object\/sign\/([^/]+)\/(.+)$/);
   if (m && req.method === "POST") {
     if (!fs.existsSync(filePath(m[1], m[2]))) return send(res, 400, { statusCode: "404", error: "not_found", message: "Object not found" });
     const { expiresIn = 60 } = JSON.parse(body.toString() || "{}");
@@ -124,19 +157,12 @@ async function storage(req, res, url, body) {
     return send(res, 200, fs.readFileSync(p), { "content-type": type });
   }
   m = route.match(/^\/object\/(?!sign\/|public\/)([^/]+)\/(.+)$/);
-  if (m && (req.method === "POST" || req.method === "PUT")) {
-    let data = body, type = req.headers["content-type"] || "application/octet-stream";
-    if (type.startsWith("multipart/form-data")) { // supabase-js sends File/Blob uploads as a form
-      const form = await new Response(body, { headers: { "content-type": type } }).formData();
-      const file = [...form.values()].find((v) => typeof v !== "string");
-      data = Buffer.from(await file.arrayBuffer());
-      type = file.type || "application/octet-stream";
-    }
-    const p = filePath(m[1], m[2]);
-    fs.mkdirSync(path.dirname(p), { recursive: true });
-    fs.writeFileSync(p, data);
-    fs.writeFileSync(p + ".type", type);
-    return send(res, 200, { Key: `${m[1]}/${m[2]}`, Id: crypto.randomUUID() });
+  if (m && (req.method === "POST" || req.method === "PUT")) return send(res, 200, await store(m[1], m[2], req, body));
+  m = route.match(/^\/object\/([^/]+)$/);
+  if (m && req.method === "DELETE") { // remove files: DELETE /object/<bucket> with body { prefixes: [...] }
+    const { prefixes = [] } = JSON.parse(body.toString() || "{}");
+    for (const key of prefixes) { fs.rmSync(filePath(m[1], key), { force: true }); await sql`delete from storage.objects where bucket_id = ${m[1]} and name = ${key}`; }
+    return send(res, 200, prefixes.map((name) => ({ name, bucket_id: m[1] })));
   }
   m = route.match(/^\/object\/public\/([^/]+)\/(.+)$/);
   if (m && req.method === "GET") {
@@ -149,6 +175,7 @@ async function storage(req, res, url, body) {
 http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+    if (req.method === "OPTIONS") return send(res, 200, null);
     const body = await readBody(req);
     if (url.pathname === "/health") return send(res, 200, { ok: true, fake: true });
     if (url.pathname.startsWith("/auth/v1/")) return await auth(req, res, url, body);

@@ -92,7 +92,9 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
   const viewAsId = (await cookies()).get("sf_view_as")?.value;
   if (viewAsId && viewAsId !== realId && real.area === "internal" && real.perms.modules.settings?.level >= 5) {
     const target = await loadUser(viewAsId);
-    if (target) return { ...target, realUserId: realId, viewAs: true };
+    // HR records are for the Owner and HR only: an Admin with Master Control may not preview a person who has HR access
+    const hrBlocked = real.roleKey !== "owner" && (target?.perms.modules.hr?.level ?? 0) > 0;
+    if (target && !hrBlocked) return { ...target, realUserId: realId, viewAs: true };
   }
   return { ...real, realUserId: realId, viewAs: false };
 });

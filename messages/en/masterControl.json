@@ -114,5 +114,6 @@
   "module_agents": "Agents & commissions",
   "module_reports": "Reports",
   "module_trash": "Trash",
-  "module_settings": "Settings"
+  "module_settings": "Settings",
+  "module_hr": "HR (employees, attendance, leaves, salary) — only the Owner can change this"
 }

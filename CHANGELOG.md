@@ -2,6 +2,11 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.6.0 — 2026-12-15
+- New HR part in the staff app, for HR and the boss only: employee list, attendance (time in / time out per day, Excel file per month), leaves with the service incentive leave balance, disciplinary records with the signed copy (photo or PDF), salary history, and government amounts (SSS, PhilHealth, Pag-IBIG, withholding tax, government loans, 13th month pay).
+- New "HR" role. Only the boss can give it. Other staff, Admin included, cannot open the HR part or see its history.
+- A person with an HR account cannot see or change their own salary, government amounts or disciplinary records; only the boss can.
+
 ## 0.5.2 — 2026-12-15
 - Staff app: a single outside email address can be allowed to hold a staff account when the boss asks for it (for example a boss whose mailbox is at a sister company). Everyone else still needs a @sunnyfoods.com.ph email.
 

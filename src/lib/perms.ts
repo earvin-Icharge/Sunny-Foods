@@ -1,7 +1,7 @@
 // Shared permission names (Spec 3a). Safe to import in client components.
 export const MODULES = [
   "dashboard", "orders", "customers", "products", "inventory", "packing", "deliveries",
-  "payments", "vouchers", "agents", "reports", "trash", "settings",
+  "payments", "vouchers", "agents", "reports", "trash", "settings", "hr",
 ] as const;
 export type Module = (typeof MODULES)[number];
 

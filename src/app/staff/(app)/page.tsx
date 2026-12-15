@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requireArea } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { date, peso, qty } from "@/lib/format";
+import { can } from "@/lib/perms";
 import { PageHeader, Stat } from "@/components/ui/PageHeader";
 import { PushOptIn } from "@/components/shell/PushOptIn";
 
@@ -25,6 +26,14 @@ export default async function Dashboard() {
     const [r] = await tx`select app.dashboard() as d`;
     return r.d as Dash;
   });
+  // HR part: shown only to people with HR access (HR and the boss); the database checks again
+  const th = await getTranslations("hr");
+  const hr = can(user.perms, "hr") ? await readAs(user, async (tx) => {
+    const [r] = await tx`select
+      (select count(*)::int from app.hr_employees where deleted_at is null and status <> 'resigned') as employees,
+      (select count(*)::int from app.hr_discipline where deleted_at is null and signed_copy_path is null) as missing`;
+    return r as unknown as { employees: number; missing: number };
+  }) : null;
   // Driver = may see only their own deliveries (decided in the database; staff with no deliveries right are not drivers)
   const isDriver = d.driver;
   const approvals = [
@@ -50,6 +59,16 @@ export default async function Dashboard() {
           {d.unpaid_amount !== null && <Stat label={t("unpaid")} value={peso(d.unpaid_amount)} tone={d.unpaid_amount ? "red" : "green"} href="/staff/payments" />}
           {d.today_sales !== null && <Stat label={t("todaySales")} value={peso(d.today_sales)} tone="green" href="/staff/reports" />}
         </div>
+      )}
+
+      {hr && (
+        <section className="mt-6" data-section="hr-home">
+          <h2 className="mb-2 text-lg font-bold">{th("title")}</h2>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Stat label={th("homeEmployees")} value={hr.employees} href="/staff/hr" />
+            <Stat label={th("copyMissing")} value={hr.missing} href="/staff/hr/discipline?copy=missing" tone={hr.missing ? "orange" : undefined} />
+          </div>
+        </section>
       )}
 
       {approvals.length > 0 && (

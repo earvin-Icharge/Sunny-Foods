@@ -114,5 +114,6 @@
   "module_agents": "代理与佣金",
   "module_reports": "报表",
   "module_trash": "回收站",
-  "module_settings": "设置"
+  "module_settings": "设置",
+  "module_hr": "人事（员工、考勤、请假、薪资）— 只有老板可以更改"
 }

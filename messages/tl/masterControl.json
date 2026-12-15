@@ -114,5 +114,6 @@
   "module_agents": "Mga agent at komisyon",
   "module_reports": "Mga report",
   "module_trash": "Trash",
-  "module_settings": "Settings"
+  "module_settings": "Settings",
+  "module_hr": "HR (empleyado, attendance, leave, sahod) — ang Owner lang ang makakapagbago nito"
 }

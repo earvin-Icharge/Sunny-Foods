@@ -17,3 +17,6 @@ insert into app.agents (id, name, referral_code, default_rate) values ('a0000000
 insert into app.profiles (id, full_name, email, role_key, agent_id) values
   ('00000000-0000-0000-0000-0000000000a8','Test Agent','test+agent@sunnyfoods.com.ph','agent','a0000000-0000-0000-0000-0000000000a8');
 update app.agents set profile_id = '00000000-0000-0000-0000-0000000000a8' where id = 'a0000000-0000-0000-0000-0000000000a8';
+-- the storage's own list of files (the real Supabase has this table; the stand-in server fills it on every upload)
+create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text not null, name text not null,
+  metadata jsonb not null default '{}', created_at timestamptz not null default now(), unique (bucket_id, name));

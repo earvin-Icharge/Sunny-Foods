@@ -14,9 +14,10 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS screenshot every changed page at 360 px before saying done (phone layouts broke 4 times in Office Hub: OH-002, OH-010, OH-011, OH-013).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page answers); look it up in the code, database or dashboard first, and look at one real answer before building on it. Assumed instead of checked 7 times: L-005, L-011, L-020, L-022, L-024, L-027, L-029.
+- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page answers); look it up in the code, database or dashboard first, and look at one real answer before building on it. Assumed instead of checked 9 times: L-005, L-011, L-020, L-022, L-024, L-027, L-029, L-031, L-032.
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - ALWAYS make a script check every file it creates and every program it starts before its next step; NEVER report success from the last step alone (L-030, repeated).
+- NEVER send a file through the app server (Vercel refuses any request above 4.5 MB); ALWAYS send it from the browser straight to file storage with a one-time upload link, then check the stored file on the server (L-031).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
 
 ## Every app: start and finish (follow always)
@@ -157,12 +158,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS read the status rules (set_order_status / mark_delivered) before scripting order steps, and run the script on the local test database first.
 - Check: The script runs with "Sample data loaded." locally before it touches the live database.
 
-### L-012 · 2026-11-26 · Account screens test · [testing]
-- What happened: My browser test could not find the "Save" button and stopped.
-- Root cause: The test owner's language had been switched to Chinese; the test looked for English words.
-- Rule: ALWAYS find buttons and fields in browser tests by form position, name or class, never by English text (users switch languages).
-- Check: The test passes whatever language the test login uses.
-
 ### L-013 · 2026-11-26 · Logo + photos check · [testing] · REPEATED x2
 - What happened: A browser check said "PASS customer catalog", but it was looking at the login page.
 - Root cause: The customer login page changed (password moved to ?password=1); my test helper still used the old page and the check did not confirm the address.
@@ -225,12 +220,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER say a scheduled job is on until a READY production deployment exists and one run shows in its log.
 - Check: Deployments filtered to "production" show READY; the job's route log shows a run at the expected time.
 
-### L-023 · 2026-12-07 · Waiting for a deploy · [other]
-- What happened: A background "wait for the Vercel build" loop ran until it was stopped by its time limit and reported nothing.
-- Root cause: The loop asked an address that refused the request every time, and it had no maximum number of tries.
-- Rule: ALWAYS give a wait loop a maximum number of tries and make it print the last answer when it gives up.
-- Check: The wait loop ends by itself with "live" or "NOT live after N tries".
-
 ### L-024 · 2026-12-15 · Waiting for a deploy · [deploy] · REPEATED x5 (Top Rule "NEVER assume")
 - What happened: A 30-try wait for "version 0.5.2" on the health page gave up after 7 minutes; the deploy had been ready all along.
 - Root cause: I assumed the health page shows the app version and never looked at one answer first (it shows no version). The check and the wait were in one command, so the empty check did not stop the wait.
@@ -276,6 +265,33 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS make a script check every file it creates and every program it starts before its next step, and stop with a clear message; NEVER let it report success from the last step alone.
 - Check: scripts/e2e/local/start.sh stops with "the test accounts file was not made" or "the stand-in login server did not start".
 - Guard added 2026-12-15 (in the repo): both checks are in start.sh; a first test login is run before any test is trusted.
+
+### L-031 · 2026-12-15 · HR part · [deploy] · REPEATED x8 (Top Rule "NEVER assume")
+- What happened: I set the signed-copy upload to "up to 8 MB" through the app server. Vercel refuses any request above 4.5 MB (proved on the test address: 3.5 MB got through, 5.5 MB answered "413 FUNCTION_PAYLOAD_TOO_LARGE"). Found before go-live, by testing.
+- Root cause: I trusted the old "max 10 MB" line in the upload code and never sent one big file to the test address. The 9 older uploads (payment proof, delivery photo, packing photo, product photo, permit, settlement) have the same limit (gap G11).
+- Rule: NEVER send a file through the app server; ALWAYS send it from the browser straight to file storage with a one-time upload link, then check size and type of the stored file on the server.
+- Check: scripts/e2e/t25_hr.cjs uploads a 6 MB signed copy and reads it back complete.
+- Guard added 2026-12-15 (in the repo): t25_hr.cjs fails when any save sends more than 1 MB through the app server. Cross-app.
+
+### L-032 · 2026-12-15 · HR part · [env] · REPEATED x9 (Top Rule "NEVER assume")
+- What happened: A file-storage self-test stopped at its first step ("connection refused"). Nothing was written anywhere.
+- Root cause: I assumed the settings file on this computer points to the live system; it points to a local address, and this computer holds no key to the live file storage (as intended).
+- Rule: ALWAYS run scripts/env-hosts.mjs (prints where each setting points, never a key) before a script that uses the settings file; NEVER plan a check that needs a live key from this computer.
+- Check: node scripts/env-hosts.mjs lists the host of each address setting and "set / not set" for each key.
+- Guard added 2026-12-15 (in the repo): scripts/env-hosts.mjs.
+
+### L-033 · 2026-12-15 · HR part · [testing] · REPEATED (X-003 x8)
+- What happened: The HR test said "HR can change its own record"; the app was right (every box was switched off, no Save button).
+- Root cause: The test asked Playwright isDisabled() about the group box around the fields; it answers "false" for a group box even when every field inside is off.
+- Rule: ALWAYS check "cannot be changed" with formLocked() (asks each box itself and looks for a Save button), and ALWAYS run the same check on an account that CAN change it, to prove the check is real.
+- Check: t25_hr.cjs: own record locked for HR, the same record not locked for the boss.
+- Guard added 2026-12-15 (in the repo): formLocked() in scripts/e2e/lib.cjs. Cross-app.
+
+### L-034 · 2026-12-15 · HR part · [other]
+- What happened: Writing the build notes took 3 tries: the first script stopped half-way (it expected the app version inside the lock file; it is not kept there), the second had a quoting error and did not run.
+- Root cause: One long edit script typed straight into the command line, with an unchecked guess about a file in its first step.
+- Rule: ALWAYS save a multi-file edit script to a file and syntax-check it before running, and ALWAYS look at the text a step will replace before writing the step.
+- Check: git diff --stat shows every intended file changed once; the script file passes a syntax check first.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -367,11 +383,12 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Check: git grep finds the guard's name in the repo before the lesson says "Guard added".
 - Sunny, 2026-12-07: the helper is now in the repo (scripts/e2e/lib.cjs: openExact, clickTo, clickSave, TEST-login guard). Secrets stay outside git (SF_E2E_DIR).
 
-### X-003 · 2026-12-01 · Both apps · [testing] · REPEATED x7
+### X-003 · 2026-12-01 · Both apps · [testing] · REPEATED x8
 - What happened: Browser tests judged the wrong thing 7 times (Sunny L-012, L-013 ×2, OH-007 repeat; Office L-007, L-015, L-018).
 - Root cause: Each app wrote its own test code from scratch: English button text, fixed pauses, "network idle", no address check, real accounts.
 - Rule: ALWAYS build the shared browser test helper in Phase 1 (open exact address, click-and-wait for address, wait for the app's own element, no English text, TEST- accounts only, save results as it goes) and copy it to every new app.
 - Check: The helper stops the test when the address or account is wrong.
+- Repeat 8, 2026-12-15 (Sunny L-033): a "cannot be changed" check asked the wrong element. Guard: formLocked() in scripts/e2e/lib.cjs.
 
 ### X-004 · 2026-12-01 · Both apps · [login] · REPEATED x5
 - What happened: Login broke on real devices 5 times (Office L-004 app cookies, L-006 fingerprint, L-014 chat-preview links; Sunny L-014 boss's phone and Internet Explorer; OH-004 risk in Sunny's APKs).
@@ -439,3 +456,17 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: NEVER edit 01-SPEC.md unless Earvin asks or a fact in it is wrong; put build notes in 02-BUILD-STATUS.md.
 - Check: git diff shows no 01-SPEC.md change unless asked.
 - Archived 2026-11-27: merged into Top Rule 4 (same rule).
+
+### L-012 · 2026-11-26 · Account screens test · [testing]
+- What happened: My browser test could not find the "Save" button and stopped.
+- Root cause: The test owner's language had been switched to Chinese; the test looked for English words.
+- Rule: ALWAYS find buttons and fields in browser tests by form position, name or class, never by English text (users switch languages).
+- Check: The test passes whatever language the test login uses.
+- Archived 2026-12-15: covered by X-003 (the shared test helper finds elements without English text).
+
+### L-023 · 2026-12-07 · Waiting for a deploy · [other]
+- What happened: A background "wait for the Vercel build" loop ran until it was stopped by its time limit and reported nothing.
+- Root cause: The loop asked an address that refused the request every time, and it had no maximum number of tries.
+- Rule: ALWAYS give a wait loop a maximum number of tries and make it print the last answer when it gives up.
+- Check: The wait loop ends by itself with "live" or "NOT live after N tries".
+- Archived 2026-12-15: covered by L-024 and its guard scripts/wait-live.sh (bounded wait that prints the last answer).

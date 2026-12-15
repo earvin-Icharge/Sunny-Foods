@@ -23,6 +23,7 @@ export default async function StaffLayout({ children }: LayoutProps<"/staff">) {
     can(p, "customers", 5) && { href: "/staff/pricing", label: t("pricing"), icon: "🏷️" },
     can(p, "agents") && { href: "/staff/agents", label: t("agents"), icon: "🤝" },
     can(p, "reports") && { href: "/staff/reports", label: t("reports"), icon: "📊" },
+    can(p, "hr") && { href: "/staff/hr", label: t("hr"), icon: "🧑‍💼", tab: !can(p, "orders") && !can(p, "packing") },
     can(p, "trash") && { href: "/staff/trash", label: t("trash"), icon: "🗑️" },
     (can(p, "settings", 3) || can(p, "agents", 5)) && { href: "/staff/signup-requests", label: t("signupRequests"), icon: "🙋" },
     can(p, "settings") && { href: "/staff/settings", label: t("settings"), icon: "⚙️" },

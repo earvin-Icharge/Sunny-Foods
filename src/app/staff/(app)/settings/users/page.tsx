@@ -28,7 +28,8 @@ export default async function UsersPage({ searchParams }: PageProps<"/staff/sett
       from app.teams t where t.deleted_at is null order by t.name`,
   }));
   const canEdit = can(user.perms, "settings", 3);
-  const roles = d.roles.filter((r) => user.roleKey === "owner" || r.key !== "owner").map((r) => ({ key: String(r.key), name: String(r.name) }));
+  // only the Owner can make an Owner or give the HR role (the database refuses it for everyone else)
+  const roles = d.roles.filter((r) => user.roleKey === "owner" || (r.key !== "owner" && r.key !== "hr")).map((r) => ({ key: String(r.key), name: String(r.name) }));
   return (
     <>
       <PageHeader title={t("users")} back="/staff/settings" />

@@ -42,7 +42,7 @@ export default async function UserPage({ params }: PageProps<"/staff/settings/us
       <PageHeader title={String(p.full_name || p.email)} subtitle={`${p.role_name} · ${p.email ?? ""}${p.active ? "" : " · " + t("inactive")}`} back={`/staff/settings/users?area=${p.area}`}
         actions={can(user.perms, "settings", 3) && <UserButtons id={id} active={Boolean(p.active)} canViewAs={can(user.perms, "settings", 5) && id !== user.realUserId && Boolean(p.active)} />} />
       <UserProfileForm id={id} canEdit={can(user.perms, "settings", 3)} profile={{ full_name: String(p.full_name ?? ""), phone: String(p.phone ?? ""), role_key: String(p.role_key), team_id: String(p.team_id ?? "") }}
-        roles={d.roles.filter((r) => user.roleKey === "owner" || r.key !== "owner").map((r) => ({ key: String(r.key), name: String(r.name) }))}
+        roles={d.roles.filter((r) => user.roleKey === "owner" || (r.key !== "owner" && (r.key !== "hr" || r.key === p.role_key))).map((r) => ({ key: String(r.key), name: String(r.name) }))}
         teams={d.teams.map((x) => ({ id: String(x.id), name: String(x.name) }))} />
       {can(user.perms, "settings", 5) && !isOwner && (
         <>

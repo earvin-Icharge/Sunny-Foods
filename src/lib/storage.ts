@@ -37,6 +37,25 @@ export async function fileUrl(path: string | null | undefined): Promise<string |
   return data?.signedUrl ?? null;
 }
 
+/** Short-lived link to one private file; null when the file is not there. */
+export async function signedUrl(path: string, seconds = 60): Promise<string | null> {
+  const { data, error } = await supabaseAdmin().storage.from(PRIVATE_BUCKET).createSignedUrl(path, seconds);
+  return error ? null : data?.signedUrl ?? null;
+}
+
+/** One-time link the browser uses to send ONE file straight into private storage (not through the app server). */
+export async function signedUploadUrl(path: string): Promise<string> {
+  const { data, error } = await supabaseAdmin().storage.from(PRIVATE_BUCKET).createSignedUploadUrl(path);
+  if (error || !data?.signedUrl) throw new Error("Upload could not start: " + (error?.message ?? "no link"));
+  return data.signedUrl;
+}
+
+/** Removes private files (used when a file that arrived breaks the rules). Errors are logged, not hidden. */
+export async function removePrivateFiles(paths: string[]): Promise<void> {
+  const { error } = await supabaseAdmin().storage.from(PRIVATE_BUCKET).remove(paths);
+  if (error) console.error("removePrivateFiles failed", paths, error.message);
+}
+
 export function publicUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   const p = path.replace(/^public:/, "");

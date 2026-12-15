@@ -68,8 +68,15 @@ async function clickSave(page, locator, timeout = 20000) {
 
 const fits360 = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
+/** Guard (L-033): "this form cannot be changed" = every box in it is switched off AND it has no Save button.
+ *  Ask the boxes themselves; Playwright's isDisabled() answers false for the group box (fieldset) around them. */
+const formLocked = (form) => form.evaluate((f) => {
+  const boxes = [...f.querySelectorAll("input:not([type=hidden]), select, textarea")];
+  return boxes.length > 0 && boxes.every((b) => b.matches(":disabled")) && f.querySelectorAll("button:not([type=button]):not(:disabled)").length === 0;
+});
+
 let fails = 0;
 const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"} ${msg}`); if (!cond) fails++; };
 const failures = () => fails;
 
-module.exports = { chromium, BASE, OUT, testAccount, newContext, login, openExact, clickTo, clickSave, fits360, ok, failures };
+module.exports = { chromium, BASE, OUT, testAccount, newContext, login, openExact, clickTo, clickSave, fits360, formLocked, ok, failures };

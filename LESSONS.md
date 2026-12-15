@@ -111,12 +111,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS run every new SQL function once in supabase/tests/smoke.sql before committing it.
 - Check: ./supabase/tests/load.sh then the smoke script show no ERROR lines.
 
-### L-002 · 2026-11-25 · Phase 5 · [database]
-- What happened: Every order WITHOUT a voucher was refused (found by a builder, not by me).
-- Root cause: `q -> 'voucher' is not null` is true for a JSON null; the smoke test only tried orders WITH a voucher.
-- Rule: ALWAYS use jsonb_typeof(x) = 'object' to test JSON values, and ALWAYS test the "nothing entered" case too.
-- Check: smoke.sql has a no-voucher order (regression line at the bottom).
-
 ### L-005 · 2026-11-26 · Phase 17 · [env]
 - What happened: App could not reach the database ("tenant/user not found").
 - Root cause: Guessed the pooler address (aws-1) instead of checking it.
@@ -148,12 +142,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS run password login on the server (Server Action), and ALWAYS show a clear message when a phone does not keep the login (proxy ?li=1 check).
 - Check: Browser test logs in with the page script OFF, and "/staff?li=1" without a login shows the "did not keep the login" message.
 - Confirmed 2026-11-27: the boss's computer opens links in Internet Explorer (no page script, no modern styling). Guard added: proxy shows a plain "use Chrome or Edge" page (4 languages, Open-in-Edge button) to Internet Explorer. Asking for a screenshot of his browser/phone: see the "Working with Earvin" rules.
-
-### L-017 · 2026-12-01 · Packing + staff orders · [server]
-- What happened: A changed packed quantity was never saved (no error, the boss was never told), and staff New order / Edit order used the same broken code. Found by the first full click-through of short packing.
-- Root cause: `${JSON.stringify(x)}::jsonb` with the postgres.js driver sends a JSON *string*, so the database read nothing from it. The SQL tests passed real JSON, so they could not see it; these screens had never been clicked through.
-- Rule: ALWAYS pass objects to the database with tx.json(x), NEVER JSON.stringify(x)::jsonb; ALWAYS click each save through in the browser and read the saved row back.
-- Check: npm run lint runs scripts/check-json-params.mjs (fails on the old code); browser test short-packs an order and checks the new total.
 
 ### L-021 · 2026-12-07 · v0.5.0 click-through · [testing] · REPEATED x2
 - What happened: The product test stopped for 30 s trying to scroll to a hidden form field; later, lint failed on the new test files (require()).
@@ -240,12 +228,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: t25_hr.cjs: own record locked for HR, the same record not locked for the boss.
 - Guard added 2026-12-15 (in the repo): formLocked() in scripts/e2e/lib.cjs. Cross-app.
 
-### L-034 · 2026-12-15 · HR part · [other]
-- What happened: Writing the build notes took 3 tries: the first script stopped half-way (it expected the app version inside the lock file; it is not kept there), the second had a quoting error and did not run.
-- Root cause: One long edit script typed straight into the command line, with an unchecked guess about a file in its first step.
-- Rule: ALWAYS save a multi-file edit script to a file and syntax-check it before running, and ALWAYS look at the text a step will replace before writing the step.
-- Check: git diff --stat shows every intended file changed once; the script file passes a syntax check first.
-
 ### L-035 · 2026-12-15 · Boss apps + check-in · [other] · REPEATED x10 (Top Rule "NEVER assume")
 - What happened: A demo step for Earvin said "Tick Create agent-portal login"; that box is already ticked when Add agent opens. No harm done, but the step was not written from the screen.
 - Root cause: I looked up the button names in the text files, not the form itself (its starting state).
@@ -307,6 +289,18 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: The database wrote each title in English and the bell showed it as is; "every text in every language file" was checked for screens only, never for text the database makes.
 - Rule: NEVER write words a person will read inside the database; ALWAYS save a text key and its values (data.tk, data.v) and build the words from messages/<language> in the app.
 - Check: smoke.sql "notify texts OK", scripts/check-notify-texts.mjs (in lint) and t34 (failed on the old code). Cross-app.
+
+### L-045 · 2026-12-15 · Deploy check · [testing]
+- What happened: The check that v0.8.3 was live got Vercel's "Security Checkpoint" page twice; the deploy itself was READY.
+- Root cause: The Vercel key file on this computer was lost, and the local test start-up (start.sh) quietly put the placeholder "local" in the same file, which the live checks then sent.
+- Rule: NEVER let a local placeholder stand in for a live key; ALWAYS make the live checks refuse it with a clear message, and confirm a deploy in Vercel when the page cannot be opened.
+- Check: wait-live.sh and scripts/e2e/lib.cjs stop with "holds the local placeholder" (guard in the repo).
+
+### L-046 · 2026-12-15 · Sample data removal · [database]
+- What happened: The sample-data removal for the real system would have refused to run (an agent had added 4 real customers that afternoon), and its first live run left 3 sample "Low stock" alerts behind.
+- Root cause: Its local check was set up as the real system looked when the script was written: no real customers yet, and the stock job (which runs every few minutes on the real system) never ran.
+- Rule: ALWAYS read the real counts just before a live clean-up, and ALWAYS set up its local check the way the real system is that day (jobs that ran, real rows added since).
+- Check: sample_agent_demo_check.sh runs the stock job and keeps a real agent's pending customer whole (failed on the old script).
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -542,3 +536,21 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS fill every remembered field from the same fallbacks (form → profile → last record), and test a profile with empty fields.
 - Check: smoke.sql "staff driver: car and plate from last delivery" asserts name, mobile, car and plate.
 - Archived 2026-12-15: caught automatically (smoke.sql "staff driver: car and plate from last delivery").
+### L-002 · 2026-11-25 · Phase 5 · [database]
+- What happened: Every order WITHOUT a voucher was refused (found by a builder, not by me).
+- Root cause: `q -> 'voucher' is not null` is true for a JSON null; the smoke test only tried orders WITH a voucher.
+- Rule: ALWAYS use jsonb_typeof(x) = 'object' to test JSON values, and ALWAYS test the "nothing entered" case too.
+- Check: smoke.sql has a no-voucher order (regression line at the bottom).
+- Archived 2026-12-15: caught automatically (smoke.sql no-voucher regression line).
+### L-017 · 2026-12-01 · Packing + staff orders · [server]
+- What happened: A changed packed quantity was never saved (no error, the boss was never told), and staff New order / Edit order used the same broken code. Found by the first full click-through of short packing.
+- Root cause: `${JSON.stringify(x)}::jsonb` with the postgres.js driver sends a JSON *string*, so the database read nothing from it. The SQL tests passed real JSON, so they could not see it; these screens had never been clicked through.
+- Rule: ALWAYS pass objects to the database with tx.json(x), NEVER JSON.stringify(x)::jsonb; ALWAYS click each save through in the browser and read the saved row back.
+- Check: npm run lint runs scripts/check-json-params.mjs (fails on the old code); browser test short-packs an order and checks the new total.
+- Archived 2026-12-15: caught automatically (npm run lint runs scripts/check-json-params.mjs).
+### L-034 · 2026-12-15 · HR part · [other]
+- What happened: Writing the build notes took 3 tries: the first script stopped half-way (it expected the app version inside the lock file; it is not kept there), the second had a quoting error and did not run.
+- Root cause: One long edit script typed straight into the command line, with an unchecked guess about a file in its first step.
+- Rule: ALWAYS save a multi-file edit script to a file and syntax-check it before running, and ALWAYS look at the text a step will replace before writing the step.
+- Check: git diff --stat shows every intended file changed once; the script file passes a syntax check first.
+- Archived 2026-12-15: covered by X-006 and L-027 (look at the text a step replaces; read git diff).

@@ -40,22 +40,38 @@ r=$(echo "$r" | tail -1)
 [ "$(q -c "select default_price from app.products where sku='ST-STRIP'")" = "999.00" ] || fail "an entered price was changed"
 [ "$(q -c "select string_agg(status, ',' order by order_no) from app.orders")" = "new,confirmed,packing,out_for_delivery,completed,completed" ] \
   || fail "order stages: $(q -c "select string_agg(status, ',' order by order_no) from app.orders")"
+# the stock job runs on the real system: the sample low-stock levels make "Low stock" alerts that must go too
+q -c "select app.job_stock_alerts()" >/dev/null || fail "stock job did not run"
+[ "$(q -c "select count(*) > 0 from app.notifications where kind = 'low_stock'")" = "t" ] || fail "the sample made no low-stock alert (the check cannot see this case)"
 out=$(q -f "$DIR/../sample/sample_agent_demo.sql" 2>&1) && fail "a second load was not refused"
 echo "$out" | grep -q "already loaded" || fail "second load message: $out"
 
-# the removal refuses while a real customer exists
-q -c "insert into app.customers (name, status) values ('Real Customer', 'approved')" || fail "could not add the real customer"
-out=$(q -f "$DIR/../sample/remove_sample_agent_demo.sql" 2>&1) && fail "removal did not stop for a real customer"
-echo "$out" | grep -q "customers that are not sample ones" || fail "removal message: $out"
+# like the real system on 15 Dec: another agent added a real customer (waiting for approval, no orders)
+q <<'SQL' || fail "could not add the real agent and customer"
+insert into app.agents (id, name, referral_code, default_rate) values ('b0000000-0000-0000-0000-0000000000b2', 'Real Agent', 'REAL01', 5);
+insert into app.customers (id, name, status, agent_id) values ('c0000000-0000-0000-0000-0000000000c2', 'Real Customer', 'pending', 'b0000000-0000-0000-0000-0000000000b2');
+insert into app.customer_addresses (customer_id, label, address, is_default) values ('c0000000-0000-0000-0000-0000000000c2', 'Main', 'Real address', true);
+insert into app.agent_customers (agent_id, customer_id, source) values ('b0000000-0000-0000-0000-0000000000b2', 'c0000000-0000-0000-0000-0000000000c2', 'referral');
+select app.notify_staff('customers', 3::smallint, 'new_customer', 'New customer added by agent Real Agent: Real Customer', null,
+  '/customers/c0000000-0000-0000-0000-0000000000c2', jsonb_build_object('customer_id', 'c0000000-0000-0000-0000-0000000000c2', 'tk', 'new_customer'));
+SQL
+
+# the removal refuses while a real customer has an order (here: one sample order moved to the real customer)
+q -c "update app.orders set customer_id = 'c0000000-0000-0000-0000-0000000000c2' where status = 'new'" || fail "could not move the order"
+out=$(q -f "$DIR/../sample/remove_sample_agent_demo.sql" 2>&1) && fail "removal did not stop for a real customer's order"
+echo "$out" | grep -q "orders for customers that are not sample ones" || fail "removal message: $out"
 [ "$(q -c "select count(*) from app.orders")" = "6" ] || fail "a refused removal changed something"
-q -c "set app.allow_purge = 'on'; delete from app.customers where name = 'Real Customer'" || fail "could not take the real customer out"
+q -c "update app.orders set customer_id = (select (x #>> '{}')::uuid from jsonb_array_elements(app.setting('sample_data') -> 'customers') x
+        join app.customers c on c.id = (x #>> '{}')::uuid where c.status = 'approved' limit 1) where status = 'new'" || fail "could not move the order back"
 
 out=$(q -f "$DIR/../sample/remove_sample_agent_demo.sql" 2>&1) || fail "removal stopped: $out"
 left=$(q -c "select (select count(*) from app.customers) || '|' || (select count(*) from app.orders) || '|' || (select count(*) from app.batches)
   || '|' || (select count(*) from app.stock_movements) || '|' || (select count(*) from app.commissions) || '|' || (select count(*) from app.payments)
   || '|' || (select count(*) from app.agent_customers) || '|' || (select count(*) from app.products where default_price > 0)
   || '|' || (select count(*) from app.agents) || '|' || (app.setting('sample_data') is null) || '|' || (select count(*) from app.notifications)")
-[ "$left" = "0|0|0|0|0|0|0|1|1|true|0" ] || fail "left after removal: $left (customers|orders|batches|stock lines|commissions|payments|links|priced products|agents|strip off|notifications)"
+[ "$left" = "1|0|0|0|0|0|1|1|2|true|1" ] || fail "left after removal: $left (customers|orders|batches|stock lines|commissions|payments|links|priced products|agents|strip off|notifications)"
+[ "$(q -c "select name || '|' || status || '|' || (select count(*) from app.customer_addresses a where a.customer_id = c.id) from app.customers c")" = "Real Customer|pending|1" ] \
+  || fail "the real customer was not kept whole"
 [ "$(q -c "select nextval('app.order_no_seq')")" = "1" ] || fail "order numbers do not start again at 1"
 dropdb -h $H -p $PORT -U postgres $DB
 echo "AGENT SAMPLE CHECK OK"

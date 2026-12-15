@@ -11,6 +11,8 @@ const DIR = process.env.SF_E2E_DIR;
 if (!DIR || !fs.existsSync(path.join(DIR, "bypass"))) throw new Error("Set SF_E2E_DIR to the folder with 'bypass' and 'test_accounts.json' (kept outside git).");
 const BASE = process.env.SF_E2E_BASE || "https://sunny-foods-git-build-v1-icharge1.vercel.app";
 const bypass = fs.readFileSync(path.join(DIR, "bypass"), "utf8").trim();
+// L-045: start.sh writes the placeholder "local" into a missing key file; it only works on the local copy
+if (bypass === "local" && !/^http:\/\/(localhost|127\.0\.0\.1):/.test(BASE)) throw new Error(`${DIR}/bypass holds the local placeholder, not the Vercel bypass key: this test cannot open ${BASE}.`);
 const accounts = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(DIR, "test_accounts.json"), "utf8")).map((r) => [r.role, r]));
 const OUT = path.join(DIR, "shots");
 fs.mkdirSync(OUT, { recursive: true });

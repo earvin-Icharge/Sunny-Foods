@@ -8,6 +8,11 @@ set -u
 BASE="${1:?Give the site address}"; WANT="${2:?Give the commit id}"; BYPASS_FILE="${3:-}"
 TRIES="${TRIES:-40}"; WAIT="${WAIT:-15}"
 WANT="$(printf '%s' "$WANT" | cut -c1-7)"
+# L-045: the local test start-up writes the placeholder "local" into a missing key file; never send it to Vercel
+if [ -n "$BYPASS_FILE" ] && [ "$(tr -d '[:space:]' < "$BYPASS_FILE" 2>/dev/null)" = "local" ]; then
+  echo "CANNOT WAIT: $BYPASS_FILE holds the local placeholder, not the Vercel bypass key (Vercel shows its Security Checkpoint). Check the deploy in Vercel instead."
+  exit 3
+fi
 ask() {
   if [ -n "$BYPASS_FILE" ]; then curl -sS --max-time 20 -H "x-vercel-protection-bypass: $(cat "$BYPASS_FILE")" "$BASE/api/health" 2>/dev/null | head -c 300
   else curl -sS --max-time 20 "$BASE/api/health" 2>/dev/null | head -c 300; fi

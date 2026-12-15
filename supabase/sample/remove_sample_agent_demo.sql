@@ -4,11 +4,13 @@
 -- agent links), the SAMPLE orders (with items, packing, deliveries, payments, commissions),
 -- the SAMPLE stock batches and their stock lines, notifications about them, the sample prices
 -- (only where the sample price is still there) and the "SAMPLE DATA" strip.
--- Keeps everything else: products, agents (also the boss's own agent record), staff, settings.
+-- Keeps everything else: products, agents (also the boss's own agent record), staff, settings, and real
+-- customers without orders (e.g. customers an agent added, waiting for approval; Earvin, 2026-12-15).
+-- Every delete below is limited to the sample customers, orders and batches.
 --
 -- Safety: one transaction; it stops and changes nothing when
 --   - the agent sample data is not loaded, or
---   - any customer, order or stock batch exists that is NOT a sample one (real work started:
+--   - any order or stock batch exists that is NOT a sample one (real work started:
 --     then the sample rows must be removed by hand with care), or
 --   - a payout, transfer, settlement or stock count was made (they may hold sample commissions).
 -- Any row it misses makes the database refuse the delete (links between tables), so nothing half-done stays.
@@ -29,7 +31,8 @@ begin
   v_loaded := (s ->> 'loaded_at')::timestamptz;
 
   if exists (select 1 from app.customers where not (id = any(v_c))) then
-    raise exception 'Stopped: there are customers that are not sample ones. Nothing was changed.';
+    raise notice 'keeping % customer(s) that are not sample ones (they have no orders)',
+      (select count(*) from app.customers where not (id = any(v_c)));
   end if;
   if exists (select 1 from app.orders where not (customer_id = any(v_c))) then
     raise exception 'Stopped: there are orders for customers that are not sample ones. Nothing was changed.';
@@ -73,7 +76,10 @@ begin
   delete from app.notifications where created_at >= v_loaded and (
       data ->> 'customer_id' = any(v_c::text[]) or data ->> 'order_id' = any(v_o::text[])
       or link like any (array(select '%' || x || '%' from unnest(v_c::text[] || v_o::text[]) x))
-      or title like '%SAMPLE%' or body like '%SAMPLE%');
+      or title like '%SAMPLE%' or body like '%SAMPLE%'
+      -- low-stock alerts made by the sample low-stock levels (their titles name the product, not SAMPLE)
+      or (kind = 'low_stock' and data ->> 'key' in (select 'p:' || p.id from app.products p
+            join jsonb_to_recordset(s -> 'prices') x(sku text, price numeric, low numeric) on x.sku = p.sku where x.low > 0)));
 
   -- sample prices and low-stock levels back to 0, only where the sample value is still there
   update app.products p set default_price = 0, low_stock_level = 0

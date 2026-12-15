@@ -250,6 +250,9 @@ Open questions / later:
 - 0031: every notification also saves a text key and values; the bell and phone alerts build the words from messages/*/notify.json in the reader's language. The 39 notifications already on the real system were filled in (none left without a key).
 - Applied to the real database 2026-12-15 after the fingerprint check (supabase/checks/function_fingerprints.sql: the real database keeps functions without comment lines, so comments are left out of the fingerprint). All 25 changed functions match the tested copy.
 - Checks: smoke.sql "notify texts OK"; lint runs check-notify-texts.mjs; t34 (bell in Chinese, failed on the old code), t35 (HR left menu); all browser tests t25–t35 pass.
+- Sample data removed from the real system 2026-12-15 (Earvin: "remove sample data"). Kept: the 4 real customers agent Pedro Armel Aguilar added that afternoon (all waiting for approval). Left: 0 orders, batches, stock, commissions, payments. The removal script now keeps real customers and also clears the sample "Low stock" alerts (L-046; guard sample_agent_demo_check.sh).
+- Live checks refuse the local placeholder key (L-045). The Vercel test-address key on this computer is lost, so deploys are confirmed in Vercel's deployment list.
+- Lessons review done: 2026-12-15 (v0.8.3), 3 new lessons: L-044 notifications in English (Cross-app), L-045 placeholder key, L-046 sample removal set-up; 1 repeat: L-030 x4 (guard in check-app-guards.mjs). L-002, L-017, L-034 moved to Archive (50 active lessons).
 - Next: HR salary approval (HR sends, boss approves or sends back, locked, HR marks released; monthly and weekly per-day).
 
 ## Known gaps (to do before go-live)

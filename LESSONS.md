@@ -14,7 +14,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS screenshot every changed page at 360 px before saying done (phone layouts broke 4 times in Office Hub: OH-002, OH-010, OH-011, OH-013).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- NEVER assume how the system works (addresses, roles, status rules, running jobs); look it up in the code, database or dashboard first. Assumed instead of checked 4 times: L-005, L-011, L-020, L-022.
+- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page answers); look it up in the code, database or dashboard first, and look at one real answer before building on it. Assumed instead of checked 5 times: L-005, L-011, L-020, L-022, L-024.
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
 
@@ -229,6 +229,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: The loop asked an address that refused the request every time, and it had no maximum number of tries.
 - Rule: ALWAYS give a wait loop a maximum number of tries and make it print the last answer when it gives up.
 - Check: The wait loop ends by itself with "live" or "NOT live after N tries".
+
+### L-024 · 2026-12-15 · Waiting for a deploy · [deploy] · REPEATED x5 (Top Rule "NEVER assume")
+- What happened: A 30-try wait for "version 0.5.2" on the health page gave up after 7 minutes; the deploy had been ready all along.
+- Root cause: I assumed the health page shows the app version and never looked at one answer first (it shows no version). The check and the wait were in one command, so the empty check did not stop the wait.
+- Rule: ALWAYS wait for a deploy with scripts/wait-live.sh (it waits for the pushed commit, and stops at once if the page cannot show a commit); NEVER wait for a text you have not seen the page give once.
+- Check: bash scripts/wait-live.sh <address> <commit> ends with "LIVE" or "NOT live"; Vercel's deployment list shows READY for the same commit.
+- Guard added 2026-12-15: /api/health now answers the deployed commit; scripts/wait-live.sh (in the repo) refuses to wait when the answer has no commit.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 

@@ -18,5 +18,7 @@ export async function GET() {
     checks.databaseError = String((e as Error).message ?? e).slice(0, 120);
   }
   const ok = Object.entries(checks).every(([k, v]) => k === "databaseError" || v === true);
-  return NextResponse.json({ ok, checks }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+  // which build is answering (short commit id; lets scripts/wait-live.sh wait for a deploy by its commit, L-024)
+  const commit = (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 7) || "local";
+  return NextResponse.json({ ok, commit, checks }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
 }

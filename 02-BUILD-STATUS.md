@@ -164,6 +164,7 @@ Open questions / later:
 - Database tests (`supabase/tests/smoke.sql`, HR block): every rule, and each rule broken on purpose is caught.
 - Browser tests on a local test copy, never the live system (`scripts/e2e/local/start.sh`): `t25_hr.cjs` 85 checks (HR and boss do every save and each row is read back; admin, office, warehouse, driver, customer and not-logged-in are refused on every HR page, file and Excel; "View as" guard; 360 px screenshots looked at) and `t26_hr_account.cjs` (the boss makes the HR account; an Admin is not offered the HR role).
 - Build, lint, type check, go-live clean-up check: pass.
+- On the test address since 2026-12-15: migration 0028 is on the real database (same fingerprint as the tested copy, 260 parts), the screens are live (v0.6.0), and without a login the HR pages go to the login page and the signed copy and Excel answer "401". No HR account and no employee exist yet.
 - NOT checked on the live system: no test logins exist there any more (removed 2026-12-15). First real check: Earvin makes the HR account and uploads one signed copy (steps given in the chat).
 
 **Limits to know:**

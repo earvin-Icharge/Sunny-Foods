@@ -2,14 +2,17 @@
 // approval, from HR's list to the boss's approval and the release, saved as numbered pictures in shots/pay_preview/.
 // Same steps as t36 (which checks them); this script only stops when a step does not show.
 // LOCAL TEST COPY ONLY: it makes two sample employees and their salary lists.
-// Usage: SF_E2E_DIR=<work folder> SF_E2E_BASE=http://localhost:3100 node scripts/e2e/t41_pay_preview.cjs
+// Usage: SF_E2E_DIR=<work folder> SF_E2E_BASE=http://localhost:3100 [SF_LANG=zh-Hans] node scripts/e2e/t41_pay_preview.cjs
+// SF_LANG: the language the HR and boss test logins see (en, zh-Hans, zh-Hant, tl); pictures go to shots/pay_preview_<lang>.
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { chromium, BASE, OUT, newContext, login, openExact, ok, failures } = require("./lib.cjs");
 if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(BASE)) throw new Error("t41 makes sample data: run it on the local test copy only.");
 const db = (sql) => execFileSync("psql", ["-h", "/var/lib/postgresql/sf", "-p", "54329", "-U", "postgres", "-d", "sf_e2e", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" }).trim();
-const DIR = path.join(OUT, "pay_preview");
+const LANG = process.env.SF_LANG || "en";
+if (!["en", "zh-Hans", "zh-Hant", "tl"].includes(LANG)) throw new Error(`SF_LANG must be en, zh-Hans, zh-Hant or tl (got ${LANG}).`);
+const DIR = path.join(OUT, LANG === "en" ? "pay_preview" : `pay_preview_${LANG}`);
 fs.mkdirSync(DIR, { recursive: true });
 for (const f of fs.readdirSync(DIR)) fs.unlinkSync(path.join(DIR, f));
 const TODAY = db("select (now() at time zone 'Asia/Manila')::date");
@@ -39,6 +42,8 @@ async function confirm(page, testId, picture) {
   try {
     step = "sample employees";
     db("delete from app.notifications where kind like 'pay\\_%'");
+    db(`update app.profiles set language = '${LANG}' where email like 'test+hr@%' or email like 'test+owner@%'`);
+    ok(db("select string_agg(distinct language, ',') from app.profiles where email like 'test+hr@%' or email like 'test+owner@%'") === LANG, `HR and boss test logins use ${LANG}`);
     const people = [["Maria Reyes", "Office clerk", "monthly", 25000, 2000], ["Ana Lopez", "Packer", "monthly", 18000, 1000],
       ["Jun Cruz", "Helper (per day)", "daily", 650, 0], ["Ben Ramos", "Helper (per day)", "daily", 610, 0]];
     for (const [name, pos, basis, rate, allow] of people) {

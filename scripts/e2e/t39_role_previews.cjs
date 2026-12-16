@@ -16,7 +16,7 @@ const ROLES = [
   ["warehouse", "/staff", ["/staff", "/staff/products"]],
   ["driver", "/staff", ["/staff", "/staff/deliveries"]],
   ["hr", "/staff", ["/staff/hr", "/staff/hr/payroll"]],
-  ["agent", "/agent", ["/agent", "/agent/new-order"]],
+  ["agent", "/agent", ["/agent", "/agent/products"]],
   ["customer", "/portal", ["/portal", "/portal/orders"]],
 ];
 let step = "";

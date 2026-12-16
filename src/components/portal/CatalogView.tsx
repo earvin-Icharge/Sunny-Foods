@@ -15,10 +15,12 @@ import { OfflineNote, ProductPhoto, packLabel, useName, type CatalogItem } from 
  * Agent mode (Earvin, 2026-12-15): also the live available quantity and the regular price,
  * when Master Control allows them (Stock "Exact quantity", Prices not "Hidden"); the stock
  * is read again every 30 seconds and whenever the page comes back into view.
+ * Agent mode with no customer (Earvin, 2026-12-16: "Agent needs to see product and stocks"): the agent's
+ * Products page, to tell customers what is available; looking only, ordering goes through New order.
  */
 const LIVE_MS = 30_000;
-export function CatalogView({ mode, customerId, cartHref, loginHref }: {
-  mode: "portal" | "agent" | "public"; customerId?: string; cartHref: string; loginHref?: string;
+export function CatalogView({ mode, customerId, cartHref, loginHref, orderHref }: {
+  mode: "portal" | "agent" | "public"; customerId?: string; cartHref: string; loginHref?: string; orderHref?: string;
 }) {
   const t = useTranslations("portal");
   const name = useName();
@@ -33,12 +35,13 @@ export function CatalogView({ mode, customerId, cartHref, loginHref }: {
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const qs = customerId ? `?customer_id=${customerId}` : "";
+  const browseOnly = mode === "agent" && !customerId;   // the agent's Products page: no cart
 
   const loadCart = useCallback(async () => {
-    if (mode === "public") return;
+    if (mode === "public" || browseOnly) return;
     const r = await api<{ items: { product_id: string; qty: number }[] }>(`/api/portal/cart${qs}`);
     if (r.ok) setCart(Object.fromEntries(r.data.items.map((i) => [i.product_id, i.qty])));
-  }, [mode, qs]);
+  }, [mode, qs, browseOnly]);
 
   useEffect(() => {
     let live = true;
@@ -71,7 +74,7 @@ export function CatalogView({ mode, customerId, cartHref, loginHref }: {
   const shown = (items ?? []).filter((i) => (!cat || i.category_id === cat)
     && (!q || `${i.name} ${i.name_zh_hans ?? ""} ${i.name_zh_hant ?? ""} ${i.name_tl ?? ""} ${i.sku}`.toLowerCase().includes(q.toLowerCase())));
   const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
-  const canBuy = mode !== "public" && status === "approved" && !offline;
+  const canBuy = mode !== "public" && !browseOnly && status === "approved" && !offline;
 
   async function add(p: CatalogItem, n: number) {
     setBusy(true);
@@ -84,7 +87,7 @@ export function CatalogView({ mode, customerId, cartHref, loginHref }: {
   }
 
   return (
-    <div>
+    <div data-browse-only={browseOnly ? "1" : undefined}>
       {offline && <OfflineNote />}
       {mode === "portal" && status === "pending" && <div className="mb-4 rounded-xl bg-gold/20 p-4 font-semibold">⏳ {t("pendingBanner")}</div>}
       {mode === "public" && (
@@ -120,7 +123,7 @@ export function CatalogView({ mode, customerId, cartHref, loginHref }: {
                 <span className="text-xs text-brown/60">{packLabel(p, t)}</span>
                 {mode === "agent" && <AgentFacts p={p} />}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-1 pt-1">
-                  <span className="font-bold text-sunny">{p.price !== null && p.price !== undefined ? peso(p.price) : ""}</span>
+                  <span className="font-bold text-sunny">{!browseOnly && p.price !== null && p.price !== undefined ? peso(p.price) : ""}</span>
                   {p.stock_badge && <StatusBadge kind="stock" status={p.stock_badge} />}
                 </div>
               </div>
@@ -143,8 +146,8 @@ export function CatalogView({ mode, customerId, cartHref, loginHref }: {
             <p className="text-sm text-brown/60">{name(openNow, "category")} · {packLabel(openNow, t)} · {t(`storage_${openNow.storage}`)}</p>
             {name(openNow, "description") && <p className="mt-2 text-brown/80">{name(openNow, "description")}</p>}
             <div className="mt-3 flex items-center gap-3">
-              {openNow.price !== null && openNow.price !== undefined && <span className="text-2xl font-bold text-sunny">{peso(openNow.price)}</span>}
-              {openNow.regular_price && openNow.price !== null && openNow.price < openNow.regular_price && <s className="text-brown/50">{peso(openNow.regular_price)}</s>}
+              {!browseOnly && openNow.price !== null && openNow.price !== undefined && <span className="text-2xl font-bold text-sunny">{peso(openNow.price)}</span>}
+              {!browseOnly && openNow.regular_price && openNow.price !== null && openNow.price < openNow.regular_price && <s className="text-brown/50">{peso(openNow.regular_price)}</s>}
               {openNow.stock_badge && <StatusBadge kind="stock" status={openNow.stock_badge} />}
             </div>
             {mode === "agent" && <AgentFacts p={openNow} big />}
@@ -154,6 +157,11 @@ export function CatalogView({ mode, customerId, cartHref, loginHref }: {
                 <button className="btn-primary flex-1" disabled={busy || openNow.stock_badge === "out"} onClick={() => add(openNow, qty)}>
                   {openNow.stock_badge === "out" ? t("outOfStock") : t("addToCart")}
                 </button>
+              </div>
+            ) : browseOnly ? (
+              <div className="mt-5 grid gap-2 rounded-xl bg-cream p-3 text-sm" data-order-hint>
+                <span>{t("agentOrderHint")}</span>
+                {orderHref && <Link href={orderHref} className="btn-primary btn-sm justify-self-start">{t("agentOrderButton")}</Link>}
               </div>
             ) : (
               <p className="mt-5 rounded-xl bg-cream p-3 text-sm">{mode === "public" ? t("loginToSeePrices") : status === "pending" ? t("pendingBanner") : offline ? t("offlineNote") : t("notOrderable")}</p>

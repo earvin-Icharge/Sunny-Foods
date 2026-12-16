@@ -12,7 +12,7 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(BASE)) throw new Error("t37 chan
 const db = (sql) => execFileSync("psql", ["-h", "/var/lib/postgresql/sf", "-p", "54329", "-U", "postgres", "-d", "sf_e2e", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8", maxBuffer: 64 << 20 }).trim();
 const LANG = process.env.T37_LANG || "zh-Hans";
 const ROLES = process.argv.slice(2).length ? process.argv.slice(2)
-  : ["owner", "admin", "office", "warehouse", "driver", "hr", "customer", "agent"];
+  : ["owner", "master", "office", "warehouse", "driver", "hr", "customer", "agent"];
 const HOME = { customer: "/portal", agent: "/agent" };
 const MAX_PAGES = Number(process.env.T37_MAX || 120);
 

@@ -27,6 +27,7 @@
   "addedToCart": "{name} 已加入购物车",
   "outOfStock": "缺货",
   "availableNow": "现有库存：{qty} {unit}", "regularPrice": "原价",
+  "agentOrderHint": "要为客户订购，请打开“新订单”并选择客户。", "agentOrderButton": "新订单", "agentProductsSubtitle": "现有库存和原价。库存会自动更新。",
   "viewCart": "查看购物车（{count}）",
   "unit_pack": "包",
   "unit_kg": "公斤",

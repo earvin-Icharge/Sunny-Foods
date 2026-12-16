@@ -4,6 +4,7 @@ import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { dateTime } from "@/lib/format";
 import { auditText } from "@/lib/audit-text";
+import { roleLabeler } from "@/lib/role-label";
 import { MODULES, SENSITIVE_FIELDS, AGENT_FIELDS } from "@/lib/perms";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MatrixEditor, FieldsEditor, AgentPanel, RolesEditor, ApprovalRulesEditor, ViewAsPanel, RollbackButton } from "./Editors";
@@ -31,14 +32,15 @@ export default async function MasterControl({ searchParams }: PageProps<"/staff/
     fields: await tx`select role_key, field, value from app.field_visibility where deleted_at is null`,
     approvals: tab === "approvals" ? await tx`select key, label, enabled, threshold from app.approval_rules where deleted_at is null order by label` : [],
     categories: tab === "agents" ? await tx`select id, name from app.categories where deleted_at is null order by sort` : [],
-    people: tab === "viewas" ? await tx`select p.id, p.full_name, p.email, r.name as role_name, r.area from app.profiles p join app.roles r on r.key = p.role_key
+    people: tab === "viewas" ? await tx`select p.id, p.full_name, p.email, p.role_key, r.name as role_name, r.area from app.profiles p join app.roles r on r.key = p.role_key
       where p.active and p.deleted_at is null and p.id <> ${user.realUserId} order by r.area, r.sort, p.full_name limit 500` : [],
     history: tab === "history" ? await tx`select a.id, a.at, a.action, a.table_name, a.changed_fields, a.old_data, a.new_data, p.full_name as who
       from app.audit_log a left join app.profiles p on p.id = a.user_id
       where a.table_name in ('roles','role_permissions','field_visibility','user_permission_overrides','approval_rules','profiles')
       order by a.at desc limit 150` : [],
   }));
-  const roles = d.roles.map((r) => ({ key: String(r.key), name: String(r.name), area: String(r.area), builtin: Boolean(r.is_builtin),
+  const roleName = await roleLabeler();
+  const roles = d.roles.map((r) => ({ key: String(r.key), name: String(r.name), label: roleName(r.key, r.name), area: String(r.area), builtin: Boolean(r.is_builtin),
     agentRole: Boolean(r.is_agent_role), active: Boolean(r.active), basedOn: (r.based_on as string) ?? null, people: Number(r.people) }));
   const perms: Record<string, { level: number; scope: string }> = {};
   for (const p of d.perms) perms[`${p.role_key}:${p.module}`] = { level: Number(p.level), scope: String(p.scope) };
@@ -59,7 +61,7 @@ export default async function MasterControl({ searchParams }: PageProps<"/staff/
       {tab === "roles" && <RolesEditor roles={roles} />}
       {tab === "approvals" && <ApprovalRulesEditor rules={d.approvals.map((a) => ({ key: String(a.key), label: String(a.label), enabled: Boolean(a.enabled), threshold: a.threshold === null ? null : Number(a.threshold) }))} />}
       {tab === "viewas" && <ViewAsPanel roles={roles.filter((r) => r.active && r.key !== "owner")}
-        people={d.people.map((p) => ({ id: String(p.id), name: String(p.full_name || p.email), role: String(p.role_name), area: String(p.area) }))} />}
+        people={d.people.map((p) => ({ id: String(p.id), name: String(p.full_name || p.email), role: roleName(p.role_key, p.role_name), area: String(p.area) }))} />}
       {tab === "history" && (
         <div className="card">
           <p className="mb-3 text-sm text-brown/70">{t("historyHelp")}</p>

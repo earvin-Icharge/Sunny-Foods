@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { roleLabeler } from "@/lib/role-label";
 import { redirect } from "next/navigation";
 import { requireArea } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
@@ -26,8 +27,9 @@ export default async function SignupRequestsPage() {
     roles: await tx`select key, name, area from app.roles where area in ('internal','agent') and active and deleted_at is null order by sort`,
     teams: await tx`select id, name from app.teams where deleted_at is null order by name`,
   }));
+  const roleName = await roleLabeler();
   const roles = d.roles.filter((r) => user.roleKey === "owner" || r.key !== "owner")
-    .map((r) => ({ key: String(r.key), name: String(r.name), area: String(r.area) }));
+    .map((r) => ({ key: String(r.key), name: roleName(r.key, r.name), area: String(r.area) }));
   const teams = d.teams.map((x) => ({ id: String(x.id), name: String(x.name) }));
   const ready = d.pending.filter((r) => r.email_confirmed_at) as unknown as Req[];
   const unconfirmed = d.pending.length - ready.length;

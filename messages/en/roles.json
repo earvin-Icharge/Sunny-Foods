@@ -1,0 +1,12 @@
+{
+  "owner": "Owner",
+  "admin": "Admin",
+  "office": "Office staff",
+  "warehouse": "Warehouse / packing",
+  "driver": "Delivery driver",
+  "hr": "HR",
+  "customer": "Customer",
+  "employee": "Employee buyer",
+  "agent": "Agent",
+  "broker": "Broker"
+}

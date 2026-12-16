@@ -264,5 +264,10 @@
   "Your agent account cannot add customers. Please contact Sunny Foods.": "您的代理账户不能添加客户。请联系 Sunny Foods。",
   "Your agent account is not active.": "您的代理账户未启用。",
   "Your cart is empty.": "您的购物车是空的。",
-  "Your company account is not set up yet.": "您的公司账户尚未设置。"
+  "Your company account is not set up yet.": "您的公司账户尚未设置。",
+  "Only the Owner can change Owner accounts.": "只有老板可以修改老板账户。",
+  "Only the Owner (or someone given Master Control) can change access.": "只有老板（或被授予“总控”权限的人）可以修改权限。",
+  "Only the Owner can change Owner access.": "只有老板可以修改老板的权限。",
+  "You cannot change your own access or an Owner's access.": "您不能修改自己的权限或老板的权限。",
+  "Some accounts still have the Admin role. Give them another role first.": "仍有账户是管理员角色。请先给他们换一个角色。"
 }

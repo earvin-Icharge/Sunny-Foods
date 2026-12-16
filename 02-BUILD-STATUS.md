@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-15 · build v0.8.3 · branch `build/v1`
+Last updated: 2026-12-16 · build v0.9.2 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -20,7 +20,7 @@ Last updated: 2026-12-15 · build v0.8.3 · branch `build/v1`
 | Screens in a browser / real logins | Owner login checked in a real browser. Full acceptance checks (spec 13) next. |
 | Test logins | **Removed 2026-12-15** (go-live clean-up, see the top of this file). |
 | Sample data | **Removed 2026-12-15** (go-live clean-up, see the top of this file). The old loader `supabase/sample/sample_data.sql` is for local copies only. |
-| Staff access (2026-11-27) | Office + Warehouse: inventory and packing work; can view orders, customers and deliveries; no vouchers, agents or money stats. Staff Home = orders to pack + stock alerts. Boss/Admin keep the full overview. Migration 0020; changeable in Master Control. |
+| Staff access (2026-11-27) | Office + Warehouse: inventory and packing work; can view orders, customers and deliveries; no vouchers, agents or money stats. Staff Home = orders to pack + stock alerts. The boss keeps the full overview (Admin role removed 2026-12-16). Migration 0020; changeable in Master Control. |
 | Supported browsers | Chrome, Edge, Safari, Firefox (recent versions), on phone and computer. Internet Explorer gets a "please use Chrome or Edge" page with an Open-in-Edge button. |
 | Languages | English, 简体中文, 繁體中文, Tagalog — all screens. |
 | Sign-up & login (D1, changed 2026-11-26) | **Built**. Customers: Google, Facebook, mobile (SMS code), email (code), or old password login; business details once (`/portal/welcome`). Staff/agents: sign up with email + 6-digit code, locked until approved on **Sign-up requests** (`/staff/signup-requests`). Browser-tested on the test address (17/17): pending people blocked, boss approves, they log in. Google / Facebook / SMS / email codes need setup first — see G8. |
@@ -271,6 +271,17 @@ Open questions / later:
 - Guard: scripts/check-changelog-texts.mjs in npm run lint fails when a version in CHANGELOG.md is missing in a language, has a different number of points, or a point is the English text (proved: an added untranslated 0.9.1 failed it). So every new version needs its 3 translations.
 - Checks: full run t25–t38 on one fresh copy, all passed; t37 now also checks this page (the English-only exception is gone); t38 checks the Chinese notes are shown and the English ones are not.
 - Lessons review done: 2026-12-15 (v0.9.1), no new lessons.
+
+## Roles clean-up + agent Products page, 2026-12-16 (v0.9.2, migration 0033)
+- Platforms: all three apps on the web and in the Android apps (website only, the app updates by itself).
+- Asked by Earvin: "1. Remove Admin role. 2. Agent needs to see product and stocks (this is important to notify their customer of the availability of the product) 3. Remove Sales but retain Office role, just change the title. 4. Let me see a preview of how HR payroll approval works."
+- 0033: Admin role removed (nobody had it on the real system; marked deleted with its access rows, restorable from Trash as a normal role). "Office / sales staff" renamed "Office staff" (access unchanged). The safety rules that named Admin now hold for everyone who is not the Owner: a person given Master Control personally cannot change Owner accounts, make an Owner, or change their own role or access (before, only the Admin role was stopped). Applied to the real database 2026-12-16 after the function fingerprints matched the tested copy; read back: Admin deleted, 0 Admin access rows, office = "Office staff" with its 13 access rows, both guard functions identical to the tested copy.
+- Built-in role names now show in each language (messages/*/roles.json; src/lib/role-label.ts). A name the boss typed himself stays as typed. Guard: check-app-guards.mjs rule 6 (a screen that shows a role name without roleLabeler fails lint).
+- Agent app → Products (new menu item, a bottom tab on phones): every product the agent may see, the stock available now (stock minus reserved, read again every 30 seconds) and the regular price; looking only, with a "New order" button in each product. What shows follows Master Control → Agent page, as on the ordering page.
+- Test logins: the local "admin" test login is now "master" (Office role + Master Control given personally; scripts/e2e/local/seed.sql). The accounts file names each login by its email tag.
+- Checks: smoke.sql "roles cleanup OK" + 3 new Master Control checks (fail on the old code); remove_test_data_check.sh and sample_agent_demo_check.sh OK; full browser run t25–t40 on one fresh copy, all passed; t37: no English left in Chinese; t40 (new: agent Products, live stock, no cart, customer blocked).
+- Salary approval preview: scripts/e2e/t41_pay_preview.cjs makes 15 pictures of the whole flow on a local copy (HR list, send, boss bell on the phone, send back with note, approve, released, weekly per-day list).
+- Lessons review done: 2026-12-16 (v0.9.2), 1 new lesson: L-049 role removal stopped by a trigger I had not read (repeat x18 of "NEVER assume"; caught on the local copy). L-026 moved to Archive (50 active lessons).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

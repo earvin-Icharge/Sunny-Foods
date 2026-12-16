@@ -264,5 +264,10 @@
   "Your agent account cannot add customers. Please contact Sunny Foods.": "Hindi makakapagdagdag ng customer ang iyong agent account. Makipag-ugnayan sa Sunny Foods.",
   "Your agent account is not active.": "Hindi aktibo ang iyong agent account.",
   "Your cart is empty.": "Walang laman ang iyong cart.",
-  "Your company account is not set up yet.": "Hindi pa naka-set up ang account ng inyong kumpanya."
+  "Your company account is not set up yet.": "Hindi pa naka-set up ang account ng inyong kumpanya.",
+  "Only the Owner can change Owner accounts.": "Ang Owner lang ang makakapagbago ng account ng Owner.",
+  "Only the Owner (or someone given Master Control) can change access.": "Ang Owner lang (o ang binigyan ng Master Control) ang makakapagbago ng access.",
+  "Only the Owner can change Owner access.": "Ang Owner lang ang makakapagbago ng access ng Owner.",
+  "You cannot change your own access or an Owner's access.": "Hindi mo mababago ang sarili mong access o ang access ng Owner.",
+  "Some accounts still have the Admin role. Give them another role first.": "May mga account pa na Admin ang role. Bigyan muna sila ng ibang role."
 }

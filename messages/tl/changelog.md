@@ -1,3 +1,9 @@
+## 0.9.2 — 2026-12-16
+- Agent app: bagong page na "Produkto" sa menu. Bawat produkto kasama ang stock na mayroon ngayon at ang regular na presyo, para masabi ng agent sa mga customer kung ano ang available. Kusang nag-a-update ang stock. Para mag-order, gamitin pa rin ang Bagong order.
+- Staff app: tinanggal na ang role na "Admin" (walang gumagamit nito). Puwede pa ring bigyan ng Owner ang isang tao ng Master Control sa Master Control → access ng taong iyon. Hindi mababago ng taong iyon ang account ng Owner, hindi siya makakagawa ng bagong Owner, at hindi niya mababago ang sarili niyang role o access.
+- Ang role na "Office / sales staff" ay "Staff sa opisina" na ngayon. Pareho pa rin ang access nito.
+- Lahat ng app: ang mga pangalan ng sariling role ng app (May-ari, Staff sa opisina, Warehouse, HR …) ay nasa napiling wika na. Ang pangalan ng role na tinype ng boss mismo ay nananatili.
+
 ## 0.9.1 — 2026-12-15
 - Staff app, Settings → Ano'ng bago: ang mga tala ng update ay nasa napiling wika na (English, 简体中文, 繁體中文, Tagalog), pati ang mga lumang version.
 

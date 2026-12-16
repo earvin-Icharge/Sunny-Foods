@@ -141,7 +141,7 @@ const call = (page, url, body) => page.evaluate(async ([u, b]) => {
 
     await openExact(boss, "/staff/hr/agent-checkins");
     ok(await boss.locator('[data-checkin-count="2"]').count() === 1, "Boss (staff app): sees every check-in");
-    for (const role of ["admin", "office", "warehouse", "driver"]) {
+    for (const role of ["master", "office", "warehouse", "driver"]) {
       const p = await (await newContext(browser)).newPage();
       await login(p, role, "/staff");
       await p.goto(`${BASE}/staff/hr/agent-checkins`);

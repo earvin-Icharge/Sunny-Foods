@@ -1,4 +1,4 @@
-// The boss makes the "HR" account in Settings -> Users; an Admin is not offered the HR or Owner role.
+// The boss makes the "HR" account in Settings -> Users; a person given Master Control is not offered the HR or Owner role.
 // LOCAL TEST COPY ONLY (scripts/e2e/local/start.sh). The temporary password on the screen is never read or printed.
 // Usage: SF_E2E_DIR=<work folder> SF_E2E_BASE=http://localhost:3100 node scripts/e2e/t26_hr_account.cjs
 const path = require("path");
@@ -32,11 +32,11 @@ if (db(`select count(*) from app.profiles where email = '${EMAIL}'`) !== "0") th
     ok(access === "customers=0,hr=5,inventory=0,orders=0,payments=0,products=0,reports=0,settings=0", `the HR account opens the HR part only (${access})`);
 
     const admin = await (await newContext(browser)).newPage();
-    await login(admin, "admin", "/staff");
+    await login(admin, "master", "/staff");
     await openExact(admin, "/staff/settings/users");
     await admin.locator("main button.btn-primary").first().click();
     const roles = await admin.locator('main select[name="role_key"] option').evaluateAll((o) => o.map((x) => x.value));
-    ok(roles.length > 0 && !roles.includes("hr") && !roles.includes("owner"), `Admin: is offered neither HR nor Owner (${roles.join(", ")})`);
+    ok(roles.length > 0 && !roles.includes("hr") && !roles.includes("owner"), `Master Control: is offered neither HR nor Owner (${roles.join(", ")})`);
     await openExact(admin, `/staff/settings/users/${id}`);
     const before = db(`select role_key from app.profiles where id = '${id}'`);
     const roleBox = admin.locator('main select[name="role_key"]').first();
@@ -44,7 +44,7 @@ if (db(`select count(*) from app.profiles where email = '${EMAIL}'`) !== "0") th
       await roleBox.selectOption("office").catch(() => {});
       await clickSave(admin, admin.locator("main form", { has: roleBox }).locator("button.btn-primary").first()).catch(() => {});
     }
-    ok(before === "hr" && db(`select role_key from app.profiles where id = '${id}'`) === "hr", "Admin: cannot take the HR role away from the HR account");
+    ok(before === "hr" && db(`select role_key from app.profiles where id = '${id}'`) === "hr", "Master Control: cannot take the HR role away from the HR account");
   } catch (e) {
     console.log("STOPPED:", e.message);
     process.exitCode = 1;

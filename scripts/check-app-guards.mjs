@@ -14,6 +14,8 @@
 // 5. L-048: words a person reads come from messages/<language>, also the browser tab title and the words a
 //    screen reader says. A page title is made with generateMetadata() + getTranslations("titles"), never a fixed
 //    `metadata = { title: "..." }`; aria-label, title and placeholder hold no fixed English sentence; no fixed "← Back".
+// 6. L-048 (role names, 2026-12-16): a role's name in app.roles is English. A file that reads it (r.name as role…,
+//    roleName, "select key, name … from app.roles") must show it through roleLabeler() from src/lib/role-label.ts.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -34,6 +36,8 @@ const fixedTitle = /export\s+const\s+metadata\b[^;]*\btitle\s*:\s*["'`]/s;
 const fixedAttr = /\b(aria-label|title)="[A-Z][a-z]+(?: [a-z]+)*"/;
 const fixedBack = />\s*← Back\s*</;
 const langHits = [];
+const roleRead = /\bas role(_name)?\b|\.roleName\b|select key, name\b[^`]*from app\.roles/;
+const ROLE_ALLOWED = new Set(["src/lib/auth.ts", "src/lib/role-label.ts"]);
 const formHits = [];
 const boxHits = [];
 const sessionHits = [];
@@ -49,6 +53,7 @@ function walk(dir) {
     text.split("\n").forEach((line, i) => { if (browserBox.test(line)) boxHits.push(`${p}:${i + 1}`); });
     if (p !== "src/app/layout.tsx" && fixedTitle.test(text)) langHits.push(`${p} (fixed page title)`);
     if (e.name.endsWith(".tsx")) text.split("\n").forEach((line, i) => { if (fixedAttr.test(line) || fixedBack.test(line)) langHits.push(`${p}:${i + 1}`); });
+    if (!ROLE_ALLOWED.has(p) && roleRead.test(text) && !text.includes("roleLabeler")) langHits.push(`${p} (role name shown without roleLabeler)`);
     if (!SESSION_ALLOWED.has(p) && sessionImport.test(text)) {
       text.split("\n").forEach((line, i) => { if (sessionCall.test(line)) sessionHits.push(`${p}:${i + 1}`); });
       if (!sessionCall.test(text)) sessionHits.push(`${p} (import)`);

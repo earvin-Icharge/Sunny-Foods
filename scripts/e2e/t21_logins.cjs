@@ -2,7 +2,7 @@
 // Areas come from app.roles (employee = "Employee buyer" = portal), not from the role name (lesson L-020).
 // Usage: SF_E2E_DIR=... node scripts/e2e/t21_logins.cjs
 const { chromium, newContext, login, ok, failures } = require("./lib.cjs");
-const ROLES = [["owner", "/staff"], ["boss", "/staff"], ["admin", "/staff"], ["office", "/staff"], ["warehouse", "/staff"], ["driver", "/staff"],
+const ROLES = [["owner", "/staff"], ["boss", "/staff"], ["master", "/staff"], ["office", "/staff"], ["warehouse", "/staff"], ["driver", "/staff"],
   ["employee", "/portal"], ["customer", "/portal"], ["agent", "/agent"], ["broker", "/agent"]];
 (async () => {
   const browser = await chromium.launch();

@@ -1,0 +1,12 @@
+{
+  "owner": "老闆",
+  "admin": "管理員",
+  "office": "辦公室職員",
+  "warehouse": "倉庫 / 包裝",
+  "driver": "送貨司機",
+  "hr": "人事",
+  "customer": "客戶",
+  "employee": "員工買家",
+  "agent": "代理",
+  "broker": "經紀人"
+}

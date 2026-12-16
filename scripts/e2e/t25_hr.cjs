@@ -2,7 +2,7 @@
 // Usage: SF_E2E_DIR=<work folder> SF_E2E_BASE=http://localhost:3100 node scripts/e2e/t25_hr.cjs
 //   HR:     every save on every HR page, each row read back in the database (lessons #71, X-007)
 //   Boss:   sees everything; links the HR login to its own employee record; HR then sees no salary of its own
-//   Others: admin, office, warehouse, driver and a customer get no HR menu item, no HR page, no HR file, no HR export
+//   Others: master (Office + Master Control), office, warehouse, driver and a customer get no HR menu item, no HR page, no HR file, no HR export
 //   Guard:  a signed copy never passes through the app server (it takes 4.5 MB at most per save; lesson L-031)
 // Elements are found by data-* / name, never by English text (L-012).
 const fs = require("fs");
@@ -317,7 +317,7 @@ fs.writeFileSync(textFile, "not a signed copy");
     const pages = ["/staff/hr", "/staff/hr/new", `/staff/hr/${ana}`, "/staff/hr/attendance", "/staff/hr/leaves", "/staff/hr/discipline", "/staff/hr/pay"];
     const wide = await open("owner", "/staff", 1280);
     ok(await wide.locator('a[href="/staff/hr"]').count() > 0, "Boss: the menu has the HR item (computer width)");
-    for (const role of ["admin", "office", "warehouse", "driver"]) {
+    for (const role of ["master", "office", "warehouse", "driver"]) {
       const p = await open(role, "/staff", 1280);
       ok(await p.locator('a[href="/staff/hr"]').count() === 0 && await p.locator('[data-section="hr-home"]').count() === 0, `${role}: no HR item in the menu, no HR block on the home page`);
       const landed = [];
@@ -338,17 +338,16 @@ fs.writeFileSync(textFile, "not a signed copy");
     const anonFile = await anon.request.get(`${BASE}/staff/hr/discipline/${dAna}/file`, { maxRedirects: 0 });
     ok([401, 403, 302, 307].includes(anonFile.status()) && !(anonFile.headers()["location"] ?? "").includes("/object/"), `not logged in: the signed copy is not given out (${anonFile.status()})`);
 
-    // "View as": an Admin with Master Control can preview office staff, but not a person with HR access (HR, boss)
-    db(`insert into app.user_permission_overrides (user_id, module, level, scope) select id, 'settings', 5, 'all' from app.profiles where email = 'test+admin@sunnyfoods.com.ph'`);
-    const admin = await open("admin", "/staff", 1280);
+    // "View as": a person given Master Control can preview office staff, but not a person with HR access (HR, boss)
+    const admin = await open("master", "/staff", 1280);
     const viewAs = async (id) => { await admin.context().addCookies([{ name: "sf_view_as", value: id, url: BASE }]); await admin.goto(`${BASE}/staff`); return admin.locator("form.bg-gold").count(); };
-    ok(await viewAs(OFFICE_LOGIN) === 1, "Admin with Master Control: preview of office staff works (the check below is real)");
-    ok(await viewAs(HR_LOGIN) === 0, "Admin with Master Control: cannot preview the HR person");
+    ok(await viewAs(OFFICE_LOGIN) === 1, "Master Control: preview of office staff works (the check below is real)");
+    ok(await viewAs(HR_LOGIN) === 0, "Master Control: cannot preview the HR person");
     await admin.goto(`${BASE}/staff/hr/pay`);
-    ok(new URL(admin.url()).pathname === "/staff/not-allowed", "Admin with Master Control: HR pages stay closed while trying to preview HR");
-    ok(await viewAs(OWNER_LOGIN) === 0, "Admin with Master Control: cannot preview the boss");
+    ok(new URL(admin.url()).pathname === "/staff/not-allowed", "Master Control: HR pages stay closed while trying to preview HR");
+    ok(await viewAs(OWNER_LOGIN) === 0, "Master Control: cannot preview the boss");
     await admin.goto(`${BASE}/staff/hr`);
-    ok(new URL(admin.url()).pathname === "/staff/not-allowed", "Admin with Master Control: HR pages stay closed while trying to preview the boss");
+    ok(new URL(admin.url()).pathname === "/staff/not-allowed", "Master Control: HR pages stay closed while trying to preview the boss");
 
     // ------------------------------------------------------------------ guards
     ok(biggestPost > 0 && biggestPost < 1024 * 1024, `no save sent more than 1 MB through the app server (biggest: ${biggestPost} bytes); the 6 MB file went straight to file storage`);

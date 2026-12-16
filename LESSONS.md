@@ -15,7 +15,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS take browser pictures and checks with the scripts in scripts/e2e (they use lib.cjs); NEVER write a one-off browser script outside the repo, and wait only for things a person can see (":visible") (L-021, repeated).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 17 times: L-005, L-011, L-020, L-022, L-024, L-027 (x3), L-029, L-031, L-032, L-035, L-036, L-038, L-039, L-042, L-047, L-048.
+- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 18 times: L-005, L-011, L-020, L-022, L-024, L-027 (x3), L-029, L-031, L-032, L-035, L-036, L-038, L-039, L-042, L-047, L-048, L-049.
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; ALWAYS open each screen (screenshot or its code) and write its boxes as they are when it opens (already ticked, already filled) before sending the steps (L-035); and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - ALWAYS make a script check every file it creates and every program it starts before its next step; NEVER report success from the last step alone (L-030, repeated).
 - NEVER send a file through the app server (Vercel refuses any request above 4.5 MB); ALWAYS send it from the browser straight to file storage with a one-time upload link, then check the stored file on the server (L-031).
@@ -158,12 +158,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS check the "waiting for Earvin" items before starting a job that needs one, and give him the numbered steps first.
 - Check: The build's "Signing key" step is green before the build is called started.
 
-### L-026 · 2026-12-15 · Go-live clean-up · [database]
-- What happened: The sample-data loader no longer ran ("Add the driver's name, mobile and plate number before sending out"); found when the clean-up test needed it.
-- Root cause: The driver rule (migration 0025, 3 Dec) changed how an order is sent out; the loader also sends orders out, was not updated, and nothing ever ran it again.
-- Rule: ALWAYS search supabase/sample and supabase/tests for every caller of a database function when its rules change, and run them.
-- Check: supabase/tests/remove_test_data_check.sh runs the loader on a local copy and ends with "CLEAN-UP CHECK OK".
-
 ### L-027 · 2026-12-15 · Go-live clean-up · [testing] · REPEATED x6 (Top Rule "NEVER assume") · REPEATED x3
 - What happened: My clean-up test needed 3 tries: test rows missed a required column, and one comparison counted rows at the wrong moment. Two look-up queries also failed on a system column type. The clean-up itself was right; nothing reached the real database until the test passed.
 - Root cause: I wrote test rows and look-up queries from memory instead of reading the table's columns first.
@@ -305,6 +299,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: t37 ends with "No English left"; npm run lint runs check-error-texts.mjs and check-app-guards.mjs rule 5 (both fail on the old code). Cross-app.
 - Test fault, same day (repeat of the Top Rule "NEVER assume"): t38 expected Chinese times with 上午/下午; Simplified Chinese writes 18:05 (only Traditional Chinese writes 下午6:05). I wrote the expectation without looking at one real answer. Fixed after checking each language's real answer. Its tab-title check also left out the allowed word "HR" (t37 allows it); fixed.
 - Test fault, same day: on the full run t37 flagged "MAT" from the test code T31-MAT (data), because it split data words and screen words differently. Fixed: both are split the same ways.
+
+### L-049 · 2026-12-16 · Remove Admin role · [database] · REPEATED x18 (Top Rule "NEVER assume")
+- What happened: The first local load of migration 0033 stopped ("Built-in roles cannot be deleted"); nothing reached the real database.
+- Root cause: I wrote the role removal without reading the triggers on app.roles (guard_role_delete refuses built-in roles).
+- Rule: ALWAYS list the triggers of every table a migration changes (grep "on app.<table>" in supabase/migrations) and read each before writing the change.
+- Check: ./supabase/tests/load.sh loads 0033 and smoke.sql ends with "roles cleanup OK".
+- Guard (already in place, it caught this): every migration loads on a fresh local copy (load.sh) and passes smoke.sql before it is applied live.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -571,3 +572,9 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Check: Catalog check requires the /portal address and at least 8 loaded product photos.
 - Repeat 2026-11-27 (staff access test): clicked the first customer link, landed on the wrong page (the check caught it). Guard added: openExact() in the browser test helper stops the test if the address differs.
 - Archived 2026-12-15: covered by the Top Rule "open the page under test by its exact address" and its guard openExact() in scripts/e2e/lib.cjs.
+### L-026 · 2026-12-15 · Go-live clean-up · [database]
+- What happened: The sample-data loader no longer ran ("Add the driver's name, mobile and plate number before sending out"); found when the clean-up test needed it.
+- Root cause: The driver rule (migration 0025, 3 Dec) changed how an order is sent out; the loader also sends orders out, was not updated, and nothing ever ran it again.
+- Rule: ALWAYS search supabase/sample and supabase/tests for every caller of a database function when its rules change, and run them.
+- Check: supabase/tests/remove_test_data_check.sh runs the loader on a local copy and ends with "CLEAN-UP CHECK OK".
+- Archived 2026-12-16: covered by L-039 (read the rules of every function a script calls, run it on a local copy set up like the real system) and its guard sample_agent_demo_check.sh.

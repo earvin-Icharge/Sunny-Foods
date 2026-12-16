@@ -27,6 +27,7 @@
   "addedToCart": "Naidagdag sa cart ang {name}",
   "outOfStock": "Ubos na",
   "availableNow": "Mayroon ngayon: {qty} {unit}", "regularPrice": "Regular na presyo",
+  "agentOrderHint": "Para i-order ito para sa customer, buksan ang Bagong order at piliin ang customer.", "agentOrderButton": "Bagong order", "agentProductsSubtitle": "Ang mayroon ngayon at ang regular na presyo. Kusang nag-a-update ang stock.",
   "viewCart": "Tingnan ang cart ({count})",
   "unit_pack": "Pack",
   "unit_kg": "Kilo",

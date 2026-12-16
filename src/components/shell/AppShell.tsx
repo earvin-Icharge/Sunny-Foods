@@ -11,12 +11,14 @@ import { UpdateBanner } from "./UpdateBanner";
 import { SampleNotice } from "./SampleNotice";
 import { NavLinks, type NavItem } from "./NavLinks";
 import { signOut, stopViewAs } from "@/app/actions/common";
+import { roleLabeler } from "@/lib/role-label";
 
 /**
  * Layout for all three areas (Spec 5): phone = bottom tab bar, computer = left sidebar.
  */
 export async function AppShell({ area, user, nav, children }: { area: Area; user: SessionUser; nav: NavItem[]; children: ReactNode }) {
   const t = await getTranslations("common");
+  const roleName = (await roleLabeler())(user.roleKey, user.roleName);
   const prefix = AREAS[area].prefix;
   return (
     <ToastProvider>
@@ -24,7 +26,7 @@ export async function AppShell({ area, user, nav, children }: { area: Area; user
       <SampleNotice />
       {user.viewAs && (
         <form action={stopViewAs} className="no-print sticky top-0 z-40 flex items-center justify-center gap-3 bg-gold px-4 py-2 text-sm font-bold text-charcoal">
-          {t("viewingAs", { name: user.fullName, role: user.roleName })}
+          {t("viewingAs", { name: user.fullName, role: roleName })}
           <button className="rounded-lg bg-charcoal px-3 py-1 text-white">{t("stopViewAs")}</button>
         </form>
       )}
@@ -50,7 +52,7 @@ export async function AppShell({ area, user, nav, children }: { area: Area; user
         <aside className="no-print sticky top-20 hidden h-[calc(100vh-5rem)] w-60 shrink-0 overflow-y-auto border-r border-brown/10 bg-white p-3 md:block">
           <div className="mb-3 rounded-xl bg-cream px-3 py-2 text-sm">
             <div className="font-bold">{user.fullName}</div>
-            <div className="text-brown/60">{user.roleName}</div>
+            <div className="text-brown/60">{roleName}</div>
           </div>
           <NavLinks items={nav} variant="side" />
           <form action={signOut.bind(null, area)} className="mt-4 sm:hidden">

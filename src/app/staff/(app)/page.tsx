@@ -7,6 +7,7 @@ import { date, peso, qty } from "@/lib/format";
 import { can } from "@/lib/perms";
 import { PageHeader, Stat } from "@/components/ui/PageHeader";
 import { PushOptIn } from "@/components/shell/PushOptIn";
+import { roleLabeler } from "@/lib/role-label";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("home") };
@@ -49,7 +50,7 @@ export default async function Dashboard() {
 
   return (
     <>
-      <PageHeader title={t("hello", { name: user.fullName.split(" ")[0] || user.roleName })} subtitle={date(new Date(), locale)} actions={<PushOptIn />} />
+      <PageHeader title={t("hello", { name: user.fullName.split(" ")[0] || (await roleLabeler())(user.roleKey, user.roleName) })} subtitle={date(new Date(), locale)} actions={<PushOptIn />} />
       {isDriver ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <Stat label={t("myDeliveries")} value={d.to_deliver ?? 0} href="/staff/deliveries" tone={d.to_deliver ? "orange" : undefined} />

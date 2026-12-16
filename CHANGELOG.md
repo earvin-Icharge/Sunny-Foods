@@ -2,6 +2,12 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.9.2 — 2026-12-16
+- Agent app: new "Products" page in the menu. Every product with the stock available right now and the regular price, so agents can tell their customers what is available. The stock updates by itself. To order, the agent uses New order as before.
+- Staff app: the "Admin" role is removed (nobody had it). The Owner can still give one person Master Control in Master Control → that person's access. Such a person cannot change Owner accounts, make someone an Owner, or change their own role or access.
+- The "Office / sales staff" role is now called "Office staff". Its access is unchanged.
+- All apps: the names of the app's own roles (Owner, Office staff, Warehouse, HR …) now show in the chosen language. A role name the boss typed himself stays as typed.
+
 ## 0.9.1 — 2026-12-15
 - Staff app, Settings → What's new: the update notes now show in the chosen language (English, 简体中文, 繁體中文, Tagalog), older versions included.
 

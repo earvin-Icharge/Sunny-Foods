@@ -24,6 +24,7 @@ export default async function AgentLayout({ children }: { children: React.ReactN
   }
   const nav: NavItem[] = [
     { href: "/agent", label: t("dashboard"), icon: "🏠", tab: true },
+    { href: "/agent/products", label: t("products"), icon: "📦", tab: true },
     { href: "/agent/customers", label: t("myCustomers"), icon: "👥", tab: true },
     { href: "/agent/orders", label: t("orders"), icon: "🧾", tab: true },
     ctx.canOrder && { href: "/agent/new-order", label: ta("newOrder"), icon: "➕", tab: true },

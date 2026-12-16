@@ -7,7 +7,8 @@ import { useToast } from "@/components/ui/Toast";
 import { LEVELS } from "@/lib/perms";
 import { copyRole, renameRole, rollback, saveApprovalRule, saveField, savePermission, setRoleActive, startViewAs, startViewAsRole } from "./actions";
 
-type Role = { key: string; name: string; area: string; builtin: boolean; agentRole: boolean; active: boolean; basedOn: string | null; people: number };
+/** name = as stored (the rename box edits it); label = shown, in the person's language for an unrenamed built-in role */
+type Role = { key: string; name: string; label: string; area: string; builtin: boolean; agentRole: boolean; active: boolean; basedOn: string | null; people: number };
 const SCOPES = ["own", "team", "all"];
 
 /** Permission matrix: rows = modules, columns = roles (one table per area). Saves each change at once. */
@@ -30,7 +31,7 @@ export function MatrixEditor({ roles, modules, perms }: { roles: Role[]; modules
           <div key={area} className="card table-wrap p-0">
             <h2 className="px-4 pt-4 text-lg font-bold">{t(`area_${area}`)}</h2>
             <table className="table">
-              <thead><tr><th>{t("module")}</th>{cols.map((r) => <th key={r.key} className="min-w-40">{r.name}</th>)}</tr></thead>
+              <thead><tr><th>{t("module")}</th>{cols.map((r) => <th key={r.key} className="min-w-40">{r.label}</th>)}</tr></thead>
               <tbody>
                 {modules.map((m) => (
                   <tr key={m}>
@@ -75,7 +76,7 @@ export function FieldsEditor({ roles, fieldNames, values }: { roles: Role[]; fie
     <div className="card table-wrap p-0">
       <p className="px-4 pt-4 text-sm text-brown/70">{t("fieldsHelp")}</p>
       <table className="table">
-        <thead><tr><th>{t("field")}</th>{roles.map((r) => <th key={r.key}>{r.name}</th>)}</tr></thead>
+        <thead><tr><th>{t("field")}</th>{roles.map((r) => <th key={r.key}>{r.label}</th>)}</tr></thead>
         <tbody>{fieldNames.map((f) => (
           <tr key={f}>
             <td className="font-semibold">{t(`field_${f}`)}</td>
@@ -118,7 +119,7 @@ export function AgentPanel({ roles, fieldNames, values, categories }: { roles: R
         try { cats = JSON.parse(state[`${r.key}:ag_categories`] ?? "[]"); } catch {}
         return (
           <div key={r.key} className="card grid gap-3">
-            <h2 className="text-lg font-bold">{r.name}</h2>
+            <h2 className="text-lg font-bold">{r.label}</h2>
             {fieldNames.filter((f) => f !== "ag_categories").map((f) => (
               <label key={f} className="grid gap-1 sm:grid-cols-2 sm:items-center">
                 <span className="text-sm font-semibold">{t(`field_${f}`)}</span>
@@ -168,7 +169,7 @@ export function RolesEditor({ roles }: { roles: Role[] }) {
                   {editing[r.key] !== undefined && editing[r.key] !== r.name &&
                     <button className="btn-secondary btn-sm" disabled={pending} onClick={() => run(() => renameRole(r.key, editing[r.key]))}>{tc("save")}</button>}
                 </div>
-                {r.basedOn && <div className="text-xs text-brown/60">{t("copiedFrom", { role: r.basedOn })}</div>}
+                {r.basedOn && <div className="text-xs text-brown/60">{t("copiedFrom", { role: roles.find((x) => x.key === r.basedOn)?.label ?? r.basedOn })}</div>}
               </td>
               <td><code>{r.key}</code>{r.builtin && <span className="ml-1 text-xs text-brown/60">({t("builtin")})</span>}</td>
               <td>{t(`area_${r.area}`)}</td>
@@ -181,7 +182,7 @@ export function RolesEditor({ roles }: { roles: Role[] }) {
         <h2 className="font-bold sm:col-span-4">{t("newRole")}</h2>
         <p className="text-sm text-brown/70 sm:col-span-4">{t("newRoleHelp")}</p>
         <select className="input" value={from} onChange={(e) => setFrom(e.target.value)}>
-          {roles.filter((r) => r.key !== "owner").map((r) => <option key={r.key} value={r.key}>{t("copyOf", { role: r.name })}</option>)}
+          {roles.filter((r) => r.key !== "owner").map((r) => <option key={r.key} value={r.key}>{t("copyOf", { role: r.label })}</option>)}
         </select>
         <input className="input" placeholder={t("roleNamePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} />
         <input className="input" placeholder={t("codePlaceholder")} value={key} onChange={(e) => setKey(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))} />
@@ -223,7 +224,7 @@ export function ViewAsPanel({ roles, people }: { roles: Role[]; people: { id: st
       <div className="card grid gap-3">
         <h2 className="font-bold">{t("viewAsRole")}</h2>
         <select className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-          <option value="">—</option>{roles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
+          <option value="">—</option>{roles.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
         </select>
         <button className="btn-primary" disabled={!role || busy} onClick={async () => {
           setBusy(true);

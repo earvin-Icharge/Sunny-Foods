@@ -8,6 +8,7 @@ import { date, peso } from "@/lib/format";
 import { PageHeader, Stat } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AuditHistory } from "@/components/ui/AuditHistory";
+import { roleLabeler } from "@/lib/role-label";
 import { OwnRecordCard } from "@/components/boss/OwnRecordCard";
 import { AgentForm } from "../AgentForm";
 import { RulesEditor } from "../RulesEditor";
@@ -20,6 +21,7 @@ export default async function AgentPage({ params, searchParams }: PageProps<"/st
   const sp = await searchParams;
   const tab = (TABS as readonly string[]).includes(String(sp.tab)) ? String(sp.tab) : "overview";
   const user = await requirePerm("internal", "agents");
+  const roleName = await roleLabeler();
   const t = await getTranslations("agents");
   const locale = await getLocale();
   const boss = can(user.perms, "agents", 5);
@@ -196,7 +198,7 @@ export default async function AgentPage({ params, searchParams }: PageProps<"/st
 
       {tab === "profile" && (
         <>
-          {boss ? <AgentForm agent={a} showRates={showRates} roles={d.roles.map((r) => ({ key: String(r.key), name: String(r.name) }))} teams={opts(d.teams)} />
+          {boss ? <AgentForm agent={a} showRates={showRates} roles={d.roles.map((r) => ({ key: String(r.key), name: roleName(r.key, r.name) }))} teams={opts(d.teams)} />
             : <p className="card">{t("viewOnly")}</p>}
           <AuditHistory user={user} table="agents" id={id} />
         </>

@@ -5,6 +5,7 @@ import { readAs } from "@/lib/actions";
 import { can, MODULES, SENSITIVE_FIELDS, AGENT_FIELDS } from "@/lib/perms";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AuditHistory } from "@/components/ui/AuditHistory";
+import { roleLabeler } from "@/lib/role-label";
 import { UserProfileForm, UserButtons, OverridesEditor } from "./UserDetail";
 
 /** One person's account + per-person access overrides (Spec 3a). */
@@ -37,12 +38,13 @@ export default async function UserPage({ params }: PageProps<"/staff/settings/us
     if (o.field) ovFld[String(o.field)] = String(o.value);
   }
   const isOwner = p.role_key === "owner";
+  const roleName = await roleLabeler();
   return (
     <>
-      <PageHeader title={String(p.full_name || p.email)} subtitle={`${p.role_name} · ${p.email ?? ""}${p.active ? "" : " · " + t("inactive")}`} back={`/staff/settings/users?area=${p.area}`}
+      <PageHeader title={String(p.full_name || p.email)} subtitle={`${roleName(p.role_key, p.role_name)} · ${p.email ?? ""}${p.active ? "" : " · " + t("inactive")}`} back={`/staff/settings/users?area=${p.area}`}
         actions={can(user.perms, "settings", 3) && <UserButtons id={id} active={Boolean(p.active)} canViewAs={can(user.perms, "settings", 5) && id !== user.realUserId && Boolean(p.active)} />} />
       <UserProfileForm id={id} canEdit={can(user.perms, "settings", 3)} profile={{ full_name: String(p.full_name ?? ""), phone: String(p.phone ?? ""), role_key: String(p.role_key), team_id: String(p.team_id ?? "") }}
-        roles={d.roles.filter((r) => user.roleKey === "owner" || (r.key !== "owner" && (r.key !== "hr" || r.key === p.role_key))).map((r) => ({ key: String(r.key), name: String(r.name) }))}
+        roles={d.roles.filter((r) => user.roleKey === "owner" || (r.key !== "owner" && (r.key !== "hr" || r.key === p.role_key))).map((r) => ({ key: String(r.key), name: roleName(r.key, r.name) }))}
         teams={d.teams.map((x) => ({ id: String(x.id), name: String(x.name) }))} />
       {can(user.perms, "settings", 5) && !isOwner && (
         <>

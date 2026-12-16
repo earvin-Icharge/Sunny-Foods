@@ -1,0 +1,12 @@
+{
+  "owner": "老板",
+  "admin": "管理员",
+  "office": "办公室职员",
+  "warehouse": "仓库 / 包装",
+  "driver": "送货司机",
+  "hr": "人事",
+  "customer": "客户",
+  "employee": "员工买家",
+  "agent": "代理",
+  "broker": "经纪人"
+}

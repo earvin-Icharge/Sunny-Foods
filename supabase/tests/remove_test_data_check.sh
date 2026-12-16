@@ -17,7 +17,7 @@ FIXTURE="
 insert into auth.users (id, email) select ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, 'test+u' || i || '@sunnyfoods.com.ph' from generate_series(1, 12) i;
 insert into app.profiles (id, full_name, email, role_key)
   select ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, 'Test ' || r, 'test+u' || i || '@sunnyfoods.com.ph', r
-  from (values (1,'owner'),(2,'owner'),(3,'admin'),(4,'office'),(5,'warehouse'),(6,'driver')) x(i, r);
+  from (values (1,'owner'),(2,'owner'),(3,'office'),(4,'office'),(5,'warehouse'),(6,'driver')) x(i, r);
 insert into app.agents (id, name, referral_code, default_rate, type) values
   ('a0000000-0000-0000-0000-000000000001','Test Agent','TEST-AGENT',5,'agent'),('a0000000-0000-0000-0000-000000000002','Test Broker','TEST-BROKER',3,'broker');
 insert into app.profiles (id, full_name, email, role_key, agent_id) values

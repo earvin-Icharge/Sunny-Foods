@@ -24,7 +24,7 @@ psql -h $H -p $PORT -U postgres -d $DBNAME -q -v ON_ERROR_STOP=1 -f scripts/e2e/
 # 2. one password for this run (never printed, never in git) + the accounts file the test helper reads
 PW="Lt-$(openssl rand -hex 9)"
 # (the query goes in through stdin: psql does not fill in :'pw' for a -c command, lesson L-030)
-echo "select json_agg(json_build_object('role', p.role_key, 'email', p.email, 'pw', :'pw')) from app.profiles p where p.email like 'test+%'" \
+echo "select json_agg(json_build_object('role', split_part(split_part(p.email, '+', 2), '@', 1), 'email', p.email, 'pw', :'pw')) from app.profiles p where p.email like 'test+%'" \
   | psql -h $H -p $PORT -U postgres -d $DBNAME -At -v ON_ERROR_STOP=1 -v pw="$PW" > "$WORK/test_accounts.json"
 grep -q '"role"' "$WORK/test_accounts.json" || { echo "the test accounts file was not made"; exit 1; }
 [ -f "$WORK/bypass" ] || echo "local" > "$WORK/bypass"

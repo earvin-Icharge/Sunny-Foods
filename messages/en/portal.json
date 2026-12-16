@@ -27,6 +27,7 @@
   "addedToCart": "{name} added to cart",
   "outOfStock": "Out of stock",
   "availableNow": "Available now: {qty} {unit}", "regularPrice": "Regular price",
+  "agentOrderHint": "To order this for a customer, open New order and choose the customer.", "agentOrderButton": "New order", "agentProductsSubtitle": "What is available now and the regular price. The stock updates by itself.",
   "viewCart": "View cart ({count})",
   "unit_pack": "Pack",
   "unit_kg": "Kilo",

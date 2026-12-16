@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { roleLabeler } from "@/lib/role-label";
 import { getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
@@ -30,8 +31,9 @@ export default async function UsersPage({ searchParams }: PageProps<"/staff/sett
       from app.teams t where t.deleted_at is null order by t.name`,
   }));
   const canEdit = can(user.perms, "settings", 3);
+  const roleName = await roleLabeler();
   // only the Owner can make an Owner or give the HR role (the database refuses it for everyone else)
-  const roles = d.roles.filter((r) => user.roleKey === "owner" || (r.key !== "owner" && r.key !== "hr")).map((r) => ({ key: String(r.key), name: String(r.name) }));
+  const roles = d.roles.filter((r) => user.roleKey === "owner" || (r.key !== "owner" && r.key !== "hr")).map((r) => ({ key: String(r.key), name: roleName(r.key, r.name) }));
   return (
     <>
       <PageHeader title={t("users")} back="/staff/settings" />
@@ -49,7 +51,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/staff/sett
               <tr key={String(u.id)} className={u.active ? "" : "opacity-50"}>
                 <td><Link className="font-bold text-sunny" href={`/staff/settings/users/${u.id}`}>{String(u.full_name || u.email)}</Link>
                   <div className="text-xs text-brown/60">{String(u.email ?? "")}</div></td>
-                <td>{String(u.role_name)}{Number(u.overrides) > 0 && <span className="ml-2 rounded bg-gold/30 px-2 text-xs font-bold">{t("overridesCount", { n: Number(u.overrides) })}</span>}</td>
+                <td>{roleName(u.role_key, u.role_name)}{Number(u.overrides) > 0 && <span className="ml-2 rounded bg-gold/30 px-2 text-xs font-bold">{t("overridesCount", { n: Number(u.overrides) })}</span>}</td>
                 <td>{String(u.team_name ?? "—")}</td>
                 <td>{u.active ? t("active") : t("inactive")}</td>
               </tr>))}</tbody>

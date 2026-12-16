@@ -507,7 +507,7 @@ reset role;
 
 -- =====================================================================
 -- 0028 HR part. Runs in one transaction that is rolled back, so no HR test row stays (lesson X-005).
--- Users: 01 Owner, 02 office, 05 customer, 50 HR, 51 Admin with Master Control, 52 office with "HR edit" given by the Owner.
+-- Users: 01 Owner, 02 office, 05 customer, 50 HR, 51 person given Master Control, 52 office with "HR edit" given by the Owner.
 -- =====================================================================
 begin;
 -- set-up rows are made by "the system" (no logged-in user): reset role does not clear the test user of the block before
@@ -517,14 +517,15 @@ insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000050
   ('00000000-0000-0000-0000-000000000051','admin@sunnyfoods.com.ph'),('00000000-0000-0000-0000-000000000052','hr2@sunnyfoods.com.ph'),
   ('00000000-0000-0000-0000-000000000053','new53@sunnyfoods.com.ph');
 insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000050','HR','hr@sunnyfoods.com.ph','hr'),
-  ('00000000-0000-0000-0000-000000000051','Admin','admin@sunnyfoods.com.ph','admin'),('00000000-0000-0000-0000-000000000052','Helper','hr2@sunnyfoods.com.ph','office');
-insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000051','settings',5,'all');
+  ('00000000-0000-0000-0000-000000000051','Master','admin@sunnyfoods.com.ph','office'),('00000000-0000-0000-0000-000000000052','Helper','hr2@sunnyfoods.com.ph','office');
+insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000051','settings',5,'all'),
+  ('00000000-0000-0000-0000-000000000051','trash',5,'all');
 do $$ begin
   assert (select area = 'internal' and active from app.roles where key = 'hr'), 'role HR exists and is a staff role';
   assert app.perm_for('00000000-0000-0000-0000-000000000050','hr') = 5 and app.perm_for('00000000-0000-0000-0000-000000000001','hr') = 5, 'HR and Owner have HR access';
   assert app.perm_for('00000000-0000-0000-0000-000000000051','hr') = 0 and app.perm_for('00000000-0000-0000-0000-000000000002','hr') = 0
     and app.perm_for('00000000-0000-0000-0000-000000000003','hr') = 0 and app.perm_for('00000000-0000-0000-0000-000000000004','hr') = 0,
-    'Admin, office, warehouse and driver have NO HR access';
+    'office (with or without Master Control), warehouse and driver have NO HR access';
   assert (select count(*) = 1 from app.role_permissions where role_key = 'hr' and level > 0), 'the HR role opens nothing but the HR part';
 end $$;
 
@@ -695,7 +696,7 @@ begin
   insert into app.hr_attendance (employee_id, day, time_in) values ('e0000000-0000-0000-0000-000000000003','2026-12-14','08:00');
 end $$;
 
--- ---- everyone else is blocked: office, Admin (even with Master Control), customer
+-- ---- everyone else is blocked: office, a person given Master Control, customer
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
 do $$
 declare ok boolean; t text; n int;
@@ -720,55 +721,68 @@ select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-00000000
 do $$
 declare ok boolean; t text; n int;
 begin
-  assert app.can('settings', 5::smallint) and app.can('trash', 1::smallint), 'this Admin has Master Control and Trash';
+  assert app.can('settings', 5::smallint) and app.can('trash', 1::smallint), 'this Master Control person has Master Control and Trash';
   foreach t in array array['hr_employees','hr_attendance','hr_leaves','hr_discipline','hr_salaries','hr_contributions','hr_loans','hr_thirteenth'] loop
     execute format('select count(*) from app.%I', t) into n;
-    assert n = 0, format('Admin must see nothing in %s', t);
+    assert n = 0, format('Master Control must see nothing in %s', t);
   end loop;
   assert (select count(*) > 0 from app.audit_log) and (select count(*) = 0 from app.audit_log where table_name like 'hr\_%'),
-    'Admin reads the history, but no HR lines (salary changes would show there)';
-  -- Admin cannot give HR access: to a role, to a person, or by changing someone's role
+    'Master Control reads the history, but no HR lines (salary changes would show there)';
+  -- Master Control cannot give HR access: to a role, to a person, or by changing someone's role
   ok := false;
   begin insert into app.role_permissions (role_key, module, level, scope) values ('office','hr',5,'all');
   exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can change HR access.'; end;
-  assert ok, 'Admin cannot give HR access to a role';
+  assert ok, 'Master Control cannot give HR access to a role';
   ok := false;
   begin update app.role_permissions set level = 0 where role_key = 'hr' and module = 'hr';
   exception when sqlstate 'P0001' then ok := true; end;
-  assert ok, 'Admin cannot take HR access away from the HR role';
+  assert ok, 'Master Control cannot take HR access away from the HR role';
   ok := false;
   begin insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000002','hr',5,'all');
   exception when sqlstate 'P0001' then ok := true; end;
-  assert ok, 'Admin cannot give HR access to a person';
+  assert ok, 'Master Control cannot give HR access to a person';
   ok := false;
   begin update app.profiles set role_key = 'hr' where id = '00000000-0000-0000-0000-000000000002';
   exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can give or remove the HR role.'; end;
-  assert ok, 'Admin cannot move a person into the HR role';
+  assert ok, 'Master Control cannot move a person into the HR role';
   ok := false;
   begin update app.profiles set role_key = 'office' where id = '00000000-0000-0000-0000-000000000050';
   exception when sqlstate 'P0001' then ok := true; end;
-  assert ok, 'Admin cannot move the HR person out of the HR role';
+  assert ok, 'Master Control cannot move the HR person out of the HR role';
   ok := false;
   begin insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000053','New HR','new53@sunnyfoods.com.ph','hr');
   exception when sqlstate 'P0001' then ok := true; end;
-  assert ok, 'Admin cannot create an account with the HR role';
-  -- other roles and other access still work for this Admin
+  assert ok, 'Master Control cannot create an account with the HR role';
+  -- other roles and other access still work for this Master Control person
   insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000053','New Office','new53@sunnyfoods.com.ph','office');
   insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000002','reports',1,'all');
-  -- Master Control for an Admin: every access table saves (old fault: "record new has no field user_id"), the old limits still hold
+  -- Master Control for a person (not the Owner): every access table saves (old fault: "record new has no field user_id"), the old limits still hold
   update app.role_permissions set level = 1 where role_key = 'office' and module = 'reports';
-  assert (select level = 1 from app.role_permissions where role_key = 'office' and module = 'reports'), 'Admin with Master Control changes a role''s access';
+  assert (select level = 1 from app.role_permissions where role_key = 'office' and module = 'reports'), 'person given Master Control changes a role''s access';
   insert into app.field_visibility (role_key, field, value) values ('driver','stock_qty','on');
   insert into app.roles (key, name, area) values ('checker','Checker','internal');
   update app.approval_rules set threshold = 6 where key = 'manual_discount';
   ok := false;
-  begin update app.role_permissions set level = 5 where role_key = 'admin' and module = 'settings';
-  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can change Owner/Admin access.'; end;
-  assert ok, 'Admin cannot change Admin access';
+  begin insert into app.role_permissions (role_key, module, level, scope) values ('owner','reports',1,'all');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can change Owner access.'; end;
+  assert ok, 'Master Control cannot change Owner access';
   ok := false;
   begin insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000051','reports',5,'all');
-  exception when sqlstate 'P0001' then ok := sqlerrm = 'You cannot change your own access or an Owner/Admin''s access.'; end;
-  assert ok, 'Admin cannot change their own access';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'You cannot change your own access or an Owner''s access.'; end;
+  assert ok, 'Master Control cannot change their own access';
+  -- 0033: the Owner-account rules hold for everyone who is not the Owner (before: only for the Admin role)
+  ok := false;
+  begin update app.profiles set full_name = 'Not the boss' where id = '00000000-0000-0000-0000-000000000001';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can change Owner accounts.'; end;
+  assert ok, 'Master Control cannot change an Owner account';
+  ok := false;
+  begin update app.profiles set role_key = 'owner' where id = '00000000-0000-0000-0000-000000000052';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can change Owner accounts.'; end;
+  assert ok, 'Master Control cannot make someone an Owner';
+  ok := false;
+  begin update app.profiles set role_key = 'warehouse' where id = '00000000-0000-0000-0000-000000000051';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'You cannot change your own role.'; end;
+  assert ok, 'Master Control cannot change their own role';
 end $$;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000005"}',false);
 do $$ begin
@@ -967,7 +981,7 @@ select 'salary approval OK' as result;
 -- =====================================================================
 -- 0029 Boss in the agent and order apps + agent check-in with location. Rolled back at the end (lesson X-005).
 -- Users: 01 Owner, 46 second Owner, 02 office, 06 agent Juan, 07 agent Maria (made inactive here),
---        60 HR, 61 Admin with Master Control, 62 a login with no profile yet.
+--        60 HR, 61 person given Master Control, 62 a login with no profile yet.
 -- =====================================================================
 begin;
 reset role;
@@ -977,7 +991,7 @@ do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test u
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000060','hr60@sunnyfoods.com.ph'),
   ('00000000-0000-0000-0000-000000000061','admin61@sunnyfoods.com.ph'),('00000000-0000-0000-0000-000000000062','new62@example.com');
 insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000060','HR','hr60@sunnyfoods.com.ph','hr'),
-  ('00000000-0000-0000-0000-000000000061','Admin','admin61@sunnyfoods.com.ph','admin');
+  ('00000000-0000-0000-0000-000000000061','Master','admin61@sunnyfoods.com.ph','office');
 insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000061','settings',5,'all');
 insert into app.agents (id, name, referral_code) values ('b0000000-0000-0000-0000-000000000001','Boss as agent','BOSS01');
 update app.agents set status = 'inactive' where id = 'a0000000-0000-0000-0000-000000000002';
@@ -1167,7 +1181,7 @@ begin
   begin perform * from app.agent_checkin_list(app.today(), app.today());
   exception when sqlstate 'P0001' then ok := true; end;
   assert ok and (select count(*) = 0 from app.agent_checkins) and (select count(*) = 0 from app.audit_log where table_name = 'agent_checkins'),
-    'an Admin with Master Control sees no location: not the list, not the table, not the history';
+    'a person given Master Control sees no location: not the list, not the table, not the history';
 end $$;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
 do $$
@@ -1181,7 +1195,7 @@ end $$;
 -- ---- an Owner who stops being an Owner loses the links
 reset role;
 select set_config('request.jwt.claims','',false);
-update app.profiles set role_key = 'admin' where id = '00000000-0000-0000-0000-000000000046';
+update app.profiles set role_key = 'office' where id = '00000000-0000-0000-0000-000000000046';
 do $$ begin
   assert (select own_customer_id is null and own_agent_id is null from app.profiles where id = '00000000-0000-0000-0000-000000000046'), 'links are removed with the Owner role';
 end $$;
@@ -1439,3 +1453,15 @@ do $$ declare r record; begin
   end loop;
 end $$;
 select 'notify texts OK' as result;
+
+-- =====================================================================
+-- 0033 No Admin role; "Office / sales staff" is now "Office staff".
+-- =====================================================================
+do $$ begin
+  assert (select deleted_at is not null and not active from app.roles where key = 'admin'), 'the Admin role is removed';
+  assert not exists (select 1 from app.roles where deleted_at is null and key = 'admin'), 'no list shows the Admin role';
+  assert not exists (select 1 from app.role_permissions where role_key = 'admin' and deleted_at is null)
+     and not exists (select 1 from app.field_visibility where role_key = 'admin' and deleted_at is null), 'the Admin access rows are removed';
+  assert (select name = 'Office staff' from app.roles where key = 'office'), 'the Office role is named Office staff';
+end $$;
+select 'roles cleanup OK' as result;

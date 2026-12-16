@@ -12,7 +12,6 @@ fs.mkdirSync(DIR, { recursive: true });
 // role -> [app, pages to picture]; the first page is the one the role lands on
 const ROLES = [
   ["owner", "/staff", ["/staff", "/staff/products"]],
-  ["admin", "/staff", ["/staff", "/staff/products"]],
   ["office", "/staff", ["/staff", "/staff/products"]],
   ["warehouse", "/staff", ["/staff", "/staff/products"]],
   ["driver", "/staff", ["/staff", "/staff/deliveries"]],

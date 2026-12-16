@@ -15,7 +15,7 @@
   "wants": "希望成为：{what}",
   "type_agent": "销售代理",
   "type_broker": "经纪人",
-  "role": "角色",
+  "role": "权限",
   "team": "团队",
   "rate": "默认佣金 %",
   "rateHint": "之后可在代理页面修改。",

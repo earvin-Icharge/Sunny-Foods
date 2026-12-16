@@ -8,5 +8,5 @@
   "table_tier_prices": "價目表價格", "table_price_tiers": "價目表", "table_customers": "客戶", "table_customer_addresses": "客戶地址",
   "table_customer_prices": "特別價格", "table_employee_limits": "員工額度", "table_blocked_delivery_dates": "停止送貨日期",
   "table_orders": "訂單", "table_payments": "付款", "table_batches": "批次", "table_vouchers": "優惠券", "table_voucher_targets": "優惠券適用對象",
-  "table_agents": "代理", "table_commission_rules": "佣金規則", "table_agent_targets": "代理目標", "table_teams": "團隊", "table_roles": "角色"
+  "table_agents": "代理", "table_commission_rules": "佣金規則", "table_agent_targets": "代理目標", "table_teams": "團隊", "table_roles": "權限"
 }

@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-16 · build v0.9.2 · branch `build/v1`
+Last updated: 2026-12-16 · build v0.9.3 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -282,6 +282,14 @@ Open questions / later:
 - Checks: smoke.sql "roles cleanup OK" + 3 new Master Control checks (fail on the old code); remove_test_data_check.sh and sample_agent_demo_check.sh OK; full browser run t25–t40 on one fresh copy, all passed; t37: no English left in Chinese; t40 (new: agent Products, live stock, no cart, customer blocked).
 - Salary approval preview: scripts/e2e/t41_pay_preview.cjs makes 15 pictures of the whole flow on a local copy (HR list, send, boss bell on the phone, send back with note, approve, released, weekly per-day list).
 - Lessons review done: 2026-12-16 (v0.9.2), 1 new lesson: L-049 role removal stopped by a trigger I had not read (repeat x18 of "NEVER assume"; caught on the local copy). L-026 moved to Archive (50 active lessons).
+
+## Chinese word for role, 2026-12-16 (v0.9.3)
+- Platforms: all three apps, Chinese only (website only, the app updates by itself).
+- Asked by Earvin: "角色换成权限 - access not role anymore." Answer to "which languages?": Chinese only (English and Tagalog keep "Role").
+- 角色 → 权限 / 權限 in every Chinese text (screens, field names in the change history, refused-save messages, What's new notes). Master Control already had a tab called 权限 (the access-level grid); it is now 权限级别 / 權限級別 so the two tabs differ. Hand-worded where a plain swap repeated 权限: Settings card texts, "personal access" help, "same as default".
+- Guard: check-app-guards.mjs rule 7 fails when 角色 is in any Chinese message file (proved on the old trash.json).
+- Test order guard: scripts/e2e/run-all.sh runs t25 and up in number order (lesson L-040, repeated x3).
+- Lessons review done: 2026-12-16 (v0.9.3), 0 new lessons, 1 repeat: L-040 (test run alone on a fresh copy), now a Top Rule with the run-all.sh guard.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

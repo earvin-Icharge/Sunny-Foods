@@ -15,7 +15,7 @@
   "wants": "希望成為：{what}",
   "type_agent": "銷售代理",
   "type_broker": "經紀人",
-  "role": "角色",
+  "role": "權限",
   "team": "團隊",
   "rate": "預設佣金 %",
   "rateHint": "之後可在代理頁面修改。",

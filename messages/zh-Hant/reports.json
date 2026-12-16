@@ -1,6 +1,6 @@
 {
   "title": "報表", "excel": "匯出到 Excel", "from": "從", "to": "至", "groupBy": "分組方式", "day": "日", "week": "週", "month": "月",
-  "show": "顯示", "noData": "這些日期沒有資料。", "total": "總計", "noAccess": "您的角色無法查看銷售總額。請詢問老闆。",
+  "show": "顯示", "noData": "這些日期沒有資料。", "total": "總計", "noAccess": "您的權限無法查看銷售總額。請詢問老闆。",
   "k_sales_by_period": "銷售額", "k_sales_by_product": "按產品", "k_sales_by_customer": "按客戶", "k_sales_by_agent": "按代理",
   "k_discounts": "折扣", "k_employee_purchases": "員工購買", "k_commissions": "佣金", "k_unpaid": "未付／逾期",
   "k_stock": "庫存價值", "k_spoilage": "變質／損耗",

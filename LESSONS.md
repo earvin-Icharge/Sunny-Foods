@@ -20,6 +20,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS make a script check every file it creates and every program it starts before its next step; NEVER report success from the last step alone (L-030, repeated).
 - NEVER send a file through the app server (Vercel refuses any request above 4.5 MB); ALWAYS send it from the browser straight to file storage with a one-time upload link, then check the stored file on the server (L-031).
 - NEVER write words a person reads outside messages/<language>: screens, tab titles, error messages, notifications, history labels, time formats; ALWAYS run t37 in Chinese before saying done (L-044, L-048, repeated).
+- NEVER run a browser test alone on a fresh test copy; ALWAYS run the whole set in number order with scripts/e2e/run-all.sh (later tests use what earlier ones made) (L-040, repeated x3).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
 
 ## Every app: start and finish (follow always)
@@ -242,12 +243,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS read the rules of every function a copied script calls, and run it on a local copy set up like the real system (same logins, same empty tables) before the real one.
 - Check: bash supabase/tests/sample_agent_demo_check.sh ends with "AGENT SAMPLE CHECK OK" (guard in the repo; it sets up the real system's state: one Owner, his agent record, nothing else).
 
-### L-040 · 2026-12-15 · Add agent by hand · [testing]
+### L-040 · 2026-12-15 · Add agent by hand · [testing] · REPEATED x3
 - What happened: t29 (add agent) stopped when run after t27 ("This already exists."). It had passed alone. It found an old fault: the referral code made from a name's first word was not unique ("Juan Cruz" after "Juan Santos" failed with an unclear message).
 - Root cause: I ran t29 only on a copy where no other agent's name started with the same word, so neither the test nor the app was tried with a clash.
 - Rule: ALWAYS run all browser tests one after another on one local copy before trusting any; ALWAYS make a generated code check for clashes (add -2, -3) and give a clear message when a typed one is taken.
 - Check: t29 passes after t27 on the same copy and expects AG-TEST-2 there.
 - Repeat 2026-12-15: ran t36 before t25 on one copy; t25 refused at its start (it needs a copy with no HR rows). ALWAYS run the tests in number order (t25, t26, …).
+- Repeat 3, 2026-12-16 (Chinese word change): ran t37 and t38 alone on a fresh copy; t38 stopped ("a customer with a change history exists (made by t30)"). The app was right. Stricter rule: NEVER run a browser test alone on a fresh copy; run the whole set with scripts/e2e/run-all.sh. Guard added (in the repo): scripts/e2e/run-all.sh runs t25 and up in number order and lists every failed test. Top Rule added.
 
 ### L-041 · 2026-12-15 · Staff forms check · [server]
 - What happened: Settings > General could not be saved while "Free delivery over" was empty ("Something went wrong"). An old fault since v0.4.0, found by the new staff-forms click-through.

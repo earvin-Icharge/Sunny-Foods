@@ -1,6 +1,6 @@
 {
   "title": "报表", "excel": "导出 Excel", "from": "从", "to": "到", "groupBy": "分组方式", "day": "日", "week": "周", "month": "月",
-  "show": "显示", "noData": "这些日期没有数据。", "total": "合计", "noAccess": "您的角色不能查看销售总额。请询问老板。",
+  "show": "显示", "noData": "这些日期没有数据。", "total": "合计", "noAccess": "您的权限不能查看销售总额。请询问老板。",
   "k_sales_by_period": "销售", "k_sales_by_product": "按产品", "k_sales_by_customer": "按客户", "k_sales_by_agent": "按代理",
   "k_discounts": "折扣", "k_employee_purchases": "员工购买", "k_commissions": "佣金", "k_unpaid": "未付 / 逾期",
   "k_stock": "库存价值", "k_spoilage": "变质 / 损耗",

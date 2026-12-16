@@ -16,6 +16,7 @@
 //    `metadata = { title: "..." }`; aria-label, title and placeholder hold no fixed English sentence; no fixed "← Back".
 // 6. L-048 (role names, 2026-12-16): a role's name in app.roles is English. A file that reads it (r.name as role…,
 //    roleName, "select key, name … from app.roles") must show it through roleLabeler() from src/lib/role-label.ts.
+// 7. Earvin, 2026-12-16: in Chinese the word for role is 权限 / 權限 ("access not role anymore"), never 角色.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -78,6 +79,19 @@ if (boxHits.length) {
 if (langHits.length) {
   bad = true;
   console.error("English words written into a screen (they stay English when another language is chosen). Put them in messages/<language> and use t():\n  " + langHits.join("\n  "));
+}
+const zhRole = [];
+for (const lang of ["zh-Hans", "zh-Hant"]) {
+  const walkMsg = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walkMsg(p);
+    else if (fs.readFileSync(p, "utf8").includes("角色")) zhRole.push(p);
+  } };
+  walkMsg(path.join("messages", lang));
+}
+if (zhRole.length) {
+  bad = true;
+  console.error("Chinese text uses 角色 for role; Earvin asked for 权限 / 權限 (rule 7):\n  " + zhRole.join("\n  "));
 }
 const e2e = "scripts/e2e";
 const quietStops = fs.readdirSync(e2e).filter((f) => /^t\d+.*\.cjs$/.test(f))

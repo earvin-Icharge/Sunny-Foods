@@ -111,7 +111,7 @@
   "referral_active": "推薦碼啟用",
   "referral_code": "推薦碼",
   "referral_code_used": "使用的推薦碼",
-  "role_key": "角色",
+  "role_key": "權限",
   "sku": "SKU",
   "source": "來源",
   "sss_no": "SSS 號碼",
@@ -142,7 +142,7 @@
   "_details": "（詳細內容已變更）",
   "_system": "系統",
   "area": "應用",
-  "is_agent_role": "代理角色",
+  "is_agent_role": "代理權限",
   "based_on": "基於",
   "sort": "排序",
   "module": "功能模組",
@@ -153,5 +153,5 @@
   "label": "標籤",
   "enabled": "啟用",
   "threshold": "限額",
-  "approver_role": "審批角色"
+  "approver_role": "審批權限"
 }

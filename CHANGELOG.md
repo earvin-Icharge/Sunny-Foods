@@ -2,6 +2,9 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.9.3 — 2026-12-16
+- Chinese (简体 and 繁體): the word for a role is now 权限 / 權限 ("access") everywhere, instead of 角色. In Master Control, the grid of access levels is now called 权限级别 / 權限級別, so the two tabs stay different. English and Tagalog are unchanged.
+
 ## 0.9.2 — 2026-12-16
 - Agent app: new "Products" page in the menu. Every product with the stock available right now and the regular price, so agents can tell their customers what is available. The stock updates by itself. To order, the agent uses New order as before.
 - Staff app: the "Admin" role is removed (nobody had it). The Owner can still give one person Master Control in Master Control → that person's access. Such a person cannot change Owner accounts, make someone an Owner, or change their own role or access.

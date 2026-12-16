@@ -8,5 +8,5 @@
   "table_tier_prices": "价格表价格", "table_price_tiers": "价格表", "table_customers": "客户", "table_customer_addresses": "客户地址",
   "table_customer_prices": "特价", "table_employee_limits": "员工限额", "table_blocked_delivery_dates": "不送货日期",
   "table_orders": "订单", "table_payments": "付款", "table_batches": "批次", "table_vouchers": "优惠券", "table_voucher_targets": "优惠券适用对象",
-  "table_agents": "代理", "table_commission_rules": "佣金规则", "table_agent_targets": "代理目标", "table_teams": "团队", "table_roles": "角色"
+  "table_agents": "代理", "table_commission_rules": "佣金规则", "table_agent_targets": "代理目标", "table_teams": "团队", "table_roles": "权限"
 }

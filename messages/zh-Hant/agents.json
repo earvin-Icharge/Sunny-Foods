@@ -3,7 +3,7 @@
   "payouts": "佣金發放", "rules": "佣金規則", "showLocked": "顯示已鎖定（已離職）的代理", "refresh": "重新整理",
   "name": "姓名", "status": "狀態", "monthSales": "本月銷售額", "activeCustomers": "活躍客戶", "earnedMonth": "本月已賺取",
   "pending": "待定", "unpaid": "未付（已賺取）", "paid": "已付", "type": "類型", "type_agent": "代理", "type_broker": "經紀人",
-  "role": "存取角色", "roleHint": "決定此人在代理平台能看到什麼（總控台）。",
+  "role": "存取權限", "roleHint": "決定此人在代理平台能看到什麼（總控台）。",
   "referralCode": "推薦碼", "referralHint": "留空則根據姓名自動產生（例如 AG-JUAN）。", "referralActive": "推薦碼啟用中",
   "payoutMethod": "佣金發放方式", "bank": "銀行", "cash": "現金", "payoutName": "GCash／銀行戶名", "payoutNameHint": "只填姓名，不要在這裡寫帳號。",
   "defaultRateKind": "預設佣金", "percent": "訂單金額的 %", "fixedPerOrder": "每張訂單固定 ₱", "fixedPerUnit": "每件固定 ₱",

@@ -111,7 +111,7 @@
   "referral_active": "推荐码启用",
   "referral_code": "推荐码",
   "referral_code_used": "使用的推荐码",
-  "role_key": "角色",
+  "role_key": "权限",
   "sku": "SKU",
   "source": "来源",
   "sss_no": "SSS 号码",
@@ -142,7 +142,7 @@
   "_details": "（详细内容已更改）",
   "_system": "系统",
   "area": "应用",
-  "is_agent_role": "代理角色",
+  "is_agent_role": "代理权限",
   "based_on": "基于",
   "sort": "排序",
   "module": "功能模块",
@@ -153,5 +153,5 @@
   "label": "标签",
   "enabled": "启用",
   "threshold": "限额",
-  "approver_role": "审批角色"
+  "approver_role": "审批权限"
 }

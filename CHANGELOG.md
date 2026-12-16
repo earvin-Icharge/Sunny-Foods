@@ -2,14 +2,17 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.9.4 — 2026-12-16
+- English: a person's type (Owner, Office staff, Warehouse …) is now called "Access" everywhere (Users, Sign-up requests, Master Control, change history, Trash, messages). In Master Control the tabs are now "Access levels" (the grid) and "Access" (the list). Tagalog is unchanged.
+
 ## 0.9.3 — 2026-12-16
-- Chinese (简体 and 繁體): the word for a role is now 权限 / 權限 ("access") everywhere, instead of 角色. In Master Control, the grid of access levels is now called 权限级别 / 權限級別, so the two tabs stay different. English and Tagalog are unchanged.
+- Chinese (简体 and 繁體): the word is now 权限 / 權限 ("access") everywhere, instead of 角色. In Master Control, the grid of access levels is now called 权限级别 / 權限級別, so the two tabs stay different. English and Tagalog are unchanged.
 
 ## 0.9.2 — 2026-12-16
 - Agent app: new "Products" page in the menu. Every product with the stock available right now and the regular price, so agents can tell their customers what is available. The stock updates by itself. To order, the agent uses New order as before.
-- Staff app: the "Admin" role is removed (nobody had it). The Owner can still give one person Master Control in Master Control → that person's access. Such a person cannot change Owner accounts, make someone an Owner, or change their own role or access.
-- The "Office / sales staff" role is now called "Office staff". Its access is unchanged.
-- All apps: the names of the app's own roles (Owner, Office staff, Warehouse, HR …) now show in the chosen language. A role name the boss typed himself stays as typed.
+- Staff app: the "Admin" access is removed (nobody had it). The Owner can still give one person Master Control in Master Control → that person's access. Such a person cannot change Owner accounts, make someone an Owner, or change their own access.
+- The "Office / sales staff" access is now called "Office staff". What it can do is unchanged.
+- All apps: the names of the app's own access types (Owner, Office staff, Warehouse, HR …) now show in the chosen language. An access name the boss typed himself stays as typed.
 
 ## 0.9.1 — 2026-12-15
 - Staff app, Settings → What's new: the update notes now show in the chosen language (English, 简体中文, 繁體中文, Tagalog), older versions included.
@@ -50,7 +53,7 @@ Newest first. Add `[critical]` after the version title to force everyone to upda
 
 ## 0.6.0 — 2026-12-15
 - New HR part in the staff app, for HR and the boss only: employee list, attendance (time in / time out per day, Excel file per month), leaves with the service incentive leave balance, disciplinary records with the signed copy (photo or PDF), salary history, and government amounts (SSS, PhilHealth, Pag-IBIG, withholding tax, government loans, 13th month pay).
-- New "HR" role. Only the boss can give it. Other staff, Admin included, cannot open the HR part or see its history.
+- New "HR" access. Only the boss can give it. Other staff, Admin included, cannot open the HR part or see its history.
 - A person with an HR account cannot see or change their own salary, government amounts or disciplinary records; only the boss can.
 
 ## 0.5.2 — 2026-12-15
@@ -79,7 +82,7 @@ Newest first. Add `[critical]` after the version title to force everyone to upda
 ## 0.2.0 — 2026-11-26
 - Customers can log in with Google, Facebook, their mobile number (text code) or email (code) — no password needed. New customers fill in their business details once.
 - Staff and agents can sign up themselves in their app. They confirm their email with a 6-digit code and wait for the boss to approve.
-- New "Sign-up requests" page for the boss: approve (pick the role) or reject.
+- New "Sign-up requests" page for the boss: approve (pick the access) or reject.
 
 ## 0.1.0 — 2026-11-25
 - First full build of the Sunny Foods app: Staff app, Customer ordering portal and Agent portal.

@@ -113,12 +113,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS run every new SQL function once in supabase/tests/smoke.sql before committing it.
 - Check: ./supabase/tests/load.sh then the smoke script show no ERROR lines.
 
-### L-005 · 2026-11-26 · Phase 17 · [env]
-- What happened: App could not reach the database ("tenant/user not found").
-- Root cause: Guessed the pooler address (aws-1) instead of checking it.
-- Rule: NEVER guess connection addresses; for this project the pooler is aws-0-ap-southeast-1.pooler.supabase.com:6543.
-- Check: Vercel build log shows "DB check: OK" (scripts/check-db.mjs).
-
 ### L-010 · 2026-11-26 · Sign-up approval · [database]
 - What happened: "Approve" on Sign-up requests failed ("linked to other records") on the test address.
 - Root cause: The profile was saved inside the boss's open transaction, then the privacy consent was saved through a second connection (asSystem) that could not see the unsaved profile yet.
@@ -308,6 +302,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS list the triggers of every table a migration changes (grep "on app.<table>" in supabase/migrations) and read each before writing the change.
 - Check: ./supabase/tests/load.sh loads 0033 and smoke.sql ends with "roles cleanup OK".
 - Guard (already in place, it caught this): every migration loads on a fresh local copy (load.sh) and passes smoke.sql before it is applied live.
+
+### L-050 · 2026-12-16 · English word for role · [language]
+- What happened: The full test run failed at t37 (Chinese check): my Chinese "What's new" note for 0.9.4 quoted the English tab name "Access levels". The app was right.
+- Root cause: I quoted English screen words inside a Chinese text to explain an English-only change, and forgot that t37 also reads the What's new page.
+- Rule: NEVER quote English screen words inside a Chinese text; describe them in Chinese (e.g. "英文界面也改名").
+- Check: t37 ends with "No English left" (it caught this; guard already in place).
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -574,6 +574,12 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Check: Catalog check requires the /portal address and at least 8 loaded product photos.
 - Repeat 2026-11-27 (staff access test): clicked the first customer link, landed on the wrong page (the check caught it). Guard added: openExact() in the browser test helper stops the test if the address differs.
 - Archived 2026-12-15: covered by the Top Rule "open the page under test by its exact address" and its guard openExact() in scripts/e2e/lib.cjs.
+### L-005 · 2026-11-26 · Phase 17 · [env]
+- What happened: App could not reach the database ("tenant/user not found").
+- Root cause: Guessed the pooler address (aws-1) instead of checking it.
+- Rule: NEVER guess connection addresses; for this project the pooler is aws-0-ap-southeast-1.pooler.supabase.com:6543.
+- Check: Vercel build log shows "DB check: OK" (scripts/check-db.mjs).
+- Archived 2026-12-16: caught automatically (scripts/check-db.mjs stops the Vercel build when the database cannot be reached).
 ### L-026 · 2026-12-15 · Go-live clean-up · [database]
 - What happened: The sample-data loader no longer ran ("Add the driver's name, mobile and plate number before sending out"); found when the clean-up test needed it.
 - Root cause: The driver rule (migration 0025, 3 Dec) changed how an order is sent out; the loader also sends orders out, was not updated, and nothing ever ran it again.

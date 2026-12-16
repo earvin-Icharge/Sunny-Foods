@@ -1,3 +1,6 @@
+## 0.9.4 — 2026-12-16
+- English: ang "Role" ay "Access" na sa lahat ng lugar (Users, Sign-up requests, Master Control, history ng pagbabago, Trash, mga mensahe). Sa English na Master Control, ang mga tab ay "Access levels" (ang grid) at "Access" (ang listahan) na. Walang pagbabago sa Tagalog.
+
 ## 0.9.3 — 2026-12-16
 - Chinese (简体 at 繁體): ang salita para sa role ay 权限 / 權限 ("access") na sa lahat ng lugar, sa halip na 角色. Sa Master Control, ang grid ng mga access level ay 权限级别 / 權限級別 na, para magkaiba ang dalawang tab. Walang pagbabago sa English at Tagalog.
 

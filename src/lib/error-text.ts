@@ -6,7 +6,7 @@ import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
 
 // Error messages in the reader's language (Earvin, 2026-12-15: "i choose mandarin but it is still in english").
 // The app and the database write their messages in English; messages/<language>/errors/server.json gives each
-// message in the other languages, keyed by the English text. "%" stands for a value (a number, a name), which is
+// message in each language (English included, for re-worded messages), keyed by the English text. "%" stands for a value (a number, a name), which is
 // kept as it is. Every message the code can show must be in these files (npm run lint: check-error-texts.mjs).
 type Table = { exact: Map<string, string>; patterns: { re: RegExp; to: string }[] };
 const cache = new Map<string, Table>();
@@ -28,10 +28,12 @@ function table(locale: string): Table {
   return t;
 }
 
-/** One English message in the given language; a message with no entry stays as it is. */
+/** One English message in the given language; a message with no entry stays as it is. English has a file too
+ *  (messages/en/errors/server.json) for messages whose wording changed after the database wrote them
+ *  (Earvin, 2026-12-16: say "access", not "role"). No language chosen = English. */
 export function errorText(locale: string | null | undefined, message: string): string {
-  if (!isLocale(locale) || locale === DEFAULT_LOCALE || !message) return message;
-  const t = table(locale);
+  if (!message) return message;
+  const t = table(isLocale(locale) ? locale : DEFAULT_LOCALE);
   const exact = t.exact.get(message);
   if (exact) return exact;
   for (const p of t.patterns) {

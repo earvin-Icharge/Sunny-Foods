@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-16 · build v0.9.3 · branch `build/v1`
+Last updated: 2026-12-16 · build v0.9.4 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -290,6 +290,14 @@ Open questions / later:
 - Guard: check-app-guards.mjs rule 7 fails when 角色 is in any Chinese message file (proved on the old trash.json).
 - Test order guard: scripts/e2e/run-all.sh runs t25 and up in number order (lesson L-040, repeated x3).
 - Lessons review done: 2026-12-16 (v0.9.3), 0 new lessons, 1 repeat: L-040 (test run alone on a fresh copy), now a Top Rule with the run-all.sh guard.
+
+## English word for role, 2026-12-16 (v0.9.4)
+- Platforms: all three apps, English only (website only, the app updates by itself).
+- Asked by Earvin: "in english should be access but still role is showing". English now says "Access" wherever it said "Role": Users list and user page, Sign-up requests, Agents, Master Control (tabs "Access levels" = the grid, "Access" = the list; "View by access"), change-history field names, Trash, Reports message, Settings cards. Tagalog unchanged (still the English loan word "role"; not asked).
+- Refused-save messages: the database writes them in English with "role"; messages/en/errors/server.json now re-words those 19 messages, and errorText() reads it for English too (it skipped English before). No database change.
+- Guards: check-app-guards.mjs rule 8 (no "role" in messages/en or CHANGELOG.md) and check-error-texts.mjs (every message that says "role" needs its English wording); both proved to fail on the old text. Browser test: scripts/e2e/t42_english_access.cjs.
+- Tests: full run-all.sh t25–t42 passed (after one fix: my Chinese 0.9.4 note quoted English tab names; t37 caught it), smoke.sql passed, lint/tsc/build OK.
+- Lessons review done: 2026-12-16 (v0.9.4), 1 new lesson: L-050 (English words quoted in a Chinese note). L-005 archived (caught automatically).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

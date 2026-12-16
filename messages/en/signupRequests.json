@@ -15,7 +15,7 @@
   "wants": "wants to be: {what}",
   "type_agent": "Sales agent",
   "type_broker": "Broker",
-  "role": "Role",
+  "role": "Access",
   "team": "Team",
   "rate": "Default commission %",
   "rateHint": "Can be changed later on the agent's page.",

@@ -111,7 +111,7 @@
   "referral_active": "Referral code active",
   "referral_code": "Referral code",
   "referral_code_used": "Referral code used",
-  "role_key": "Role",
+  "role_key": "Access",
   "sku": "SKU",
   "source": "Source",
   "sss_no": "SSS no.",
@@ -142,7 +142,7 @@
   "_details": "(details changed)",
   "_system": "System",
   "area": "App",
-  "is_agent_role": "Agent role",
+  "is_agent_role": "Agent access",
   "based_on": "Based on",
   "sort": "Order",
   "module": "Part of the app",
@@ -153,5 +153,5 @@
   "label": "Label",
   "enabled": "On",
   "threshold": "Limit",
-  "approver_role": "Approved by role"
+  "approver_role": "Approver's access"
 }

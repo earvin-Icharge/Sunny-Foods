@@ -17,6 +17,8 @@
 // 6. L-048 (role names, 2026-12-16): a role's name in app.roles is English. A file that reads it (r.name as role…,
 //    roleName, "select key, name … from app.roles") must show it through roleLabeler() from src/lib/role-label.ts.
 // 7. Earvin, 2026-12-16: in Chinese the word for role is 权限 / 權限 ("access not role anymore"), never 角色.
+// 8. Earvin, 2026-12-16: "in english should be access but still role is showing": no English text a person reads
+//    (messages/en, CHANGELOG.md) says "role"; database messages that say it are re-worded in messages/en/errors/server.json.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -92,6 +94,21 @@ for (const lang of ["zh-Hans", "zh-Hant"]) {
 if (zhRole.length) {
   bad = true;
   console.error("Chinese text uses 角色 for role; Earvin asked for 权限 / 權限 (rule 7):\n  " + zhRole.join("\n  "));
+}
+// rule 8: values only ({role} placeholders and the English keys of errors/server.json are not shown)
+const enRole = [];
+const roleWord = /\broles?\b/i;
+const strings = (v) => typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [];
+const walkEn = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+  const p = path.join(d, e.name);
+  if (e.isDirectory()) walkEn(p);
+  else if (p.endsWith(".json")) for (const v of strings(JSON.parse(fs.readFileSync(p, "utf8")))) if (roleWord.test(v.replace(/\{[^}]*\}/g, ""))) enRole.push(`${p}: ${v}`);
+} };
+walkEn(path.join("messages", "en"));
+fs.readFileSync("CHANGELOG.md", "utf8").split("\n").forEach((l, i) => { if (roleWord.test(l)) enRole.push(`CHANGELOG.md:${i + 1}: ${l}`); });
+if (enRole.length) {
+  bad = true;
+  console.error('English text says "role"; Earvin asked for "access" (rule 8):\n  ' + enRole.join("\n  "));
 }
 const e2e = "scripts/e2e";
 const quietStops = fs.readdirSync(e2e).filter((f) => /^t\d+.*\.cjs$/.test(f))

@@ -43,5 +43,12 @@ for (const lang of LANGS) {
     if (matches(table, msg) === null) { console.error(`${file}: no text for "${msg}" (${where})`); bad++; }
   }
 }
+// Earvin, 2026-12-16: English says "access", not "role". A message that says "role" needs its English wording.
+const enTable = JSON.parse(fs.readFileSync("messages/en/errors/server.json", "utf8"));
+for (const [msg, where] of found) {
+  if (!/\broles?\b/i.test(msg)) continue;
+  const to = matches(enTable, msg);
+  if (to === null || /\broles?\b/i.test(to)) { console.error(`messages/en/errors/server.json: no wording without "role" for "${msg}" (${where})`); bad++; }
+}
 if (bad) { console.error(`check-error-texts: ${bad} problem(s). Add the message to messages/<language>/errors/server.json.`); process.exit(1); }
 console.log(`Error texts OK (${found.size} messages, ${LANGS.length} languages).`);

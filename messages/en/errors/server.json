@@ -1,0 +1,21 @@
+{
+  "A role can only be changed to another role of the same area.": "Access can only be changed to another access of the same app.",
+  "Built-in roles cannot be deactivated.": "Built-in access cannot be deactivated.",
+  "Built-in roles cannot be deleted. Deactivate custom roles instead.": "Built-in access cannot be deleted. Deactivate custom access instead.",
+  "Choose a role for this app.": "Choose the access for this app.",
+  "Choose a role.": "Choose the access.",
+  "Choose a staff role.": "Choose the staff access.",
+  "Name, email and role are required.": "Name, email and access are required.",
+  "Nobody has this role yet. Create a test account with this role first.": "Nobody has this access yet. Create a test account with this access first.",
+  "Only the Owner can create roles.": "Only the Owner can create new access.",
+  "Only the Owner can give or remove the HR role.": "Only the Owner can give or remove HR access.",
+  "People still have this role. Change their role first.": "People still have this access. Change their access first.",
+  "Role code: 3–31 lowercase letters, numbers or _ (start with a letter).": "Access code: 3–31 lowercase letters, numbers or _ (start with a letter).",
+  "Role to copy not found.": "Access to copy not found.",
+  "The Owner role cannot be copied.": "Owner access cannot be copied.",
+  "The Owner role cannot be deactivated.": "Owner access cannot be deactivated.",
+  "This role code already exists.": "This access code already exists.",
+  "Wrong role.": "Wrong access.",
+  "You cannot change your own role.": "You cannot change your own access.",
+  "Some accounts still have the Admin role. Give them another role first.": "Some accounts still have Admin access. Give them other access first."
+}

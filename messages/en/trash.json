@@ -8,5 +8,5 @@
   "table_tier_prices": "Tier price", "table_price_tiers": "Price tier", "table_customers": "Customer", "table_customer_addresses": "Customer address",
   "table_customer_prices": "Special price", "table_employee_limits": "Employee limit", "table_blocked_delivery_dates": "Blocked delivery date",
   "table_orders": "Order", "table_payments": "Payment", "table_batches": "Batch", "table_vouchers": "Voucher", "table_voucher_targets": "Voucher target",
-  "table_agents": "Agent", "table_commission_rules": "Commission rule", "table_agent_targets": "Agent target", "table_teams": "Team", "table_roles": "Role"
+  "table_agents": "Agent", "table_commission_rules": "Commission rule", "table_agent_targets": "Agent target", "table_teams": "Team", "table_roles": "Access"
 }

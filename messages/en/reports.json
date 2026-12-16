@@ -1,6 +1,6 @@
 {
   "title": "Reports", "excel": "Export to Excel", "from": "From", "to": "To", "groupBy": "Group by", "day": "Day", "week": "Week", "month": "Month",
-  "show": "Show", "noData": "No data for these dates.", "total": "Total", "noAccess": "Your role cannot see sales totals. Ask the owner.",
+  "show": "Show", "noData": "No data for these dates.", "total": "Total", "noAccess": "Your access does not include sales totals. Ask the owner.",
   "k_sales_by_period": "Sales", "k_sales_by_product": "By product", "k_sales_by_customer": "By customer", "k_sales_by_agent": "By agent",
   "k_discounts": "Discounts", "k_employee_purchases": "Employee purchases", "k_commissions": "Commissions", "k_unpaid": "Unpaid / overdue",
   "k_stock": "Stock value", "k_spoilage": "Spoilage / waste",

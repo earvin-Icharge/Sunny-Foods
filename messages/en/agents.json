@@ -3,7 +3,7 @@
   "payouts": "Payouts", "rules": "Commission rules", "showLocked": "Show locked (resigned) agents", "refresh": "Refresh",
   "name": "Name", "status": "Status", "monthSales": "Sales this month", "activeCustomers": "Active customers", "earnedMonth": "Earned this month",
   "pending": "Pending", "unpaid": "Unpaid (earned)", "paid": "Paid", "type": "Type", "type_agent": "Agent", "type_broker": "Broker",
-  "role": "Access role", "roleHint": "Decides what this person can see in the agent portal (Master Control).",
+  "role": "Access", "roleHint": "Decides what this person can see in the agent portal (Master Control).",
   "referralCode": "Referral code", "referralHint": "Leave empty to make one from the name (e.g. AG-JUAN).", "referralActive": "Referral code active",
   "payoutMethod": "Payout method", "bank": "Bank", "cash": "Cash", "payoutName": "GCash / bank name", "payoutNameHint": "Name only. Do not write account numbers here.",
   "defaultRateKind": "Default commission", "percent": "% of order amount", "fixedPerOrder": "Fixed ₱ per order", "fixedPerUnit": "Fixed ₱ per unit",

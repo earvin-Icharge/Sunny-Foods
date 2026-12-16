@@ -2,6 +2,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { runAction, UserError } from "@/lib/actions";
+import { myErrorText } from "@/lib/error-text";
 import { getReadySession } from "@/lib/auth";
 import { asUser } from "@/lib/db";
 import { AREAS, type Area } from "@/lib/areas";
@@ -87,8 +88,8 @@ export async function startViewAs(userId: string) {
 /** View as a role: previews the first active person with that role. */
 export async function startViewAsRole(roleKey: string): Promise<{ ok: false; error: string } | void> {
   const s = await getReadySession();
-  if (!s || s.area !== "internal" || (s.perms.modules.settings?.level ?? 0) < 5) return { ok: false, error: "Not allowed" };
+  if (!s || s.area !== "internal" || (s.perms.modules.settings?.level ?? 0) < 5) return { ok: false, error: await myErrorText("Not allowed") };
   const [p] = await asUser(s, (tx) => tx`select id from app.profiles where role_key = ${roleKey} and active and deleted_at is null and id <> ${s.realUserId} order by created_at limit 1`);
-  if (!p) return { ok: false, error: "Nobody has this role yet. Create a test account with this role first." };
+  if (!p) return { ok: false, error: await myErrorText("Nobody has this role yet. Create a test account with this role first.") };
   return startViewAs(String(p.id));
 }

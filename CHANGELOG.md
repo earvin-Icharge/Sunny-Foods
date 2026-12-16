@@ -2,6 +2,11 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.9.5 — 2026-12-16
+- Notification bell: a new notification now shows at once. Before, the bell's live connection did not start on a freshly opened page, so notifications showed up to 30 seconds late. The staff orders list also refreshes at once when a new order comes in.
+- Boss in the agent app or the order app: his language choice and "set a new password" are saved again (this stopped working in 0.9.2; the staff app was not affected).
+- Master Control → View by access: the message shown when nobody has that access yet now follows the chosen language.
+
 ## 0.9.4 — 2026-12-16
 - English: a person's type (Owner, Office staff, Warehouse …) is now called "Access" everywhere (Users, Sign-up requests, Master Control, change history, Trash, messages). In Master Control the tabs are now "Access levels" (the grid) and "Access" (the list). Tagalog is unchanged.
 

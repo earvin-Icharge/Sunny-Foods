@@ -39,8 +39,9 @@ export async function updateUser(id: string, fd: FormData) {
     const role = str(fd, "role_key");
     const [cur] = await tx`select p.role_key, r.area from app.profiles p join app.roles r on r.key = p.role_key where p.id = ${id}`;
     if (!cur) throw new UserError("User not found.");
-    if (role) {
-      const [nr] = await tx`select area from app.roles where key = ${role}`;
+    if (role && role !== cur.role_key) {
+      // a new role must be one that is in use (not switched off, not removed), as when an account is made
+      const [nr] = await tx`select area from app.roles where key = ${role} and active and deleted_at is null`;
       if (!nr || nr.area !== cur.area) throw new UserError("A role can only be changed to another role of the same area.");
     }
     await tx`update app.profiles set full_name = ${str(fd, "full_name") ?? ""}, phone = ${str(fd, "phone")},

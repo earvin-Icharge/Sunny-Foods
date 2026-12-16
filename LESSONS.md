@@ -15,7 +15,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS take browser pictures and checks with the scripts in scripts/e2e (they use lib.cjs); NEVER write a one-off browser script outside the repo, and wait only for things a person can see (":visible") (L-021, repeated).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 18 times: L-005, L-011, L-020, L-022, L-024, L-027 (x3), L-029, L-031, L-032, L-035, L-036, L-038, L-039, L-042, L-047, L-048, L-049.
+- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 19 times: L-005, L-011, L-020, L-022, L-024, L-027 (x3), L-029, L-031, L-032, L-035, L-036, L-038, L-039, L-042, L-047, L-048, L-049, L-051.
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; ALWAYS open each screen (screenshot or its code) and write its boxes as they are when it opens (already ticked, already filled) before sending the steps (L-035); and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - ALWAYS make a script check every file it creates and every program it starts before its next step; NEVER report success from the last step alone (L-030, repeated).
 - NEVER send a file through the app server (Vercel refuses any request above 4.5 MB); ALWAYS send it from the browser straight to file storage with a one-time upload link, then check the stored file on the server (L-031).
@@ -168,13 +168,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS read columns through to_jsonb(new) in a trigger function shared by tables with different columns, and ALWAYS test it on every table it is attached to as a user who is not the Owner.
 - Check: smoke.sql "Master Control for an Admin" saves on all 5 access tables; it fails with the old function.
 
-### L-029 · 2026-12-15 · HR part · [testing] · REPEATED x7 (Top Rule "NEVER assume")
-- What happened: The first run of the HR database tests stopped at their own set-up ("Only the Owner can give or remove the HR role"). The app rule was right.
-- Root cause: I assumed "reset role" also logs the test user out; the test user of the block before was still set, so the set-up ran as office staff.
-- Rule: ALWAYS clear the test user (request.jwt.claims = '') before set-up rows in a database test, and check auth.uid() is null first.
-- Check: The HR block in smoke.sql starts with that check and stops with a clear message.
-- Guard added 2026-12-15: assert auth.uid() is null at the top of the HR test block (in the repo).
-
 ### L-030 · 2026-12-15 · Local test set-up · [testing] · REPEATED x4
 - What happened: The new local test start script said "UP" twice while a part was missing: first its accounts file was empty (psql does not fill in :'name' values for a -c query), then the stand-in login server had not started (wrong way to load the database package).
 - Root cause: The script checked only its last step (the app answers), not each thing it made or started on the way.
@@ -224,12 +217,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: Every browser test clicked only the save that works; none tried a refused save or tried to walk around a forced step.
 - Rule: ALWAYS test each save once refused (the typed text must still be there) and each forced step once by typing the next address directly.
 - Check: scripts/e2e/t29_add_agent_login.cjs prints both as KNOWN GAP (G12, G13) until fixed. The fix waits for Earvin's OK (it changes what users see). Cross-app.
-
-### L-038 · 2026-12-15 · Agent adds customers · [testing] · REPEATED x12 (Top Rule "NEVER assume")
-- What happened: The new database test stopped at its set-up ("Not allowed."): I let the office login add stock, but only the boss may.
-- Root cause: I wrote the set-up from memory instead of reading the function's permission check (stock_in needs inventory level 2).
-- Rule: ALWAYS read the permission line of every function a test calls, and copy the set-up from an existing test block that already passes.
-- Check: smoke.sql ends with "agent customers OK" on a fresh local copy.
 
 ### L-039 · 2026-12-15 · Agent sample data · [database] · REPEATED x13 (Top Rule "NEVER assume")
 - What happened: The new sample-data script stopped on its local check ("Driver not found."): it used the boss as the driver.
@@ -308,6 +295,19 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: I quoted English screen words inside a Chinese text to explain an English-only change, and forgot that t37 also reads the What's new page.
 - Rule: NEVER quote English screen words inside a Chinese text; describe them in Chinese (e.g. "英文界面也改名").
 - Check: t37 ends with "No English left" (it caught this; guard already in place).
+
+### L-051 · 2026-12-16 · Review of 0.9.2 · [database] · REPEATED x19 (Top Rule "NEVER assume")
+- What happened: Since 0.9.2 the boss could not save his language or finish "set a new password" inside the agent app and the order app (no message; found by the code review Earvin asked for, before anyone reported it).
+- Root cause: Migration 0033 made a rule hold for "everyone who is not the Owner" and asked app.my_role(); I did not read that my_role() answers "agent" / "customer" for the boss inside those apps (0029). No test changed his own account there, and a silent catch hid the refused save.
+- Rule: ALWAYS read the latest definition of every helper a database rule calls, and ALWAYS test a rule about Owners as the boss inside each of the three apps; NEVER catch an error without logging it.
+- Check: smoke.sql "agent app / order app: the Owner saves his own language" and t27 "his language choice is saved" (both fail with 0033 alone).
+- Guard added 2026-12-16 (in the repo): those two tests; migration 0034.
+
+### L-052 · 2026-12-16 · Notification bell · [server]
+- What happened: On a freshly opened page the bell's live connection never started, since the first build: notifications showed up to 30 seconds late and the database logged "invalid column for filter user_id" 67 times a day. Found only by reading the database log.
+- Root cause: The page joined the live connection before the person's login was loaded into it, so it joined as an anonymous visitor, which the database refuses. The 30-second check hid it, and nobody read the error logs after a release.
+- Rule: ALWAYS load the login into the live connection before joining (liveClient), let a live message only trigger the normal read (texts stay in the reader's language), and ALWAYS read the database and server error logs after each release.
+- Check: scripts/e2e/t43_live_bell.cjs (fails on the old code: "it carried no login: anonymous"); the real database log shows no new "invalid column for filter" after the release. Cross-app.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -580,6 +580,19 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: NEVER guess connection addresses; for this project the pooler is aws-0-ap-southeast-1.pooler.supabase.com:6543.
 - Check: Vercel build log shows "DB check: OK" (scripts/check-db.mjs).
 - Archived 2026-12-16: caught automatically (scripts/check-db.mjs stops the Vercel build when the database cannot be reached).
+### L-029 · 2026-12-15 · HR part · [testing] · REPEATED x7 (Top Rule "NEVER assume")
+- What happened: The first run of the HR database tests stopped at their own set-up ("Only the Owner can give or remove the HR role"). The app rule was right.
+- Root cause: I assumed "reset role" also logs the test user out; the test user of the block before was still set, so the set-up ran as office staff.
+- Rule: ALWAYS clear the test user (request.jwt.claims = '') before set-up rows in a database test, and check auth.uid() is null first.
+- Check: The HR block in smoke.sql starts with that check and stops with a clear message.
+- Guard added 2026-12-15: assert auth.uid() is null at the top of the HR test block (in the repo).
+- Archived 2026-12-16: caught automatically (the HR block in smoke.sql starts with the check that no test user is set).
+### L-038 · 2026-12-15 · Agent adds customers · [testing] · REPEATED x12 (Top Rule "NEVER assume")
+- What happened: The new database test stopped at its set-up ("Not allowed."): I let the office login add stock, but only the boss may.
+- Root cause: I wrote the set-up from memory instead of reading the function's permission check (stock_in needs inventory level 2).
+- Rule: ALWAYS read the permission line of every function a test calls, and copy the set-up from an existing test block that already passes.
+- Check: smoke.sql ends with "agent customers OK" on a fresh local copy.
+- Archived 2026-12-16: covered by L-039 (read the rules of every function a script calls) and the Top Rule "NEVER assume".
 ### L-026 · 2026-12-15 · Go-live clean-up · [database]
 - What happened: The sample-data loader no longer ran ("Add the driver's name, mobile and plate number before sending out"); found when the clean-up test needed it.
 - Root cause: The driver rule (migration 0025, 3 Dec) changed how an order is sent out; the loader also sends orders out, was not updated, and nothing ever ran it again.

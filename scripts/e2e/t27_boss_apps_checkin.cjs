@@ -96,6 +96,15 @@ const call = (page, url, body) => page.evaluate(async ([u, b]) => {
     await boss.screenshot({ path: path.join(OUT, "t27_agent_home_checked_out.png"), fullPage: true });
     for (const p of ["/agent/customers", "/agent/orders", "/agent/commissions", "/agent/payouts", "/agent/account"]) await openExact(boss, p);
     ok(true, "Boss in the agent app: customers, orders, commissions, payouts and account pages open");
+    // his own account inside the agent app (0034; 0033 refused it without a message): the language choice is saved
+    const savedLanguage = async (want) => {
+      for (let i = 0; i < 50 && db(`select language from app.profiles where id = '${OWNER}'`) !== want; i++) await boss.waitForTimeout(200);   // ends as soon as it is saved
+      return db(`select language from app.profiles where id = '${OWNER}'`);
+    };
+    await boss.locator("header select:visible").first().selectOption("tl");
+    ok(await savedLanguage("tl") === "tl", `Boss in the agent app: his language choice is saved to his account (saved: ${await savedLanguage("tl")})`);
+    await boss.locator("header select:visible").first().selectOption("en");
+    ok(await savedLanguage("en") === "en", "Boss in the agent app: and changed back");
     // in the same browser the staff app is unchanged for him
     await openExact(boss, "/staff/orders");
     await openExact(boss, "/staff/settings/users");

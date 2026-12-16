@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-16 · build v0.9.4 · branch `build/v1`
+Last updated: 2026-12-16 · build v0.9.5 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -298,6 +298,21 @@ Open questions / later:
 - Guards: check-app-guards.mjs rule 8 (no "role" in messages/en or CHANGELOG.md) and check-error-texts.mjs (every message that says "role" needs its English wording); both proved to fail on the old text. Browser test: scripts/e2e/t42_english_access.cjs.
 - Tests: full run-all.sh t25–t42 passed (after one fix: my Chinese 0.9.4 note quoted English tab names; t37 caught it), smoke.sql passed, lint/tsc/build OK.
 - Lessons review done: 2026-12-16 (v0.9.4), 1 new lesson: L-050 (English words quoted in a Chinese note). L-005 archived (caught automatically).
+
+## Bug check of 0.9.2–0.9.4 + notification bell, 2026-12-16 (v0.9.5)
+- Platforms: all three apps (website only, the app updates by itself). One database change: migration 0034.
+- Asked by Earvin: "Check the recent changes if there are any bugs", then "fix the notification bell". Checked: my own read of the changes, a second independent review of the same changes, the real app's error list, the real database's log and its security check.
+- Fixed, from the review:
+  - 0.9.2 fault: inside the agent app and the order app the boss could not save his own account (language choice, "set a new password"), because the rule "only the Owner can change Owner accounts" asked who he is in that app (an agent / a customer). Migration 0034: the rule asks for his real access. The staff app was never affected.
+  - Master Control → View by access: the "nobody has this access yet" message did not go through the wording table (English said "role", Chinese stayed English). Fixed.
+  - Changing a person's access now refuses an access that is switched off or removed (a hand-made request could pick the removed Admin; it only locked that person out).
+  - The language save no longer hides a refused save (it is logged).
+- Fixed, older fault (since the first build): the bell and the staff orders list joined the live connection before the person's login was loaded, so the join was anonymous and the database refused it ("invalid column for filter user_id", 67 times in 24 h). Now the login is loaded first (liveClient in src/lib/supabase/client.ts); a live message only triggers the normal read, so the text stays in the reader's language.
+- Not changed, waiting for Earvin's answer: (1) a person given Master Control can still change the levels of the access they hold themselves (only their personal access and Owner access are locked); (2) resigned / read-only agents also see the new Products page with live stock.
+- Not from these versions, noted: 8 agent-login tries hung for 5 minutes on 15 Dec 14:53 (Manila) on an older build; not seen since. Supabase's security check: no finding about these changes (older notes: 6 functions without a fixed search path, leaked-password check off, backup tables without rules by design).
+- Tests: smoke.sql (new Owner checks fail on 0033 alone), both clean-up checks, full run-all.sh t25–t43; new t43_live_bell.cjs fails on the old bell ("it carried no login: anonymous"); t27 checks the boss's language save in the agent app.
+- Still to prove on the real system: the bell at once on a real phone (needs one person logged in; steps given to Earvin), and the new-order sound.
+- Lessons review done: 2026-12-16, 2 new lessons (L-051, L-052); L-029 and L-038 archived (50 active).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

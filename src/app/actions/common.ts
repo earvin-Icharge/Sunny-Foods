@@ -14,7 +14,8 @@ export async function setLanguage(locale: string): Promise<ActionResult<null>> {
   (await cookies()).set("NEXT_LOCALE", locale, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   const s = await getSession();
   if (s && !s.viewAs) {
-    await asUser(s, (tx) => tx`update app.profiles set language = ${locale} where id = ${s.id}`).catch(() => {});
+    await asUser(s, (tx) => tx`update app.profiles set language = ${locale} where id = ${s.id}`)
+      .catch((e) => console.error("Language choice was not saved to the profile", e));   // the cookie above still applies it on this device
   }
   return { ok: true, data: null };
 }

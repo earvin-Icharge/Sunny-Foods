@@ -1,3 +1,8 @@
+## 0.9.5 — 2026-12-16
+- Notification bell: lumalabas na agad ang bagong notification. Dati, hindi nagsisimula ang live na koneksyon ng bell sa bagong bukas na page, kaya hanggang 30 segundo bago lumabas ang notification. Agad na ring nagre-refresh ang listahan ng order sa staff app kapag may bagong order.
+- Boss sa agent app o order app: nase-save na ulit ang piniling wika at ang "mag-set ng bagong password" (tumigil ito sa 0.9.2; hindi apektado ang staff app).
+- Master Control → View as: ang mensahe kapag wala pang taong may ganoong role ay nasa napiling wika na.
+
 ## 0.9.4 — 2026-12-16
 - English: ang "Role" ay "Access" na sa lahat ng lugar (Users, Sign-up requests, Master Control, history ng pagbabago, Trash, mga mensahe). Sa English na Master Control, ang mga tab ay "Access levels" (ang grid) at "Access" (ang listahan) na. Walang pagbabago sa Tagalog.
 

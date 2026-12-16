@@ -1104,6 +1104,20 @@ begin
   begin perform * from app.agent_checkin_list(app.today(), app.today());
   exception when sqlstate 'P0001' then ok := true; end;
   assert ok, 'agent app: the list of all agents is closed, also for the boss';
+
+  -- his own account inside the agent app (0034; 0033 refused it): language and "set a new password" save,
+  -- his role and "active" do not
+  update app.profiles set language = 'zh-Hans', must_change_password = false where id = auth.uid();
+  assert (select language = 'zh-Hans' and not must_change_password from app.profiles where id = auth.uid()),
+    'agent app: the Owner saves his own language and finishes "set a new password"';
+  ok := false;
+  begin update app.profiles set role_key = 'office' where id = auth.uid();
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Not allowed.'; end;
+  assert ok, 'agent app: the Owner cannot change his own role there';
+  ok := false;
+  begin update app.profiles set active = false where id = auth.uid();
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Not allowed.'; end;
+  assert ok, 'agent app: the Owner cannot switch his own account off there';
 end $$;
 
 -- ---- the Owner inside the ORDER app: he is a customer there
@@ -1113,6 +1127,9 @@ do $$ begin
   assert app.my_customer_ids() = array['c0000000-0000-0000-0000-000000000002'::uuid] and app.my_agent_id() is null, 'order app: his own customer record only';
   assert app.perm('orders') = 2 and app.perm('customers') = 0, 'order app: the customer role''s levels';
   assert (select count(*) from app.customers) = 1 and (select count(*) from app.agent_checkins) = 0, 'order app: he sees his own customer record and no check-ins';
+  -- his own account inside the order app (0034): the language saves (put back to English for the blocks below)
+  update app.profiles set language = 'en' where id = auth.uid();
+  assert (select language = 'en' from app.profiles where id = auth.uid()), 'order app: the Owner saves his own language';
 end $$;
 
 -- ---- the setting does nothing for anyone who is not an Owner

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { liveClient } from "@/lib/supabase/client";
 import { markNotificationsRead } from "@/app/actions/common";
 import { dateTime } from "@/lib/format";
 
@@ -35,16 +35,25 @@ export function NotificationBell({ userId, prefix, dark }: { userId: string; pre
   useEffect(() => {
     const first = setTimeout(load, 0);
     const poll = setInterval(load, 30000);
-    const channel = supabaseBrowser()
-      .channel(`notif-${userId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "app", table: "notifications", filter: `user_id=eq.${userId}` }, (payload: { new: Record<string, unknown> }) => {
-        const n = payload.new as unknown as N;
-        setItems((x) => [n, ...x].slice(0, 30));
-        setUnread((u) => u + 1);
-        if (n.data?.sound) beep();
-      })
-      .subscribe();
-    return () => { clearTimeout(first); clearInterval(poll); supabaseBrowser().removeChannel(channel); };
+    // live: join only after the connection carries the person's login (see liveClient); the 30-second check
+    // above keeps the bell right when the live connection is not available
+    let gone = false;
+    let leave = () => {};
+    liveClient().then((sb) => {
+      if (!sb || gone) return;
+      const channel = sb
+        .channel(`notif-${userId}`)
+        .on("postgres_changes", { event: "INSERT", schema: "app", table: "notifications", filter: `user_id=eq.${userId}` }, (payload: { new: Record<string, unknown> }) => {
+          // the live row holds the text as stored, not in the reader's language (0031), so it only says
+          // "read the list now"; the list itself always comes from /api/notifications
+          load();
+          if ((payload.new.data as N["data"] | null)?.sound) beep();
+        })
+        .subscribe((status: string, err?: Error) => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.error("Live notifications:", status, err); });
+      leave = () => { sb.removeChannel(channel); };
+      if (gone) leave();
+    }).catch((e) => console.error("Live notifications could not start", e));
+    return () => { gone = true; clearTimeout(first); clearInterval(poll); leave(); };
   }, [userId, load, beep]);
 
   return (
@@ -52,7 +61,7 @@ export function NotificationBell({ userId, prefix, dark }: { userId: string; pre
       <button data-bell aria-label={t("notifications")} onClick={() => setOpen((o) => !o)}
         className={`relative flex h-11 w-11 items-center justify-center rounded-full text-xl ${dark ? "text-white hover:bg-white/10" : "hover:bg-cream"}`}>
         🔔
-        {unread > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-sunny px-1.5 text-center text-xs font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
+        {unread > 0 && <span data-unread={unread} className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-sunny px-1.5 text-center text-xs font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (
         <div className="absolute right-0 z-40 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl bg-white text-brown shadow-xl ring-1 ring-brown/10">

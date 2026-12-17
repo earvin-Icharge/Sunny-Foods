@@ -391,6 +391,7 @@ Open questions / later:
 - Spec: not changed.
 - Tests: smoke.sql "free sauce packs OK" (fails without migration 0039); new browser test t48 (order page, New order, Edit order, warehouse and customer refused, customer sees the packs, Owner-only tick box, packing and stock, Chinese); all database checks and the whole browser set pass on a fresh copy.
 - Real system when released: the 3 sauces (Black Pepper Sauce, Mushroom Gravy, BBQ Seasoning) each have 0 in stock and there are no orders yet. Sauce stock must be stocked in before the available number means anything.
+- Put live 2026-12-17: migration 0039 applied to the real database as one block that checks the old state first and the new one after, and read back in a separate call (the 8 changed or new functions are the same as on the tested copy; only the Sauces category is marked; the Owner-only rule is attached; no sauce line exists yet). Website: commit 6e3e031, Vercel READY; no app errors and no database errors after the release.
 - Not checked: a real phone (checked at 360 px on the local copy with the test logins).
 - Lessons review done: 2026-12-17 (0.10.0), 0 new lesson numbers; repeats and notes recorded on L-047 (test set-up used a customer an earlier test suspends; guard: set-up check in the test), L-030 (local build started before the code was finished; guard in start.sh) and L-042 (x4: new test helper not tried by hand; guard localDb). 50 active.
 

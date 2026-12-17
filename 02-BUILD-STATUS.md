@@ -324,6 +324,7 @@ Open questions / later:
 - Also changed: the Suspend / Reactivate save now only moves a customer between Approved and Suspended (a hand-made request could have approved a new sign-up around the approval rules).
 - Database: table customer_price_requests (read rule for staff; written only by functions), agent_propose_prices, agent_price_requests, agent_price_waiting, decide_price_requests; approve_customer gets the "waits for the boss" block.
 - Tests: smoke.sql "discussed prices OK"; t44_discussed_prices.cjs (agent, office, boss, Chinese, 360 px); full run-all.sh t25–t44.
+- Put live 2026-12-17: migration 0035 applied to the real database and read back (table with its read rule, 5 functions, 0 rows); commit 80f9609 is READY on Vercel; no new errors in the Vercel and database logs after the release.
 - Not yet checked on a real phone by a real agent and the boss (steps given to Earvin).
 - Lessons review done: 2026-12-16 (0.9.6), 0 new lessons; one note added to L-051 (read a function's latest version from the database).
 

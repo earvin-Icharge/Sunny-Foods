@@ -70,8 +70,8 @@ export function AgentForm({ agent, roles, teams, showRates, ownerSelf = false }:
       </Field>
       {agent ? (
         <>
-          <Field label={tc("status")}>
-            <Select name="status" defaultValue={v("status")}>
+          <Field label={tc("status")} hint={t("statusHint")}>
+            <Select name="status" data-agent-status defaultValue={v("status")}>
               <option value="active">{t("status_active")}</option><option value="inactive">{t("status_inactive")}</option>
               {v("status") === "resigned" && <option value="resigned">{t("status_resigned")}</option>}
             </Select>

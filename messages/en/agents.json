@@ -11,7 +11,7 @@
   "loginCreatedHelp": "Give these to the agent. They must change the password at first login. This password is shown only once.",
   "newPassword": "New temporary password",
   "newPasswordConfirm": "Make a new temporary password for this agent? The old password stops working.",
-  "openAgent": "Open agent", "status_active": "Active", "status_inactive": "Inactive", "status_resigned": "Resigned",
+  "openAgent": "Open agent", "status_active": "Active", "status_inactive": "Inactive", "status_resigned": "Resigned", "statusHint": "Inactive: the agent app is closed for this agent (no page opens) until you set Active again.",
   "status_draft": "Draft", "status_agreed": "Agreed",
   "accessSettings": "Access settings", "resign": "Mark resigned",
   "tab_overview": "Overview", "tab_customers": "Customers", "tab_orders": "Orders", "tab_commissions": "Commissions", "tab_payouts": "Payouts",

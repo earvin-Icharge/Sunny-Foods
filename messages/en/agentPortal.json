@@ -1,6 +1,5 @@
 {
   "lockedTitle": "Agent portal closed", "lockedText": "This agent account is closed. Please contact Sunny Foods for your statements.", "signOut": "Sign out",
-  "readOnlyBanner": "Your agent account is read-only: you can see your statements and payouts only.",
   "newOrder": "New order", "hello": "Hello, {name}", "type_agent": "Agent", "type_broker": "Broker",
   "monthSales": "Sales this month", "commissionEarned": "Commission earned", "commissionPending": "Commission pending", "nextPayout": "Next payout",
   "monthlyTarget": "Monthly target", "myCustomersBtn": "My customers", "inviteBtn": "Invite a customer", "leaderboard": "Ranking this month", "anotherAgent": "Agent",

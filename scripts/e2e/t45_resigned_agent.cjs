@@ -8,7 +8,7 @@
 // Usage: SF_E2E_DIR=<work folder> SF_E2E_BASE=http://localhost:3100 node scripts/e2e/t45_resigned_agent.cjs
 const path = require("path");
 const { execFileSync } = require("child_process");
-const { chromium, BASE, OUT, newContext, login, loginInLanguage, openExact, clickSave, fits360, ok, failures } = require("./lib.cjs");
+const { chromium, BASE, OUT, newContext, login, loginInLanguage, openExact, pageOpens, clickSave, fits360, ok, failures } = require("./lib.cjs");
 if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(BASE)) throw new Error("t45 changes an agent: run it on the local test copy only.");
 const db = (sql) => execFileSync("psql", ["-h", "/var/lib/postgresql/sf", "-p", "54329", "-U", "postgres", "-d", "sf_e2e", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" }).trim();
 
@@ -42,6 +42,7 @@ async function until(sql, want, what) {
     await openExact(agent, "/agent/products");
     ok(await agent.locator("[data-agent-closed]").count() === 0 && await agent.locator('a[href="/agent/customers"]:visible').count() > 0,
       "Before: the agent app opens for the test agent");
+    ok(await pageOpens(agent, "/agent/new-order"), "Before: the New order page opens for the test agent");
 
     // ---------------- B. the boss marks him resigned; the last working day is today ----------------
     const boss = await (await newContext(browser)).newPage();
@@ -68,7 +69,7 @@ async function until(sql, want, what) {
     await openExact(agent, "/agent/products");
     ok(await agent.locator("[data-agent-closed]").count() === 0 && await agent.locator('a[href="/agent/customers"]:visible').count() > 0,
       "Last working day: the agent app still opens");
-    ok(await agent.locator('a[href="/agent/new-order"]').count() === 0, "Last working day: no New order button (not active any more)");
+    ok(!(await pageOpens(agent, "/agent/new-order")), "Last working day: the New order page no longer opens (not active any more)");
 
     // ---------------- D. the day after: every address shows the closed page, at once ----------------
     db(`update app.agents set last_working_day = app.today() - 1 where id = '${TEST_AGENT}'`);

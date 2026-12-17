@@ -81,6 +81,15 @@ async function loginInLanguage(browser, role, area, lang, setLang) {
   return page;
 }
 
+/** Guard (L-042 repeat 3, 2026-12-17): ask "can this person use this page?" by opening its address, NEVER by looking
+ *  for its menu link (on a phone only the first 4 links are in the bottom bar; the others are inside the ☰ sheet).
+ *  Answers true when the address stays, false when the app sends the person somewhere else. */
+async function pageOpens(page, pathname) {
+  await page.goto(`${BASE}${pathname}`);
+  await page.locator("main:visible").first().waitFor({ timeout: 20000 });
+  return new URL(page.url()).pathname === pathname;
+}
+
 const fits360 = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 /** Guard (L-033): "this form cannot be changed" = every box in it is switched off AND it has no Save button.
@@ -94,4 +103,4 @@ let fails = 0;
 const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"} ${msg}`); if (!cond) fails++; };
 const failures = () => fails;
 
-module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, clickTo, clickSave, fits360, formLocked, ok, failures };
+module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, pageOpens, clickTo, clickSave, fits360, formLocked, ok, failures };

@@ -15,7 +15,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS take browser pictures and checks with the scripts in scripts/e2e (they use lib.cjs); NEVER write a one-off browser script outside the repo, and wait only for things a person can see (":visible") (L-021, repeated).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 21 times: L-005, L-011, L-020, L-022, L-024, L-027 (x4), L-029, L-031, L-032, L-035, L-036, L-038, L-039, L-042 (x2), L-047, L-048, L-049, L-051.
+- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 23 times: L-005, L-011, L-020, L-022, L-024, L-027 (x4), L-029, L-031, L-032, L-035, L-036, L-038, L-039, L-042 (x3), L-047, L-048, L-049, L-051 (x2).
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; ALWAYS open each screen (screenshot or its code) and write its boxes as they are when it opens (already ticked, already filled) before sending the steps (L-035); and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - ALWAYS try a look-up query for the real database on the local copy first (bash scripts/try-sql.sh "..." must end with "TRY-SQL OK"); NEVER type a table or column name from memory (L-027, repeated x4).
 - ALWAYS make a script check every file it creates and every program it starts before its next step; NEVER report success from the last step alone (L-030, repeated).
@@ -241,12 +241,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS wrap a JSON value that can be empty in coalesce(x::jsonb, 'null'::jsonb) before saving it, and ALWAYS click each save once with its optional boxes empty.
 - Check: scripts/e2e/t31_staff_forms.cjs "General settings saved" (fails on the old code: the screen said "Something went wrong").
 
-### L-042 · 2026-12-15 · Staff forms check · [testing] · REPEATED x14 (Top Rule "NEVER assume") · REPEATED x2
+### L-042 · 2026-12-15 · Staff forms check · [testing] · REPEATED x14 (Top Rule "NEVER assume") · REPEATED x3
 - What happened: The new staff-forms test stopped 3 times on forms that were not on the screen yet: a fold, the "+ Record payment" button and the "+ Add staff" button. The app was right.
 - Root cause: I assumed every "add" form is open when its page opens, instead of reading how the screen shows it.
 - Rule: ALWAYS read the screen's code for how a form opens (fold, button, already open) before a test fills it, and open it the way a person would (data-open-* marker).
 - Check: t31 opens each form from its own button or fold and passes on a fresh copy after t30.
 - Repeat 2026-12-17 (t45, resigned agents): the new test changed the agent's language AFTER he had logged in and expected the next page in Chinese; the app takes the language at login (NEXT_LOCALE cookie), so the page stayed English. The app was right. Stricter rule: ALWAYS read how the app decides what a test relies on (language, login, time) before writing the check, not only how a form opens. Guard added (in the repo): loginInLanguage() in scripts/e2e/lib.cjs sets the language, logs in on a new screen, and stops the test if the page language is another one.
+- Repeat 3, 2026-12-17 (t46, Inactive agents): the new test looked for the "New order" link on the phone screen to prove the agent app was open again; a phone's bottom bar shows only the first 4 links, the others are inside the ☰ sheet. The app was right. The same look-up in t45 ("no New order button") could not fail for that reason. Stricter rule: ALWAYS ask "can this person use this page?" by opening its address, NEVER by looking for its menu link. Guard added (in the repo): pageOpens() in scripts/e2e/lib.cjs; t45 and t46 use it, each once where the page opens and once where it does not. Cross-app.
 
 ### L-043 · 2026-12-15 · Agent logins · [login]
 - What happened: Agent Johanna could not log in all afternoon ("wrong email or password"), and the boss had no way to give her a new password. Reported by Earvin.
@@ -300,12 +301,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER quote English screen words inside a Chinese text; describe them in Chinese (e.g. "英文界面也改名").
 - Check: t37 ends with "No English left" (it caught this; guard already in place).
 
-### L-051 · 2026-12-16 · Review of 0.9.2 · [database] · REPEATED x19 (Top Rule "NEVER assume")
+### L-051 · 2026-12-16 · Review of 0.9.2 · [database] · REPEATED x19 (Top Rule "NEVER assume") · REPEATED x2
 - What happened: Since 0.9.2 the boss could not save his language or finish "set a new password" inside the agent app and the order app (no message; found by the code review Earvin asked for, before anyone reported it).
 - Root cause: Migration 0033 made a rule hold for "everyone who is not the Owner" and asked app.my_role(); I did not read that my_role() answers "agent" / "customer" for the boss inside those apps (0029). No test changed his own account there, and a silent catch hid the refused save.
 - Rule: ALWAYS read the latest definition of every helper a database rule calls, and ALWAYS test a rule about Owners as the boss inside each of the three apps; NEVER catch an error without logging it.
 - Check: smoke.sql "agent app / order app: the Owner saves his own language" and t27 "his language choice is saved" (both fail with 0033 alone).
 - Guard added 2026-12-16 (in the repo): those two tests; migration 0034.
+- Repeat 2026-12-17 (0.9.8, Inactive agents): the 0.9.7 notes said "the database gives a stopped agent no rows". True for the tables, but six older statement functions and the product list asked the helper app.agent_me() / my_agent_id() and did not refuse a stopped agent themselves; only the pages did. I had tested 3 callers, not listed all of them. Found by me before any report; fixed in migration 0037. Stricter rule: ALWAYS list every function that calls a helper when the helper's answer changes (search the loaded database, pg_proc), and test each one. Guard added (in the repo): smoke.sql fails when a function asks app.agent_me() and does not refuse a stopped agent; the 0037 block calls every read of the agent pages as Active, Inactive and Active again.
 - Note 2026-12-16 (0.9.6): ALWAYS read a function's latest version from the loaded local database (pg_get_functiondef), not by searching the migration files: a search for the lower-case words missed the newer version written in capitals (0031). Caught before any code was written.
 
 ### L-052 · 2026-12-16 · Notification bell · [server]

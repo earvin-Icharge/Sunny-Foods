@@ -1,3 +1,7 @@
+## 0.9.8 — 2026-12-17
+- Mga agent na hindi aktibo: kapag ginawang Hindi aktibo ng boss ang isang agent, agad na sarado ang agent app para sa agent na iyon. Pagkatapos mag-log in, bawat page ay nagpapakita lang ng "Sarado na ang agent portal" at wala nang iba. Dati, nakikita pa ng agent na hindi aktibo ang mga page niya pero wala siyang mababago. Kapag ibinalik sa Aktibo, agad na magbubukas ulit ang agent app.
+- Staff app: sinasabi na ito ng form ng agent sa ilalim ng Status.
+
 ## 0.9.7 — 2026-12-17
 - Mga nag-resign na agent: pagkalipas ng huling araw ng trabaho, sarado na agad ang agent app para sa agent na iyon. Pagka-log in, "Sarado na ang agent portal" lang ang makikita sa bawat page. Dati, 60 araw pang nakikita ng nag-resign na agent ang mga statement at payout. Walang pagbabago sa mismong huling araw ng trabaho.
 - Staff app: sinasabi na ito sa kahon ng pag-resign ng agent. Sa Settings → General, tinanggal ang kahon para sa ilang araw na read-only ang nag-resign na agent dahil hindi na ito ginagamit.

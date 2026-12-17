@@ -7,14 +7,13 @@ import { asUser } from "@/lib/db";
 export type AgentCtx = {
   user: SessionUser;
   agent: { id: string; name: string; type: string; status: string; referral_code: string; referral_active: boolean; last_working_day: string | null; portal_locked_at: string | null } | null;
-  readOnly: boolean;   // set to Inactive by the boss: he sees his pages, he changes nothing
   canOrder: boolean;
   canRefer: boolean;
 };
 
 /**
- * The logged-in agent (Spec 7.14). A stopped agent (locked, or resigned and past his last working day: 0036,
- * app.agent_me() gives him back as locked) sees only the "closed" page.
+ * The logged-in agent (Spec 7.14). A stopped agent (locked, set to Inactive, or resigned and past his last working
+ * day: 0036 and 0037, app.agent_me() gives him back as locked) sees only the "closed" page.
  */
 export const getAgentCtx = cache(async (): Promise<AgentCtx> => {
   const user = await requireArea("agent");
@@ -22,13 +21,11 @@ export const getAgentCtx = cache(async (): Promise<AgentCtx> => {
     select a.id, a.name, a.type, a.status, a.referral_code, a.referral_active, a.last_working_day::text as last_working_day,
            a.portal_locked_at
     from app.agent_me() a where a.id is not null`);
-  if (!a) return { user, agent: null, readOnly: true, canOrder: false, canRefer: false };
-  const readOnly = a.status === "inactive";
+  if (!a) return { user, agent: null, canOrder: false, canRefer: false };
   return {
     user,
     agent: { id: String(a.id), name: String(a.name), type: String(a.type), status: String(a.status), referral_code: String(a.referral_code),
       referral_active: Boolean(a.referral_active), last_working_day: (a.last_working_day as string) ?? null, portal_locked_at: (a.portal_locked_at as string) ?? null },
-    readOnly,
     canOrder: a.status === "active" && user.perms.fields.ag_act_order === "on",
     canRefer: a.status === "active" && Boolean(a.referral_active) && user.perms.fields.ag_act_refer === "on",
   };

@@ -35,7 +35,6 @@ export default async function AgentLayout({ children }: { children: React.ReactN
   ].filter(Boolean) as NavItem[];
   return (
     <AppShell area="agent" user={ctx.user} nav={nav}>
-      {ctx.readOnly && <div className="mb-4 rounded-xl bg-gold/20 p-3 text-sm font-semibold">{ta("readOnlyBanner")}</div>}
       {children}
     </AppShell>
   );

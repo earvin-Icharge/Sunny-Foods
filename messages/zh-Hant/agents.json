@@ -11,7 +11,7 @@
   "loginCreatedHelp": "請將這些資料交給代理。首次登入時必須更改密碼。此密碼只顯示一次。",
   "newPassword": "新的臨時密碼",
   "newPasswordConfirm": "要為這位代理產生新的臨時密碼嗎？舊密碼將無法再使用。",
-  "openAgent": "開啟代理", "status_active": "啟用", "status_inactive": "停用", "status_resigned": "已離職",
+  "openAgent": "開啟代理", "status_active": "啟用", "status_inactive": "停用", "status_resigned": "已離職", "statusHint": "停用：代理平台會即時對此代理關閉，任何頁面都無法開啟，直到您改回啟用。",
   "status_draft": "草稿", "status_agreed": "已同意",
   "accessSettings": "存取設定", "resign": "標記為已離職",
   "tab_overview": "總覽", "tab_customers": "客戶", "tab_orders": "訂單", "tab_commissions": "佣金", "tab_payouts": "佣金發放",

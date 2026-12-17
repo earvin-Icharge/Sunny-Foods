@@ -34,7 +34,7 @@ export default async function AgentHome() {
   return (
     <>
       <PageHeader title={t("hello", { name: ctx.agent.name })} subtitle={`${t(`type_${ctx.agent.type}`)} · ${ctx.agent.referral_code}`} actions={<PushOptIn />} />
-      {ctx.agent.status === "active" && !ctx.readOnly && <div className="mb-4 [&>section]:mt-0"><CheckInCard lines={lines} /></div>}
+      {ctx.agent.status === "active" && <div className="mb-4 [&>section]:mt-0"><CheckInCard lines={lines} /></div>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t("monthSales")} value={peso(sales)} />
         <Stat label={t("commissionEarned")} value={peso(home.commission_earned as number)} tone="green" href="/agent/commissions" />

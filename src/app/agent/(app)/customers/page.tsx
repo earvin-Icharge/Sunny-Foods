@@ -25,7 +25,7 @@ export default async function AgentCustomers() {
     // discussed prices that wait for the boss, per customer
     waiting: showPrices ? (await tx`select app.agent_price_waiting() as w`)[0].w as Record<string, number> : {},
   }));
-  const canEdit = ctx.agent.status === "active" && !ctx.readOnly;
+  const canEdit = ctx.agent.status === "active";
   return (
     <>
       <PageHeader title={t("myCustomers")} subtitle={t("customersCount", { count: rows.length })}

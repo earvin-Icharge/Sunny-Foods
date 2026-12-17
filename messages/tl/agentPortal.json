@@ -1,6 +1,5 @@
 {
   "lockedTitle": "Sarado na ang agent portal", "lockedText": "Sarado na ang agent account na ito. Makipag-ugnayan sa Sunny Foods para sa mga statement mo.", "signOut": "Mag-sign out",
-  "readOnlyBanner": "Read-only na ang agent account mo: statements at payouts lang ang makikita mo.",
   "newOrder": "Bagong order", "hello": "Hello, {name}", "type_agent": "Agent", "type_broker": "Broker",
   "monthSales": "Benta ngayong buwan", "commissionEarned": "Kinitang komisyon", "commissionPending": "Pending na komisyon", "nextPayout": "Susunod na payout",
   "monthlyTarget": "Buwanang target", "myCustomersBtn": "Mga customer ko", "inviteBtn": "Mag-imbita ng customer", "leaderboard": "Ranking ngayong buwan", "anotherAgent": "Agent",

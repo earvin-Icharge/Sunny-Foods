@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-17 · build v0.9.7 · branch `build/v1`
+Last updated: 2026-12-17 · build v0.9.8 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -343,6 +343,21 @@ Open questions / later:
 - Put live 2026-12-17: migration 0036 applied to the real database and read back (the 4 functions are the same as on the tested copy; 4 agents, all active, none locked). Commit 4a9ce32 is READY on Vercel; no errors in the Vercel log and no new errors in the database log after the release.
 - Test note: the full run passed t25–t44; t45 had one failed step (a fault in the new test: it changed the language after login). Fixed and re-run on the same copy, all 17 checks pass; t45 fails on the old rules. No second full run.
 - Lessons review done: 2026-12-17 (0.9.7), 0 new lesson numbers; repeats recorded on L-027 (x4, now a Top Rule with the try-sql.sh guard) and L-042 (x2, guard loginInLanguage), and a note on L-040 (guard in smoke.sql). 50 active.
+
+## Inactive agents: the agent app is closed, 2026-12-17 (v0.9.8)
+- Platforms: agent app + staff app (Android app + web). Website only, the app updates by itself. One database change: migration 0037.
+- Asked by Earvin (his answer to my question after 0.9.7): "Stop Inactive agents too".
+- Before: an agent set to Inactive kept the agent app read-only (he saw his pages, he changed nothing). Now: the agent app is closed for him at once, the same closed page as for a resigned agent. Set back to Active, it opens again at once (nothing is written into his record; the nightly job locks resigned agents only).
+- Database: app.agent_stopped() now also says "stopped" for Inactive; nothing else in the stop rule changed.
+- Also closed at the database: six older statement functions (home, customers list, orders, commissions, payouts, ranking) and the agent product list did not refuse a stopped agent themselves; only the pages did. Each got the one missing check. As far as I can see they can only be reached through the app's pages (the app's database area is not opened to the public API in the code or docs; I cannot read that dashboard setting from here), so this is a second lock, not a known leak. The 0.9.7 note "the database gives him no rows" was true for tables only (lesson L-051 repeat).
+- Agent app: the read-only banner and its code are removed (nothing can show it any more). An agent who resigned is unchanged: pages open up to and including the last working day.
+- Staff app: the agent form says under Status what Inactive does.
+- Spec: not changed (it does not describe what Inactive does to the agent app).
+- Tests: smoke.sql "inactive agent stopped OK" (fails without 0037; calls every read of the agent pages as Active, Inactive, Active again; guard for every function that asks app.agent_me()); older "not active" tests now use an agent on the last working day; t46_inactive_agent.cjs (boss sets Inactive in the form, all 10 agent addresses closed, new login closed, Active opens again, 360 px).
+- Test note: the full run (t25–t46 on a fresh copy) passed every older test; t46 had one failed step (a fault in the new test: it looked for the New order link, which a phone keeps inside the menu sheet). Fixed with pageOpens() in lib.cjs, t45 and t46 re-run on the same copy: all pass. t46 fails on the old rule. No second full run.
+- Real system when released: 4 agents, all active, none Inactive, so nobody loses a page today.
+- Put live 2026-12-17: migration 0037 applied to the real database and read back (the 10 functions are the same as on the tested copy; 4 agents, all active, none locked). On the real system the change was applied as one block that checks the old versions first, adds the one check to each function from the database's own text, and checks the result (tried on a local copy first: every function equal to the copy loaded from the migration file).
+- Lessons review done: 2026-12-17 (0.9.8), 0 new lesson numbers; repeats recorded on L-051 (x2: list every caller of a helper; guard in smoke.sql) and L-042 (x3: open the address, do not look for the menu link; guard pageOpens). 50 active.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

@@ -2,6 +2,10 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.9.8 — 2026-12-17
+- Inactive agents: when the boss sets an agent to Inactive, the agent app is closed for that agent at once. After logging in, every page shows "Agent portal closed" and nothing else. Before, an Inactive agent could still see his pages without changing anything. Setting the agent back to Active opens the agent app again at once.
+- Staff app: the agent form says this under Status.
+
 ## 0.9.7 — 2026-12-17
 - Resigned agents: the agent app is closed for an agent as soon as the last working day is over. After logging in, every page shows "Agent portal closed" and nothing else. Before, a resigned agent could still see statements and payouts for 60 days. On the last working day itself nothing changes.
 - Staff app: the "Mark resigned" box now says this. In Settings → General, the box "Resigned agent read-only days" is removed because it is no longer used.

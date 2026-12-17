@@ -31,7 +31,7 @@ export default async function AgentCustomerPrices({ params }: { params: Promise<
     return { c, cat, req };
   });
   if (!data) notFound();
-  if (!data.c.can_edit || ctx.readOnly) redirect("/agent/customers");
+  if (!data.c.can_edit) redirect("/agent/customers");
   const byProduct = new Map(data.req.map((r) => [r.product_id, r]));
   const rows: PriceRow[] = data.cat.map((p) => {
     const r = byProduct.get(p.id);

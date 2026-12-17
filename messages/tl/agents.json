@@ -11,7 +11,7 @@
   "loginCreatedHelp": "Ibigay ito sa agent. Kailangan niyang palitan ang password sa unang login. Isang beses lang ipapakita ang password na ito.",
   "newPassword": "Bagong pansamantalang password",
   "newPasswordConfirm": "Gagawa ng bagong pansamantalang password para sa agent na ito? Hindi na gagana ang lumang password.",
-  "openAgent": "Buksan ang agent", "status_active": "Aktibo", "status_inactive": "Hindi aktibo", "status_resigned": "Nag-resign",
+  "openAgent": "Buksan ang agent", "status_active": "Aktibo", "status_inactive": "Hindi aktibo", "status_resigned": "Nag-resign", "statusHint": "Hindi aktibo: sarado ang agent portal para sa agent na ito (walang page na mabubuksan) hanggang ibalik mo sa Aktibo.",
   "status_draft": "Draft", "status_agreed": "Napagkasunduan",
   "accessSettings": "Settings ng access", "resign": "Markahang nag-resign",
   "tab_overview": "Overview", "tab_customers": "Mga customer", "tab_orders": "Mga order", "tab_commissions": "Mga komisyon", "tab_payouts": "Mga payout",

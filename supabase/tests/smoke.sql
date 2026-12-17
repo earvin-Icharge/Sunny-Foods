@@ -986,7 +986,7 @@ end $$;
 select 'salary approval OK' as result;
 -- =====================================================================
 -- 0029 Boss in the agent and order apps + agent check-in with location. Rolled back at the end (lesson X-005).
--- Users: 01 Owner, 46 second Owner, 02 office, 06 agent Juan, 07 agent Maria (made inactive here),
+-- Users: 01 Owner, 46 second Owner, 02 office, 06 agent Juan, 07 agent Maria (resigned, on her last working day, here),
 --        60 HR, 61 person given Master Control, 62 a login with no profile yet.
 -- =====================================================================
 begin;
@@ -1000,7 +1000,7 @@ insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000
   ('00000000-0000-0000-0000-000000000061','Master','admin61@sunnyfoods.com.ph','office');
 insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000061','settings',5,'all');
 insert into app.agents (id, name, referral_code) values ('b0000000-0000-0000-0000-000000000001','Boss as agent','BOSS01');
-update app.agents set status = 'inactive' where id = 'a0000000-0000-0000-0000-000000000002';
+update app.agents set status = 'resigned', last_working_day = app.today() where id = 'a0000000-0000-0000-0000-000000000002';
 
 -- ---- the Owner chooses his own agent record and his own customer record
 set role authenticated;
@@ -1437,7 +1437,8 @@ do $$ begin
   assert (select count(*) = 1 from app.notifications where user_id = '00000000-0000-0000-0000-000000000006' and kind = 'customer_rejected'), 'the agent is told about the "no"';
 end $$;
 select set_config('request.jwt.claims','',false);
-update app.agents set status = 'inactive' where id = 'a0000000-0000-0000-0000-000000000001';
+-- not active, but his pages still open: resigned, on his last working day (an Inactive agent is stopped: 0037 block)
+update app.agents set status = 'resigned', last_working_day = app.today() where id = 'a0000000-0000-0000-0000-000000000001';
 set role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
 do $$
@@ -1748,16 +1749,6 @@ begin
   exception when sqlstate 'P0001' then ok := sqlerrm = 'Not an agent.'; end;
   assert ok, 'a stopped agent cannot read discussed prices';
 end $$;
--- Maria is set to Inactive (not resigned): her pages stay, read-only, as before
-reset role;
-select set_config('request.jwt.claims','',false);
-update app.agents set status = 'inactive' where id = 'a0000000-0000-0000-0000-000000000002';
-set role authenticated;
-select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000007"}',false);
-do $$ begin
-  assert (app.agent_me()).portal_locked_at is null and app.my_agent_id() = 'a0000000-0000-0000-0000-000000000002',
-    'an agent who is only inactive is not stopped';
-end $$;
 reset role;
 select set_config('request.jwt.claims','',false);
 -- the nightly job writes the lock into the record that night (before 0036: 60 days later)
@@ -1770,7 +1761,7 @@ begin
   assert (select portal_locked_at is not null and not referral_active from app.agents where id = 'a0000000-0000-0000-0000-000000000001'),
     'the nightly job writes the lock the night after the last working day';
   assert (select portal_locked_at is null from app.agents where id = 'a0000000-0000-0000-0000-000000000002'),
-    'the nightly job leaves an inactive agent alone';
+    'the nightly job leaves an active agent alone';
   assert app.job_lock_agents() = 0, 'a second run locks nobody again';
 end $$;
 rollback;
@@ -1778,6 +1769,94 @@ do $$ begin
   assert (select count(*) = 0 from app.agents where id = 'a0000000-0000-0000-0000-000000000001' and status = 'resigned'), 'resigned-agent test rows are rolled back';
 end $$;
 select 'resigned agent stopped OK' as result;
+
+-- =====================================================================
+-- 0037 Inactive agents: the agent app is closed at once, and opens again when the boss sets the agent back to Active.
+-- Rolled back at the end (lesson X-005). User: 07 agent Maria.
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+update app.agents set status = 'active', referral_active = true, portal_locked_at = null, last_working_day = null
+  where id = 'a0000000-0000-0000-0000-000000000002';
+-- every read the agent pages make (the same list is asked three times: Active, Inactive, Active again)
+select set_config('sf.agent_reads', 'app.agent_home()|app.agent_customers_list()|app.agent_orders()|app.agent_commissions()|app.agent_payouts()|app.agent_price_waiting()|app.portal_catalog(null)', false) is not null as reads_set;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000007"}',false);
+do $$
+declare s text; n int := 0; reads text[] := string_to_array(current_setting('sf.agent_reads'), '|');
+begin
+  assert (app.agent_me()).portal_locked_at is null and app.my_agent_id() = 'a0000000-0000-0000-0000-000000000002', 'an active agent is not stopped';
+  foreach s in array reads loop
+    begin execute 'select ' || s; n := n + 1; exception when sqlstate 'P0001' then raise notice 'refused: % (%)', s, sqlerrm; end;
+  end loop;
+  assert n = array_length(reads, 1), format('an active agent opens every read of the agent pages (%s of %s)', n, array_length(reads, 1));
+  assert (select count(*) = 1 from app.agents), 'an active agent reads her own agent record';
+end $$;
+-- the boss sets her to Inactive
+reset role;
+select set_config('request.jwt.claims','',false);
+update app.agents set status = 'inactive' where id = 'a0000000-0000-0000-0000-000000000002';
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000007"}',false);
+do $$
+declare s text; n int := 0; reads text[] := string_to_array(current_setting('sf.agent_reads'), '|'); ok boolean := false;
+begin
+  assert (app.agent_me()).id = 'a0000000-0000-0000-0000-000000000002' and (app.agent_me()).portal_locked_at is not null,
+    'an agent set to Inactive is stopped at once (the agent app shows the closed page)';
+  assert app.my_agent_id() is null, 'an Inactive agent has no agent id for the read rules';
+  foreach s in array reads loop
+    begin execute 'select ' || s; n := n + 1; raise notice 'still open: %', s; exception when sqlstate 'P0001' then null; end;
+  end loop;
+  assert n = 0, format('an Inactive agent opens no read of the agent pages (%s still open)', n);
+  assert app.agent_leaderboard() = '[]'::jsonb, 'an Inactive agent gets no ranking';
+  assert (select count(*) = 0 from app.agents), 'an Inactive agent reads no agent record';
+  assert (select count(*) = 0 from app.commissions), 'an Inactive agent reads no commission';
+  assert (select count(*) = 0 from app.orders), 'an Inactive agent reads no order';
+  assert (select count(*) = 0 from app.customers), 'an Inactive agent reads no customer';
+  begin perform app.agent_check('in', 10.3, 123.9, 8);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only an agent can check in.'; end;
+  assert ok, 'an Inactive agent cannot check in';
+  ok := false;
+  begin perform app.agent_add_customer('{"name":"X","contact_person":"Y","phone":"1","address":"Z"}');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only an agent can add a customer.'; end;
+  assert ok, 'an Inactive agent cannot add a customer';
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+-- the nightly job writes nothing into an Inactive agent's record, so Active opens the agent app again at once
+do $$ begin
+  perform app.job_lock_agents();
+  assert (select portal_locked_at is null and referral_active from app.agents where id = 'a0000000-0000-0000-0000-000000000002'),
+    'the nightly job leaves an Inactive agent''s record alone';
+end $$;
+update app.agents set status = 'active' where id = 'a0000000-0000-0000-0000-000000000002';
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000007"}',false);
+do $$
+declare s text; n int := 0; reads text[] := string_to_array(current_setting('sf.agent_reads'), '|');
+begin
+  assert (app.agent_me()).portal_locked_at is null and app.my_agent_id() = 'a0000000-0000-0000-0000-000000000002',
+    'set back to Active: the agent app opens again at once';
+  foreach s in array reads loop
+    begin execute 'select ' || s; n := n + 1; exception when sqlstate 'P0001' then raise notice 'refused: % (%)', s, sqlerrm; end;
+  end loop;
+  assert n = array_length(reads, 1), format('set back to Active: every read opens again (%s of %s)', n, array_length(reads, 1));
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+rollback;
+-- guard: every function that asks "who is this agent?" (app.agent_me()) refuses a stopped agent itself
+do $$ declare r record; begin
+  for r in select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'app' and p.prosrc like '%agent_me()%' and p.proname <> 'agent_me'
+             and p.prosrc not like '%a.portal_locked_at is not null%' loop
+    raise exception '% asks app.agent_me() but does not refuse a stopped agent (add: or a.portal_locked_at is not null)', r.proname;
+  end loop;
+end $$;
+select 'inactive agent stopped OK' as result;
 
 -- 0031 guard: every database function that makes a notification gives each call a text key ('tk')
 do $$ declare r record; begin

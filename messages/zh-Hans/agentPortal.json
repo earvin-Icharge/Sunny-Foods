@@ -1,6 +1,5 @@
 {
   "lockedTitle": "代理门户已关闭", "lockedText": "此代理账户已关闭。如需对账单，请联系 Sunny Foods。", "signOut": "退出登录",
-  "readOnlyBanner": "您的代理账户为只读：只能查看对账单和佣金发放。",
   "newOrder": "新订单", "hello": "您好，{name}", "type_agent": "代理", "type_broker": "经纪人",
   "monthSales": "本月销售额", "commissionEarned": "已赚佣金", "commissionPending": "待定佣金", "nextPayout": "下次佣金发放",
   "monthlyTarget": "月度目标", "myCustomersBtn": "我的客户", "inviteBtn": "邀请客户", "leaderboard": "本月排名", "anotherAgent": "代理",

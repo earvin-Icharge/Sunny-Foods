@@ -11,7 +11,7 @@
   "loginCreatedHelp": "请把这些交给代理。首次登录时必须修改密码。此密码只显示一次。",
   "newPassword": "新的临时密码",
   "newPasswordConfirm": "要为这位代理生成新的临时密码吗？旧密码将无法再使用。",
-  "openAgent": "打开代理", "status_active": "启用", "status_inactive": "停用", "status_resigned": "已离职",
+  "openAgent": "打开代理", "status_active": "启用", "status_inactive": "停用", "status_resigned": "已离职", "statusHint": "停用：代理门户即时对此代理关闭，任何页面都无法打开，直到您改回启用。",
   "status_draft": "草稿", "status_agreed": "已同意",
   "accessSettings": "权限设置", "resign": "标记为离职",
   "tab_overview": "概览", "tab_customers": "客户", "tab_orders": "订单", "tab_commissions": "佣金", "tab_payouts": "佣金发放",

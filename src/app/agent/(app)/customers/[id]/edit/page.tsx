@@ -18,7 +18,7 @@ export default async function AgentEditCustomer({ params }: { params: Promise<{ 
   const c = await asUser(ctx.user, async (tx) => (await tx`select app.agent_customer_get(${id}::uuid) as c`)[0].c as
     { id: string; name: string; contact_person: string | null; phone: string | null; email: string | null; address: string | null; level: string; can_edit: boolean } | null);
   if (!c) notFound();
-  if (!c.can_edit || ctx.readOnly) redirect("/agent/customers");
+  if (!c.can_edit) redirect("/agent/customers");
   return (
     <>
       <PageHeader title={t("editDetails")} subtitle={`${c.name} · ${t("editHelp")}`} />

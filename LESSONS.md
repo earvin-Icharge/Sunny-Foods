@@ -25,6 +25,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS prove "this step made N rows" in a test by counting the same rows before and after the step; NEVER count rows "of the last minutes" and NEVER type a fixed number for rows other tests also make. npm run lint (check-app-guards.mjs rule 10) fails on a browser test that counts by a time window (L-047, repeated x4).
 - ALWAYS make a division safe in itself (nullif(x, 0)), NEVER with a CASE around it; ALWAYS run the database tests with bash supabase/tests/smoke.sh (both ways of planning; must end with "SMOKE OK (both ways)") and test "total 0" for every money calculation (L-053).
 - NEVER run a browser test alone on a fresh test copy; ALWAYS run the whole set in number order with scripts/e2e/run-all.sh (later tests use what earlier ones made) (L-040, repeated x3).
+- ALWAYS switch a button or form off while it saves, and keep an "are you sure?" box open (switched off) until its save has ended; ALWAYS click a save in browser tests with clickSave() (a real double tap). npm run lint (check-double-tap.mjs) fails on a save that stays on without a written reason (L-054; rule #67/#85, repeated).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
 
 ## Every app: start and finish (follow always)
@@ -274,12 +275,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: smoke.sql "notify texts OK", scripts/check-notify-texts.mjs (in lint) and t34 (failed on the old code). Cross-app.
 - Fault found 2026-12-17 (0.10.3, by reading the code): since 0.9.0 the "Packed quantity changed" notification showed the ordered and the packed quantity as dates ("4 → 3" read "Apr 1, 2001 → Mar 1, 2001"). Root cause: the text builder treated every value NAMED from / to as a date; the salary texts use those names for dates, the packing text for quantities, and no test read that notification's body. Rule: ALWAYS decide how to show a value by what it is (a date looks like 2026-12-17), NEVER by its name alone; ALWAYS read each new notification text once with real values in a test. Guard added (in the repo): t51 reads the body and expects "4 → 3". Cross-app.
 
-### L-045 · 2026-12-15 · Deploy check · [testing]
-- What happened: The check that v0.8.3 was live got Vercel's "Security Checkpoint" page twice; the deploy itself was READY.
-- Root cause: The Vercel key file on this computer was lost, and the local test start-up (start.sh) quietly put the placeholder "local" in the same file, which the live checks then sent.
-- Rule: NEVER let a local placeholder stand in for a live key; ALWAYS make the live checks refuse it with a clear message, and confirm a deploy in Vercel when the page cannot be opened.
-- Check: wait-live.sh and scripts/e2e/lib.cjs stop with "holds the local placeholder" (guard in the repo).
-
 ### L-046 · 2026-12-15 · Sample data removal · [database]
 - What happened: The sample-data removal for the real system would have refused to run (an agent had added 4 real customers that afternoon), and its first live run left 3 sample "Low stock" alerts behind.
 - Root cause: Its local check was set up as the real system looked when the script was written: no real customers yet, and the stock job (which runs every few minutes on the real system) never ran.
@@ -335,6 +330,14 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS make a division safe in itself (nullif(x, 0)), NEVER with a CASE around it; ALWAYS run the database tests both ways (bash supabase/tests/smoke.sh) and test "total 0" for every money calculation; NEVER accept "it passed on the second run": find why the first one stopped.
 - Check: smoke.sql "order of zero OK" (fails on the old function with "division by zero"); smoke.sh ends with "SMOKE OK (both ways)".
 - Guard added 2026-12-17 (in the repo): supabase/tests/smoke.sh; migration 0043. Top Rule added. Cross-app.
+
+### L-054 · 2026-12-17 · Double taps · [ui] · REPEATED (rule #67/#85)
+- What happened: Earvin asked to verify that every save is safe against a double tap. The first check of every save found old faults from the first build: on a phone, a double tap on OK in an "are you sure?" box saved once, but the second tap hit the bottom menu under the box and opened another page (a new temporary password, shown only once, was lost); six buttons stayed on while they worked (Undo, send reset link, send the code again, voucher Apply, address Make default and Remove); and "Place order" came back on before the order's page opened.
+- Root cause: The rule was only a line in the imported list (#67/#85). Each button was switched off from memory, no test ever tapped twice, and a box that closes at the tap that starts its save was never seen as a double-tap risk.
+- Rule: ALWAYS switch a button or form off while it saves, and NEVER close a box at the tap that starts its save (keep it open, switched off, until the save has ended); ALWAYS click a save in browser tests with clickSave() (a real double tap).
+- Check: npm run lint (scripts/check-double-tap.mjs: 166 places that save, each switched off or with its reason written); t32, t33 and t53 (t32 and t33 fail on the old code).
+- Guard added 2026-12-17 (in the repo): scripts/check-double-tap.mjs (in lint); doubleTap() and the double-tapping clickSave() in scripts/e2e/lib.cjs; t53_double_tap.cjs; a one-save-at-a-time lock in useAction. Top Rule added. Cross-app.
+- Test faults, same day (the app was right each time; the new helper needed four tries): (1) it counted every request, so a save made of two steps (ask for an upload link, then save) was reported as "saved twice" (t25, 2 FAIL in the first full run); it now counts how often the SAME save was sent. (2) Its last wait never ended when a form empties itself after saving (the button stays off for another reason); the wait now ends by itself. (3) It counted a second save too late, so a button that stayed on looked safe ("sent 1 time" while 3 were sent); it now counts where the browser sends the request, and t53 proves on every run that it sees a double save. (4) Its first hand trial stopped on a button that was off for another reason (no stock); it now says so. ALWAYS ask of a new check both "which wrong result makes this fail?" and "which right result would make it fail?", and keep one check in the test that proves the checker itself (L-033). (5) The new lint guard skipped any button that follows a line of comment (it took the comment's last word for code), so 3 places with a written reason were not in its list while it said "OK"; seen when its list showed 5 reasons and I had written 8. It now reads comments apart from code (166 places, not 163), and is proven on that kind of place too. ALWAYS compare a new guard's own list with the things you know must be in it before trusting its "OK".
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -687,3 +690,9 @@ Patterns found by reading the office apps' lessons, commits and build chats toge
 - Rule: NEVER quote English screen words inside a Chinese text; describe them in Chinese (e.g. "英文界面也改名").
 - Check: t37 ends with "No English left" (it caught this; guard already in place).
 - Archived 2026-12-17: caught automatically (t37 reads every page and the What's new notes in Chinese and fails on an English word; scripts/e2e/run-all.sh runs it on every release).
+### L-045 · 2026-12-15 · Deploy check · [testing]
+- What happened: The check that v0.8.3 was live got Vercel's "Security Checkpoint" page twice; the deploy itself was READY.
+- Root cause: The Vercel key file on this computer was lost, and the local test start-up (start.sh) quietly put the placeholder "local" in the same file, which the live checks then sent.
+- Rule: NEVER let a local placeholder stand in for a live key; ALWAYS make the live checks refuse it with a clear message, and confirm a deploy in Vercel when the page cannot be opened.
+- Check: wait-live.sh and scripts/e2e/lib.cjs stop with "holds the local placeholder" (guard in the repo).
+- Archived 2026-12-17: caught automatically (wait-live.sh and scripts/e2e/lib.cjs stop with "holds the local placeholder" before a live check is sent).

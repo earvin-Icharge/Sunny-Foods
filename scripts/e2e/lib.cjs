@@ -61,12 +61,101 @@ async function clickTo(page, locator, pathname, timeout = 20000) {
   return page;
 }
 
-/** Click a button that runs a Server Action and wait for the server's answer (never a pause). */
-async function clickSave(page, locator, timeout = 20000) {
-  await Promise.all([
-    page.waitForResponse((r) => r.request().method() === "POST" && r.request().headers()["next-action"] !== undefined, { timeout }),
-    locator.click(),
-  ]);
+/** A request that saves: a Server Action, or a write to the app's own /api (not a read, not the file storage). */
+const isSave = (r) => r.method() !== "GET" && r.url().startsWith(BASE)
+  && (r.headers()["next-action"] !== undefined || new URL(r.url()).pathname.startsWith("/api/"));
+
+/** Guard (rule #67/#85 "saves are safe against double taps", 2026-12-17): a REAL double tap on something that saves.
+ *  The first save is HELD on its way to the server, so the second tap always arrives while the first is still
+ *  being saved (the worst case; no luck with timing). A third tap follows while it is still held.
+ *  Answers { off, saves, what, where }:
+ *    off   – the button was switched off (or gone) while the save was on its way
+ *    saves – how many times the SAME save was sent (1 = safe). A save made of two different steps (ask for an
+ *            upload link, then save) counts as 1: each step is counted by itself.
+ *  Options: path – count only writes to this address of the app's API (a screen that also re-prices in the background);
+ *           match – count only these requests (for the login service, which is not the app's own server);
+ *           enter – a box of the form: press Enter twice in it instead of tapping the button twice.
+ *           shot  – a file name: a picture of the screen while the save is on its way (in $SF_E2E_DIR/shots).
+ *  Every double tap is written to $SF_E2E_DIR/double-tap.log (one line each). */
+async function doubleTap(page, locator, { timeout = 20000, tail = 3000, path: only, match, enter, shot } = {}) {
+  const what = await locator.evaluate((el) => el.outerHTML.slice(0, el.outerHTML.indexOf(">") + 1).replace(/\s+/g, " ").slice(0, 150));
+  const where = new URL(page.url()).pathname;
+  const mine = match ?? ((r) => isSave(r) && (!only || new URL(r.url()).pathname === only));
+  const kind = (r) => r.headers()["next-action"] ?? `${r.method()} ${new URL(r.url()).pathname}`;
+  const held = [], seen = {}; let open = false;
+  const all = () => true;
+  // counted where the browser SENDS the request (this runs before any wait for a request ends; counting inside the
+  // gate below came too late: a second save was sent but not yet counted when the helper answered)
+  const flights = [];   // every counted save, until its answer is complete
+  const count = (rq) => {
+    if (!mine(rq)) return;
+    seen[kind(rq)] = (seen[kind(rq)] ?? 0) + 1;
+    flights.push(rq.response().then((a) => a?.finished()).catch(() => {}));
+  };
+  const gate = async (route) => {
+    if (!mine(route.request())) return route.fallback();
+    if (open) return route.continue();
+    held.push(route);
+  };
+  page.on("request", count);
+  await page.route(all, gate);
+  try {
+    if (await locator.evaluate((el) => el.matches(":disabled"))) throw new Error(`doubleTap: the button is switched off before the tap: ${what} on ${where}`);
+    const first = page.waitForRequest(mine, { timeout }).catch(() => null);
+    if (enter) { await enter.press("Enter"); await enter.press("Enter"); }   // the keyboard way to send a form, twice
+    else await locator.dblclick({ timeout });                               // two real taps, a few milliseconds apart
+    const rq = await first;                                                 // the save is on its way (held)
+    if (!rq) throw new Error(`doubleTap: the taps sent no save: ${what} on ${where}`);
+    const state = (el) => !el.isConnected || el.matches(":disabled") || getComputedStyle(el).pointerEvents === "none" || el.getClientRects().length === 0;
+    const off = await locator.evaluate(state, null, { timeout: 1500 }).catch(() => true);   // gone = cannot be tapped
+    if (shot) {
+      // a picture of the screen while the save is on its way. The "switched off" look fades in (a CSS transition):
+      // wait until every fading on the page has ended, so the picture shows the look a person ends up seeing.
+      await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
+        .map((a) => a.finished.then(() => null, () => null))));
+      await page.screenshot({ path: path.join(OUT, shot) });
+    }
+    if (!off) await locator.click({ force: true, timeout: 1500 }).catch(() => {});          // a third tap while saving
+    open = true;
+    for (const r of held) await r.continue().catch(() => {});
+    const answer = await rq.response().catch(() => null);
+    if (answer) await answer.finished().catch(() => {});
+    if (off) {
+      // switched off: it comes back on (or goes away) only when every save this screen started has ended
+      // (waitForFunction ends by itself after `tail`: a button that stays off for another reason, e.g. an emptied form, must not hold the test)
+      const el = await locator.elementHandle({ timeout: 1500 }).catch(() => null);
+      if (el) await page.waitForFunction((x) => !x.isConnected || !(x.matches(":disabled") || getComputedStyle(x).pointerEvents === "none" || x.getClientRects().length === 0),
+        el, { timeout: tail }).catch(() => {});
+    } else {
+      // stayed on: a second save, if any, follows the first at once. Wait for the thing that must NOT come.
+      if (Math.max(0, ...Object.values(seen)) < 2) await page.waitForRequest(mine, { timeout: tail }).catch(() => {});
+      // let every save these taps started end before the test goes on (each one starts when the one before has ended)
+      const limit = new Promise((done) => setTimeout(done, tail));
+      for (let n = -1; n !== flights.length;) { n = flights.length; await Promise.race([Promise.all(flights), limit]); await page.evaluate(() => new Promise(requestAnimationFrame)).catch(() => {}); }
+    }
+    const saves = Math.max(0, ...Object.values(seen));
+    const line = `${path.basename(require.main?.filename ?? "?")} | ${where} | ${what} | off while saving: ${off ? "yes" : "NO"} | same save sent: ${saves}`;
+    fs.appendFileSync(path.join(DIR, "double-tap.log"), line + "\n");
+    return { off, saves, what, where };
+  } finally {
+    page.off("request", count);
+    await page.unroute(all, gate).catch(() => {});
+    for (const r of held) await r.continue().catch(() => {});
+  }
+}
+
+/** Click a button that saves and wait for the server's answer (never a pause).
+ *  Since 2026-12-17 the click is a REAL double tap (doubleTap above): the test fails when the two taps save twice.
+ *  For a tick box or switch, where a second tap is a second choice, pass { once: true }. */
+async function clickSave(page, locator, opts = {}) {
+  const o = typeof opts === "number" ? { timeout: opts } : opts;
+  if (o.once) {
+    await Promise.all([page.waitForResponse((r) => isSave(r.request()), { timeout: o.timeout ?? 20000 }), locator.click()]);
+    return;
+  }
+  const r = await doubleTap(page, locator, o);
+  if (r.saves !== 1) ok(false, `a double tap sent the same save ${r.saves} times: ${r.what} on ${r.where}`);
 }
 
 /** Guard (L-042 repeat, 2026-12-17): the app takes a person's language at LOGIN (the NEXT_LOCALE cookie), not on
@@ -150,4 +239,4 @@ let fails = 0;
 const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"} ${msg}`); if (!cond) fails++; };
 const failures = () => fails;
 
-module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, pageOpens, openPacking, clickTo, clickSave, fits360, formLocked, localDb, preview, ok, failures };
+module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, pageOpens, openPacking, clickTo, clickSave, doubleTap, isSave, fits360, formLocked, localDb, preview, ok, failures };

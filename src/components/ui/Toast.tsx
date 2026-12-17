@@ -34,6 +34,7 @@ function ToastView({ item, onClose }: { item: ToastItem; onClose: () => void }) 
   const t = useTranslations("common");
   const router = useRouter();
   const [left, setLeft] = useState(10);
+  const [undoing, setUndoing] = useState(false);
   useEffect(() => {
     if (!item.undoAuditId) return;
     const timer = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000);
@@ -43,7 +44,8 @@ function ToastView({ item, onClose }: { item: ToastItem; onClose: () => void }) 
     <div data-toast={item.tone} className={`pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-xl px-4 py-3 text-white shadow-lg ${item.tone === "error" ? "bg-st-problem" : "bg-charcoal"}`}>
       <span className="flex-1">{item.message}</span>
       {item.undoAuditId ? (
-        <button className="rounded-lg bg-white/15 px-3 py-2 font-bold" onClick={async () => {
+        <button className="rounded-lg bg-white/15 px-3 py-2 font-bold" data-undo disabled={undoing} onClick={async () => {
+          setUndoing(true);
           const r = await undoChange(item.undoAuditId!);
           onClose();
           if (r.ok) router.refresh();

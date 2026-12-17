@@ -101,6 +101,7 @@ export function PortalLoginForm({ signup, refCode, error }: { signup?: boolean; 
       <AuthHeader />
       <div className="card grid gap-3">
         {mode === "code-sms" || mode === "code-email" ? (
+          // double-tap-ok: runs inside the code form's own Confirm button, which stays off until this has ended
           <CodeForm type={mode === "code-sms" ? "sms" : "email"} phone={phone} email={email} onBack={back}
             onVerified={async () => { setBusy(true); await done(); }} />
         ) : mode === "phone" ? (

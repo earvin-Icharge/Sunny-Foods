@@ -59,7 +59,9 @@ export function PackingScreen({ orderId, status, items, canPack }: { orderId: st
     fd.set("confirm_qty_change", confirmQty ? "1" : "0");
     start(async () => {
       const r = await markPacked(orderId, fd);
-      if (!r.ok) { toast.show(r.error, "error"); return; }
+      // the "quantity changed" box stays open while this saves (it must not vanish under a second tap); it closes
+      // only when the save was refused, so the message can be read
+      if (!r.ok) { setConfirmOpen(false); toast.show(r.error, "error"); return; }
       toast.show(t("packedDone"));
       router.push("/staff/packing");
       router.refresh();
@@ -94,6 +96,7 @@ export function PackingScreen({ orderId, status, items, canPack }: { orderId: st
           <ul className="grid gap-2">
             {i.checks.map((c) => (
               <li key={c.id}>
+                {/* double-tap-ok: a tick box; a second tap takes the tick off again, and each tap sends the state the box shows */}
                 <button type="button" onClick={() => toggle(c.id)} disabled={!canPack}
                   className={`flex min-h-16 w-full items-center gap-3 rounded-xl border-2 px-3 text-left ${checked[c.id] ? "border-st-ok bg-st-ok/10" : "border-brown/15 bg-white"}`}>
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 text-xl font-black ${checked[c.id] ? "border-st-ok bg-st-ok text-white" : "border-brown/30"}`}>{checked[c.id] ? "✓" : ""}</span>
@@ -126,14 +129,14 @@ export function PackingScreen({ orderId, status, items, canPack }: { orderId: st
         </div>
       )}
       {confirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onClick={() => setConfirmOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onClick={() => { if (!pending) setConfirmOpen(false); }}>
           <div className="card w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-bold">{t("qtyChangedTitle")}</h3>
             <p className="mt-1 text-sm text-brown/70">{t("qtyChangedHelp")}</p>
             <ul className="mt-2 text-sm">{changed.map((i) => <li key={i.id}>• {i.name}: {fmt(i.qty)} → <b>{packed[i.id]}</b></li>)}</ul>
             <div className="mt-4 flex justify-end gap-2">
-              <button className="btn-ghost" onClick={() => setConfirmOpen(false)}>{tc("back")}</button>
-              <button className="btn-primary" disabled={pending} onClick={() => { setConfirmOpen(false); submit(true); }}>{t("confirmQty")}</button>
+              <button className="btn-ghost" disabled={pending} onClick={() => setConfirmOpen(false)}>{tc("back")}</button>
+              <button className="btn-primary" data-confirm-qty disabled={pending} onClick={() => submit(true)}>{t("confirmQty")}</button>
             </div>
           </div>
         </div>

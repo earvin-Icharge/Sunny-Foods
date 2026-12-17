@@ -103,12 +103,12 @@ export function AccountView({ payOrderId }: { payOrderId?: string }) {
             <li key={x.id} className="flex items-start gap-3 rounded-xl bg-cream-light p-3">
               <div className="flex-1"><b>{x.label}</b>{x.is_default && <span className="ml-2 rounded bg-gold/30 px-1.5 text-xs">{t("default")}</span>}
                 <div className="text-sm text-brown/70">{x.address}</div></div>
-              {!x.is_default && <button className="btn-ghost btn-sm" onClick={() => save(postJson("/api/portal/addresses", { ...x, is_default: true }), t("saved"))}>{t("makeDefault")}</button>}
-              <button className="btn-ghost btn-sm text-st-problem" onClick={() => save(postJson("/api/portal/addresses", { id: x.id, remove: true }), t("saved"))}>{t("remove")}</button>
+              {!x.is_default && <button className="btn-ghost btn-sm" disabled={busy} onClick={() => save(postJson("/api/portal/addresses", { ...x, is_default: true }), t("saved"))}>{t("makeDefault")}</button>}
+              <button className="btn-ghost btn-sm text-st-problem" disabled={busy} onClick={() => save(postJson("/api/portal/addresses", { id: x.id, remove: true }), t("saved"))}>{t("remove")}</button>
             </li>
           ))}
         </ul>
-        <div className="grid gap-2 rounded-xl ring-1 ring-brown/10 p-3 sm:grid-cols-[160px_1fr]">
+        <div data-new-address className="grid gap-2 rounded-xl ring-1 ring-brown/10 p-3 sm:grid-cols-[160px_1fr]">
           <input className="input" placeholder={t("addressLabel")} value={addr.label} onChange={(e) => setAddr({ ...addr, label: e.target.value })} />
           <input className="input" placeholder={t("field_address")} value={addr.address} onChange={(e) => setAddr({ ...addr, address: e.target.value })} />
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">

@@ -2,6 +2,12 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.11.1 — 2026-12-17
+- Double taps: every button and form that saves was checked against a double tap, in all three apps. A second tap while something is being saved does nothing: it is saved once.
+- Six buttons that could still be tapped a second time are now switched off while they work: "Undo" in the "saved" message, "Send reset link" and "Send the code again" on the login pages, "Apply" for a voucher code (one tap is counted as one try), and "Make default" and "Remove" for an address in the order app.
+- "Are you sure?" boxes: the box now stays open, with its buttons switched off, until the save has ended. Before, on a phone, a double tap on the confirm button could open another page under the box.
+- Order app: "Place order" now stays switched off until the page of the new order opens.
+
 ## 0.11.0 — 2026-12-17
 - Product photos: a product can now keep several photos. On a product's page (staff app, Products), the new part "Product photos" shows every photo saved for the product. The one marked "In use" is the photo customers and staff see.
 - "Add a photo" saves a new photo and uses it at once. The earlier photos are not deleted: they stay saved, and "Use this photo" goes back to any of them. Every change is in the product's change history and can be undone.

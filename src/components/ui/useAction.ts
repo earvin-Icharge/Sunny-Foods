@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useToast } from "./Toast";
@@ -12,10 +12,16 @@ export function useAction() {
   const router = useRouter();
   const toast = useToast();
   const t = useTranslations("common");
+  // One save at a time per screen part (rule #67/#85): a second tap while a save is on its way does nothing,
+  // also on a button that was not switched off. Guards: scripts/check-double-tap.mjs, scripts/e2e/t53.
+  const saving = useRef(false);
   function run<T>(fn: () => Promise<ActionResult<T>>, opts: { success?: string; undo?: boolean; onDone?: (data: T) => void; refresh?: boolean } = {}) {
+    if (saving.current) return;
+    saving.current = true;
     setError(null);
     start(async () => {
-      const r = await fn();
+      let r: ActionResult<T>;
+      try { r = await fn(); } finally { saving.current = false; }
       if (!r.ok) {
         setError(r.error);
         toast.show(r.error, "error");

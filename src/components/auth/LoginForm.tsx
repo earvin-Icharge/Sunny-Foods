@@ -23,6 +23,7 @@ export function LoginForm({ area, title, footer, error }: { area: Area; title: s
   const [mode, setMode] = useState<"login" | "forgot">("login");
   const [codeClosedAt, setCodeClosedAt] = useState<number | undefined>(undefined);
   const [email, setEmail] = useState("");
+  const [sending, setSending] = useState(false);
   // Messages: from the last login try, else ?error=… from a link or the "login kept?" check
   const [note, setNote] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
   const text = (k: string) => (t.has(k) ? t(k) : t("loginFailed"));
@@ -42,9 +43,12 @@ export function LoginForm({ area, title, footer, error }: { area: Area; title: s
   async function forgot(e: React.FormEvent) {
     e.preventDefault();
     setNote(null);
-    await supabaseBrowser().auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${location.origin}/api/auth/confirm?next=${encodeURIComponent(prefix + "/reset-password")}`,
-    });
+    setSending(true);   // one email per tap (rule #67/#85)
+    try {
+      await supabaseBrowser().auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${location.origin}/api/auth/confirm?next=${encodeURIComponent(prefix + "/reset-password")}`,
+      });
+    } finally { setSending(false); }
     setNote({ tone: "ok", text: t("resetSent") });
   }
 
@@ -52,6 +56,7 @@ export function LoginForm({ area, title, footer, error }: { area: Area; title: s
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-5 p-6">
       <AuthHeader />
       {showCode ? (
+        // double-tap-ok: runs inside the code form's own Confirm button, which stays off until this has ended
         <div className="card"><CodeForm email={state?.email ?? ""} type="signup" onVerified={finishAfterCode} onBack={() => setCodeClosedAt(state?.at)} /></div>
       ) : (
       <div className="card">
@@ -70,7 +75,7 @@ export function LoginForm({ area, title, footer, error }: { area: Area; title: s
             <label><span className="label">{t("email")}</span>
               <input name="email" className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
             {note && <p className={`rounded-lg p-3 text-sm ${note.tone === "error" ? "bg-st-problem/10 text-st-problem" : "bg-st-ok/10 text-st-ok"}`}>{note.text}</p>}
-            <button className="btn-primary">{t("sendResetLink")}</button>
+            <button className="btn-primary" data-send-reset disabled={sending}>{sending ? "…" : t("sendResetLink")}</button>
           </form>
         )}
         <button className="mt-3 text-sm font-semibold text-sunny" onClick={() => { setMode(mode === "login" ? "forgot" : "login"); setNote(null); }}>

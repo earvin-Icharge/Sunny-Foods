@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-17 · build v0.11.0 · branch `build/v1`
+Last updated: 2026-12-17 · build v0.11.1 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -492,6 +492,61 @@ Asked by Earvin (two cooked Yakiniku pictures sent): "Use these pictures instead
 - Put live 2026-12-17: real system read first (14 products, all with a photo; price function fingerprint as tested on); migration `product_photos` applied alone and read back (14 saved photos, none shown without being saved; both Yakiniku products have the raw photo saved; trigger, access rule and function fingerprint as tested); migration `quote_zero_total` applied alone as one all-or-nothing block that checks the old fingerprint first and keeps the change only if the result has the tested fingerprint; read back equal. Website commit 5a284f2, Vercel READY; no app errors, database log clean; the real database log of the last 24 hours has no "division by zero" (the ₱0 fault had not hit anyone that day).
 - Lessons review done: 2026-12-17 (0.11.0), 1 new lesson (L-053, division protected by a CASE; guard smoke.sh, Top Rule, Cross-app); recorded: L-047 repeat 4 (time-window count; lint rule 10, Top Rule), notes on L-027 (column typed from memory on the local copy), L-033 (a check line that could not fail), L-048 (t37 word list). L-050 archived (caught automatically by t37). Top Rule "NEVER assume" count 31. 50 active.
 
+## Double taps: every save checked, 2026-12-17 (v0.11.1)
+
+Works on: Android app + web. Website only, the apps update by themselves (no new APK). No database change.
+
+Asked by Earvin: "many buttons switch off while saving, but nothing checks every form against a double tap. Not verified. - verify this"
+
+**How it was checked (three ways)**
+1. A list of every place in the screens that starts a save, made by a script from the code (not from memory): **166 places** (staff app 128, order app 21, login pages 8, agent app 2, shared parts 7: bell 3, "saved" message with Undo 1, delete request 1, language choice 1, "this is my own record" 1). 45 are forms, 121 are single buttons, boxes or links.
+2. Real double taps in a browser, on the local test copy: every save the browser tests click is now two real taps a few milliseconds apart, with the first save held on its way to the server, so the second tap always arrives while the first is still being saved; a third tap follows if the button is still on. The test counts how often the same save was sent and counts the saved rows before and after.
+3. The server side, read from the code and the database rules (not tested by sending the same save twice): what happens if the same save does arrive twice.
+
+**Found (all old, since the first build; none reported by a user)**
+| What | Where | What a double tap did |
+|---|---|---|
+| The "are you sure?" box closed at the first tap | all 11 boxes of the staff app (suspend, reject, archive, new temporary password, remove …) and the "quantity changed" box of the packing screen | It saved once, but on a phone the second tap hit the bottom menu under the box and opened another page. For "new temporary password" the password, shown only once, was lost. |
+| Undo in the "saved" message stayed on | every staff page | The undo was sent up to 3 times (measured: 3 requests for one double tap plus a third tap). |
+| "Send reset link" stayed on | login pages | The request for the email was sent again at each tap. |
+| "Send the code again" stayed on | sign-up and login with a code | The request for a new code was sent again at each tap. |
+| "Apply" and the voucher buttons stayed on | order app, checkout | Each tap was counted as one voucher try (the tries are counted and limited; the limit is 10). |
+| "Make default" and "Remove" stayed on | order app, My account, addresses | The same change was sent twice (harmless, but not switched off). |
+| "Place order" came back on before the order's page opened | order app, checkout | A second tap in that short moment could send the order again; the server refuses it (the cart is then empty), so no second order was made, but the person could see a refusal. |
+All other places were already switched off while they save. The browser run on the old code: 66 double taps, 62 right, 4 failed (2 real = the box above, in t32 and t33; 2 were a counting fault of my new test helper, see L-054).
+
+**Fixed in v0.11.1 (screens only)**
+- The box (`ConfirmButton`) and the packing box stay open, with both buttons switched off, until the save has ended; Escape and a tap beside the box do nothing in that time.
+- The six buttons above are switched off while they work. "Place order" stays off until the order's page has opened (it comes back on only when the order was refused).
+- A lock in the shared save code (`useAction`): one save at a time per screen part, also if a button were left on by mistake later.
+- Nothing else that users see was changed: no text, no rule, no data.
+
+**Left as they are, with the reason written in the code (8 places)**
+- Packing tick boxes (a second tap takes the tick off again; each tap sends what the box shows).
+- Cart + and − (each tap is its own choice; the cart is set to the number shown, never added to).
+- Bell: "mark all read" and opening a notification (a second tap finds them read).
+- "Turn on alerts" (the phone keeps one alert address per device; the database keeps one line per address).
+- The step after a 6-digit code on 3 login forms (it runs inside the code form's own Confirm button, which is off until it has ended).
+
+**The server side: what if the same save still arrives twice (read, not tested)**
+76 saves can add rows. Protected by a database rule (a second copy is refused or lands on the same row): cart line, agent check-in, attendance day, government amounts per month, pay run and its lines, special prices, discussed-price requests, tier prices, settings, access levels, blocked dates, monthly target, delivery per order, product, material and voucher codes, sign-up request, alert address. The order app's "place order" is refused a second time because the cart is then empty (two requests at the very same instant are not locked against each other).
+**Not protected on the server (they rely on the screen being switched off; new gap G15):** staff "place order", record payment, stock in, stock adjustment, new stock count, commission adjustment, commission rule, customer transfer, payouts, addresses (staff and order app), payment proof, privacy / delete requests, disciplinary record, employee limit, category, team, new customer with an automatic code, employee buyer. No "unique key per save" exists for these. The project rule (#67/#85) asks for both halves: switch the button off AND a unique key. The first half is now complete and guarded; the second half is not built (it is a database and server change; waiting for Earvin's answer).
+
+**Guards (in the repo)**
+- `scripts/check-double-tap.mjs`, part of `npm run lint`: fails when a place that starts a save is not switched off while it saves, unless its reason is written beside it. Proven by breaking it three ways (a button without "off", a reason taken away from a button, a reason taken away from a code form): it failed each time.
+- `scripts/e2e/lib.cjs`: `doubleTap()` and `clickSave()` (every save click in the browser tests is now a real double tap; the test fails when the same save is sent twice). Each double tap is written to a log.
+- `scripts/e2e/t53_double_tap.cjs` (new): order app add to cart, voucher try, place order, new address; staff place order; Enter pressed twice in a form; Undo; "send reset link". Each: sent once, and exactly 1 new row (counted before and after). One check proves the helper itself: a link that is meant to stay on is seen as sent 3 times.
+- `scripts/e2e/t32_confirm_boxes.cjs`: after a double tap on OK the person is still on the same page; a picture of the box while it saves.
+
+**Checks**
+- Old code (v0.11.0), full browser run with real double taps: 66 double taps, 633 pass, 4 fail (above).
+- Fixed code, full run on a fresh copy: "RUN-ALL: every test passed", run three times on a fresh copy (the last two after small changes to the test helper's picture): each time 645 checks pass, 0 fail; t37 "No English left"; 75 double taps on 41 different buttons and forms, 74 of them "switched off while saving, the same save sent once", the 75th is t53's own proof (a link that is meant to stay on: sent 3 times).
+- `npx tsc --noEmit`, `npm run lint` (all guards), `bash supabase/tests/smoke.sh` "SMOKE OK (both ways)", normal `npm run build` passes (its one warning, about the What's new page reading its file, is an old one).
+- 360 px: the box while it saves (`t32_confirm_box_saving.png`): the box fits, both buttons are greyed out. The helper first took this picture before the grey look had faded in (the buttons looked on); it now waits until the fading has ended.
+- Not checked: a real phone (a real finger; the Android app); the places no browser test taps (a full run makes 75 double taps on 41 different buttons and forms; the other 125 places are covered by the code guard only, which reads the code and does not tap); the server side (read, not tested).
+- First tries that failed (the app was right each time): the new test helper needed four tries, and the new code guard skipped buttons that follow a line of comment (found when its list showed 5 written reasons and 8 had been written; fixed, 163 became 166). All in L-054.
+- Lessons review done: 2026-12-17 (0.11.1), 1 new lesson (L-054: saves and double taps; repeat of the imported rule #67/#85; guards above; Top Rule; Cross-app). L-045 archived (caught automatically). 50 active lessons.
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|
@@ -509,6 +564,7 @@ Asked by Earvin (two cooked Yakiniku pictures sent): "Use these pictures instead
 | G12 | ~~A refused save empties the form~~ **Fixed 2026-12-15 (v0.8.0)**: all 23 forms keep what was typed; guard in `npm run lint`. | Claude | Done |
 | G13 | ~~A new login can skip "set a new password"~~ **Fixed 2026-12-15 (v0.8.0)**: no page or save works until the new password is set. | Claude | Done |
 | G14 | ~~7 staff buttons used the browser's own yes/no box~~ **Fixed 2026-12-15 (v0.8.1)**: the app's own box (ConfirmButton); guard in `npm run lint`; browser test t32. | Claude | Done |
+| G15 | The same save arriving twice is not refused by the server for: staff "place order", record payment, stock in, stock adjustment, new stock count, commission adjustment / rule / transfer, payouts, addresses, payment proof, privacy and delete requests, disciplinary record, employee limit, category, team, new customer (automatic code), employee buyer. Since 0.11.1 every screen switches its button off while it saves (guard in `npm run lint`, browser test t53), so a double tap cannot send it twice; a slow phone connection that sends a request again by itself, or two people saving the same thing, still could. A "unique key per save" (rule #67/#85) would close it: database + server change. | Earvin decides, then Claude | Asked 2026-12-17 |
 
 ## Checking the database on this computer
 ```bash

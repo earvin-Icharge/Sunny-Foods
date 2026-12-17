@@ -21,6 +21,7 @@ export function PushOptIn() {
   }, []);
   if (!show) return null;
   return (
+    // double-tap-ok: the phone keeps one alert address per device, and the database keeps one line per address (it replaces, never adds)
     <button className="btn-secondary btn-sm" onClick={async () => {
       const perm = await Notification.requestPermission();
       setShow(false);

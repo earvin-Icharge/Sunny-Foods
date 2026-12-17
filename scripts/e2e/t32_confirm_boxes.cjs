@@ -40,8 +40,12 @@ let step = "";
     await box(p).waitFor({ state: "hidden", timeout: 10000 });
     ok(db(`select status from app.customers where id = '${CUST}'`) === "approved", "Suspend: Cancel closes the box and changes nothing");
     await button(p, "suspend").click();
-    await clickSave(p, box(p).locator("[data-confirm-ok]"));
+    await clickSave(p, box(p).locator("[data-confirm-ok]"), { shot: "t32_confirm_box_saving.png" });   // a real double tap (lib.cjs), with a picture of the box while it saves
     ok(db(`select status from app.customers where id = '${CUST}'`) === "suspended", "Suspend: OK in the box saves (customer suspended)");
+    // 2026-12-17: the box used to close at the first tap, and the second tap of a double tap then hit the bottom
+    // menu under it and opened another page. The box now stays, switched off, until the save has ended.
+    await box(p).waitFor({ state: "hidden", timeout: 10000 });
+    ok(new URL(p.url()).pathname === `/staff/customers/${CUST}`, `Suspend: after a double tap on OK the person is still on the customer's page (${new URL(p.url()).pathname})`);
 
     step = "2 reject pending customer";
     await openExact(p, `/staff/customers/${PEND}`);

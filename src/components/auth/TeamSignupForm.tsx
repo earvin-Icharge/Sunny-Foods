@@ -33,6 +33,7 @@ export function TeamSignupForm({ area }: { area: "internal" | "agent" }) {
         </div>
       ) : step === "code" ? (
         <div className="card">
+          {/* double-tap-ok: runs inside the code form's own Confirm button, which stays off until this has ended */}
           <CodeForm email={email} type="signup" onVerified={async () => {
             const r = await afterLogin(area);
             if (r.ok) { location.href = prefix; return; }

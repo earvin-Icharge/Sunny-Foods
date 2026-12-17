@@ -1,12 +1,12 @@
 {
   "name": "sunny-foods",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/check-db.mjs && next build",
     "start": "next start",
-    "lint": "eslint && node scripts/check-json-params.mjs && node scripts/check-app-guards.mjs && node scripts/check-notify-texts.mjs && node scripts/check-error-texts.mjs && node scripts/check-changelog-texts.mjs && node scripts/check-product-weight.mjs"
+    "lint": "eslint && node scripts/check-json-params.mjs && node scripts/check-app-guards.mjs && node scripts/check-notify-texts.mjs && node scripts/check-error-texts.mjs && node scripts/check-changelog-texts.mjs && node scripts/check-product-weight.mjs && node scripts/check-double-tap.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

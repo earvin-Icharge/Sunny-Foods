@@ -65,6 +65,7 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
   const [voucher, setVoucher] = useState<string | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [placing, setPlacing] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const quoteSeq = useRef(0);
 
@@ -121,7 +122,8 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
   async function applyVoucher(code: string) {
     const c = code.trim();
     if (!c) return;
-    const q = await runQuote(c, true);
+    setChecking(true);   // one try per tap (each try is counted, rule #67/#85)
+    const q = await runQuote(c, true).finally(() => setChecking(false));
     if (q?.voucher?.ok) { setVoucher(c); setVoucherInput(c); toast.show(t("voucherApplied")); }
     else setVoucher(null);
   }
@@ -162,9 +164,10 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
       address_id: newAddress.trim() ? null : addressId || null, delivery_address: newAddress.trim() || null,
       payment_method: paySel, voucher_code: voucher, notes,
     });
-    setPlacing(false);
-    if (!r.ok) { setErrors([r.error === "offline" ? t("errors.offline") : r.error]); return; }
-    if (!r.data.ok) { setErrors((r.data.errors ?? []).map((e) => errorText(e.code, quote))); return; }
+    // the button comes back on only when the order was NOT placed; after a placed order it stays off until the
+    // order's page opens (rule #67/#85: no second tap in between)
+    if (!r.ok) { setPlacing(false); setErrors([r.error === "offline" ? t("errors.offline") : r.error]); return; }
+    if (!r.data.ok) { setPlacing(false); setErrors((r.data.errors ?? []).map((e) => errorText(e.code, quote))); return; }
     router.push(`${ordersHref}/${r.data.order_id}?placed=1`);
     router.refresh();
   }
@@ -206,6 +209,7 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
                       {q ? <>{peso(q.unit_price)} · {q.price_source === "employee" ? <b className="text-st-ok">{t("employeeRate")}</b> : null} {peso(q.line_total)}</> : null}
                     </div>
                   </div>
+                  {/* double-tap-ok: each tap on + or − is its own choice; the cart is set to the number shown, never added to */}
                   <QtyStepper value={l.qty} min={0} onChange={(n) => setLine(l.product_id, n)} />
                 </li>
               );
@@ -293,7 +297,7 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
               {voucher ? (
                 <button className="btn-secondary" onClick={() => { setVoucher(null); setVoucherInput(""); }}>{t("removeVoucher")}</button>
               ) : (
-                <button className="btn-secondary" disabled={!voucherInput.trim()} onClick={() => applyVoucher(voucherInput)}>{t("apply")}</button>
+                <button className="btn-secondary" data-apply-voucher disabled={checking || !voucherInput.trim()} onClick={() => applyVoucher(voucherInput)}>{t("apply")}</button>
               )}
             </div>
             {quote?.voucher && (
@@ -306,7 +310,7 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
                 <span className="label">{t("myVouchers")}</span>
                 <div className="flex flex-wrap gap-2">
                   {opt.vouchers.map((v) => (
-                    <button key={v.id} className="rounded-xl bg-gold/20 px-3 py-2 text-left text-sm" onClick={() => { setVoucherInput(v.code); applyVoucher(v.code); }}>
+                    <button key={v.id} className="rounded-xl bg-gold/20 px-3 py-2 text-left text-sm" disabled={checking} onClick={() => { setVoucherInput(v.code); applyVoucher(v.code); }}>
                       <b className="font-mono">{v.code}</b> · {v.name}{v.min_order > 0 ? ` · ${t("minSpend", { amount: peso(v.min_order) })}` : ""}
                     </button>
                   ))}
@@ -332,7 +336,7 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
           ) : <p className="text-brown/60">{t("loading")}</p>}
           {belowMin && <p className="rounded-lg bg-st-problem/10 p-2 text-sm text-st-problem">{t("errors.min_order", { amount: peso(minOrder) })}</p>}
           {errors.length > 0 && <ul className="grid gap-1 rounded-lg bg-st-problem/10 p-3 text-sm text-st-problem">{errors.map((e, i) => <li key={i}>• {e}</li>)}</ul>}
-          <button className="btn-primary w-full text-lg" disabled={placing || !approved || belowMin || !quote} onClick={place}>
+          <button className="btn-primary w-full text-lg" data-place-order disabled={placing || !approved || belowMin || !quote} onClick={place}>
             {placing ? "…" : t("placeOrder")}
           </button>
           <p className="text-xs text-brown/60">{t("confirmNote")}</p>

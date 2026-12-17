@@ -67,11 +67,13 @@ export function NotificationBell({ userId, prefix, dark }: { userId: string; pre
         <div className="absolute right-0 z-40 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl bg-white text-brown shadow-xl ring-1 ring-brown/10">
           <div className="flex items-center justify-between border-b border-brown/10 px-4 py-3">
             <b>{t("notifications")}</b>
-            <button className="text-sm font-semibold text-sunny" onClick={async () => { await markNotificationsRead(); setUnread(0); load(); }}>{t("markAllRead")}</button>
+            {/* double-tap-ok: marks notifications as read; a second tap finds them read and changes nothing */}
+            <button className="text-sm font-semibold text-sunny" data-mark-all-read onClick={async () => { await markNotificationsRead(); setUnread(0); load(); }}>{t("markAllRead")}</button>
           </div>
           <div className="max-h-[60vh] overflow-y-auto">
             {items.length === 0 && <p className="p-4 text-sm text-brown/60">{t("noNotifications")}</p>}
             {items.map((n) => (
+              // double-tap-ok: opens the notification's page and marks it as read; a second tap changes nothing
               <Link key={n.id} data-notification={n.kind} href={n.link ? prefix + n.link : "#"} onClick={() => { setOpen(false); markNotificationsRead([n.id]); }}
                 className={`block border-b border-brown/5 px-4 py-3 hover:bg-cream-light ${n.read_at ? "opacity-60" : ""}`}>
                 <div className="font-semibold">{n.title}</div>

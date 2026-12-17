@@ -7,7 +7,7 @@ export function ArchiveButton({ id, archived }: { id: string; archived: boolean 
   const t = useTranslations("products");
   const { run, pending } = useAction();
   return (
-    <button className="btn-secondary btn-sm" disabled={pending} onClick={() => run(() => setArchived(id, !archived), { undo: true })}>
+    <button className="btn-secondary btn-sm" data-archive={archived ? "off" : "on"} disabled={pending} onClick={() => run(() => setArchived(id, !archived), { undo: true })}>
       {archived ? t("unarchive") : t("archive")}
     </button>
   );

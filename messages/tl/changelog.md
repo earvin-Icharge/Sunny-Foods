@@ -1,3 +1,9 @@
+## 0.11.1 — 2026-12-17
+- Dobleng pindot: sinuri ang bawat button at form na nagse-save laban sa dobleng pindot, sa tatlong app. Walang nangyayari sa pangalawang pindot habang may sine-save: isang beses lang itong nase-save.
+- Anim na button na napipindot pa nang pangalawang beses ang naka-off na ngayon habang gumagana: "I-undo" sa mensaheng "na-save", "Ipadala ang reset link" at "Ipadala ulit ang code" sa mga login page, "I-apply" para sa voucher code (isang subok ang bilang ng isang pindot), at "Gawing default" at "Alisin" para sa address sa order app.
+- Kahon ng kumpirmasyon: nananatili itong bukas, naka-off ang mga button nito, hanggang matapos ang pag-save. Dati, sa phone, ang dobleng pindot sa pagkumpirma ay puwedeng magbukas ng ibang page sa ilalim ng kahon.
+- Order app: nananatiling naka-off ang "Mag-order" hanggang sa magbukas ang page ng bagong order.
+
 ## 0.11.0 — 2026-12-17
 - Mga litrato ng produkto: puwede nang magtabi ng ilang litrato ang isang produkto. Sa page ng produkto (staff app, Produkto), ipinapakita ng bagong bahaging "Mga litrato ng produkto" ang lahat ng litratong naka-save para sa produkto. Ang may markang "Ginagamit" ang nakikita ng mga customer at staff.
 - Ang "Magdagdag ng litrato" ay nagse-save ng bagong litrato at agad itong ginagamit. Hindi binubura ang mga naunang litrato: nakatabi pa rin, at maibabalik ang alinman gamit ang "Gamitin ang litratong ito". Nasa history ng mga pagbabago ng produkto ang bawat pagbabago at puwedeng i-undo.

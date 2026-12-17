@@ -16,6 +16,7 @@ export function CodeForm({ email, phone, type, onVerified, onBack }: {
   const t = useTranslations("auth");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const [msg, setMsg] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
   const sb = supabaseBrowser();
 
@@ -33,9 +34,10 @@ export function CodeForm({ email, phone, type, onVerified, onBack }: {
 
   async function resend() {
     setMsg(null);
-    const { error } = type === "signup" ? await sb.auth.resend({ type: "signup", email: email ?? "" })
-      : type === "sms" ? await sb.auth.signInWithOtp({ phone: phone ?? "" })
-      : await sb.auth.signInWithOtp({ email: email ?? "" });
+    setSending(true);   // one code per tap (rule #67/#85)
+    const { error } = await (type === "signup" ? sb.auth.resend({ type: "signup", email: email ?? "" })
+      : type === "sms" ? sb.auth.signInWithOtp({ phone: phone ?? "" })
+      : sb.auth.signInWithOtp({ email: email ?? "" })).finally(() => setSending(false));
     setMsg(error ? { tone: "error", text: t(error.status === 429 ? "tooManyCodes" : "codeNotSent") } : { tone: "ok", text: t("codeResent") });
   }
 
@@ -49,7 +51,7 @@ export function CodeForm({ email, phone, type, onVerified, onBack }: {
       <button className="btn-primary" disabled={busy || code.length < 6}>{busy ? "…" : t("confirm")}</button>
       <div className="flex justify-between text-sm font-semibold text-sunny">
         {onBack ? <button type="button" onClick={onBack}>← {t("back")}</button> : <span />}
-        <button type="button" onClick={resend}>{t("resendCode")}</button>
+        <button type="button" data-resend-code disabled={sending} onClick={resend}>{t("resendCode")}</button>
       </div>
     </form>
   );

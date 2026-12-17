@@ -545,6 +545,8 @@ All other places were already switched off while they save. The browser run on t
 - 360 px: the box while it saves (`t32_confirm_box_saving.png`): the box fits, both buttons are greyed out. The helper first took this picture before the grey look had faded in (the buttons looked on); it now waits until the fading has ended.
 - Not checked: a real phone (a real finger; the Android app); the places no browser test taps (a full run makes 75 double taps on 41 different buttons and forms; the other 125 places are covered by the code guard only, which reads the code and does not tap); the server side (read, not tested).
 - First tries that failed (the app was right each time): the new test helper needed four tries, and the new code guard skipped buttons that follow a line of comment (found when its list showed 5 written reasons and 8 had been written; fixed, 163 became 166). All in L-054.
+- Put live 2026-12-17: pushed on top of the lessons commit another chat had added meanwhile (LESSONS.md only, X-010 to X-018); Vercel shows READY for commit 4ff7001; the test address answers. Error logs read after release: nothing new (server: no errors in the last hour; database log since 22:00 UTC: ordinary lines only, no error or warning).
+- Cross-app lesson X-013 said for this app "no guard checks every form (unverified)": that line now names the guard (this app's copy only; the lessons chat copies it to the other apps).
 - Lessons review done: 2026-12-17 (0.11.1), 1 new lesson (L-054: saves and double taps; repeat of the imported rule #67/#85; guards above; Top Rule; Cross-app). L-045 archived (caught automatically). 50 active lessons.
 
 ## Known gaps (to do before go-live)

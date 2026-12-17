@@ -17,5 +17,6 @@
   "invite": "Mag-imbita ng customer", "inviteHelp": "I-share ang code, link o QR mo. Ang mga bagong customer na mag-sign up gamit ito ay mali-link sa iyo kapag inaprubahan na sila ng Sunny Foods.",
   "qrAlt": "QR code ng referral link mo", "referralCode": "Referral code mo", "referralLink": "Sign-up link", "copyLink": "I-share / kopyahin ang link", "copied": "Nakopya na!",
   "account": "Account ko", "accountHelp": "Para palitan ang detalye mo o ang payout account, makipag-ugnayan sa Sunny Foods.", "lastDay": "Huling araw ng trabaho",
-  "request_copy": "Kopya ng data", "request_deletion": "Pagbura ng account"
+  "request_copy": "Kopya ng data", "request_deletion": "Pagbura ng account",
+  "discussedPrices": "Napag-usapang presyo", "discussedHelp": "Opsyonal. I-type ang presyong napagkasunduan ninyo ng customer. Hihintayin ng bawat presyo ang pag-apruba ng Sunny Foods; hanggang doon, ang presyong nakikita ang gagamitin.", "regularPriceIs": "Regular {price}", "nowPays": "Presyo ngayon {price}", "priceWaiting": "Naghihintay ng apruba: {price}", "priceApproved": "Aprubado: {price}", "priceRejected": "Hindi naaprubahan: {price}", "discussedPrice": "Napag-usapang presyo", "sendPrices": "Ipadala para aprubahan", "pricesSent": "Naipadala. Aaprubahan ng Sunny Foods ang bawat presyo.", "pricesWaitingCount": "Mga presyong naghihintay ng apruba: {count}", "noProductsForPrices": "Walang produktong maipapakita."
 }

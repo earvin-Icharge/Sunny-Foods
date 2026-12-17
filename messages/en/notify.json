@@ -56,5 +56,6 @@
   "pay_note_body": "Boss's note: {note}",
   "pay_reopened": "Salary reopened by the boss: {from} – {to}",
   "pay_released": "Salary released: {from} – {to}",
-  "pay_released_body": "Released on {date}."
+  "pay_released_body": "Released on {date}.",
+  "price_request": "Agent {agent} sent discussed prices for {customer} ({count})", "price_request_decided": "Discussed prices for {customer}: {approved} approved, {rejected} not approved"
 }

@@ -19,7 +19,12 @@ export default async function AgentCustomers() {
   const ctx = await requireAgent();
   const t = await getTranslations("agentPortal");
   const locale = await getLocale();
-  const rows = await asUser(ctx.user, async (tx) => (await tx`select app.agent_customers_list() as l`)[0].l as C[]);
+  const showPrices = ctx.user.perms.fields.ag_prices !== "hidden";
+  const { rows, waiting } = await asUser(ctx.user, async (tx) => ({
+    rows: (await tx`select app.agent_customers_list() as l`)[0].l as C[],
+    // discussed prices that wait for the boss, per customer
+    waiting: showPrices ? (await tx`select app.agent_price_waiting() as w`)[0].w as Record<string, number> : {},
+  }));
   const canEdit = ctx.agent.status === "active" && !ctx.readOnly;
   return (
     <>
@@ -42,10 +47,14 @@ export default async function AgentCustomers() {
                 {c.balance !== undefined && c.balance !== null && <span>{t("unpaid")}: <b className={c.balance > 0 ? "text-st-problem" : ""}>{peso(c.balance)}</b></span>}
               </div>
               {c.status === "pending" && <p className="mt-1 rounded-lg bg-gold/20 px-3 py-2 text-sm">⏳ {t("waitingApproval")}</p>}
+              {waiting[c.id] ? <p data-prices-waiting={waiting[c.id]} className="mt-1 rounded-lg bg-gold/20 px-3 py-2 text-sm">💲 {t("pricesWaitingCount", { count: waiting[c.id] })}</p> : null}
               <div className="mt-2 flex flex-wrap gap-2">
                 {ctx.canOrder && c.status === "approved" && <Link className="btn-secondary btn-sm" href={`/agent/new-order/${c.id}`}>➕ {t("newOrder")}</Link>}
                 {canEdit && (c.status === "approved" || c.status === "pending") && (
                   <Link data-edit-customer className="btn-ghost btn-sm" href={`/agent/customers/${c.id}/edit`}>✏️ {t("editDetails")}</Link>
+                )}
+                {canEdit && showPrices && (c.status === "approved" || c.status === "pending") && (
+                  <Link data-customer-prices className="btn-ghost btn-sm" href={`/agent/customers/${c.id}/prices`}>💲 {t("discussedPrices")}</Link>
                 )}
               </div>
             </div>

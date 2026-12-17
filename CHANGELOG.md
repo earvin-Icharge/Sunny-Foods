@@ -2,6 +2,11 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.9.6 — 2026-12-16
+- Agent app: discussed prices. When adding a customer, the agent can type the price agreed with the customer for each product. For customers he already has, the new "Discussed prices" button on My customers does the same. Each price waits for approval; until then the customer keeps the price shown.
+- Staff app: the boss approves discussed prices on the customer's page: approve each one, type another price, reject it, or approve all at once. An approved price becomes that customer's special price. Other staff can see the waiting prices but cannot decide them, and a new customer with discussed prices can be approved only by the boss. Home and the Customers list show when prices are waiting.
+- The agent is told when his prices are decided, and sees "approved" or "not approved" beside each product.
+
 ## 0.9.5 — 2026-12-16
 - Notification bell: a new notification now shows at once. Before, the bell's live connection did not start on a freshly opened page, so notifications showed up to 30 seconds late. The staff orders list also refreshes at once when a new order comes in.
 - Boss in the agent app or the order app: his language choice and "set a new password" are saved again (this stopped working in 0.9.2; the staff app was not affected).

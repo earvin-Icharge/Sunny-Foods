@@ -56,5 +56,6 @@
   "pay_note_body": "老闆備註：{note}",
   "pay_reopened": "老闆重新打開了薪資：{from} – {to}",
   "pay_released": "薪資已發放：{from} – {to}",
-  "pay_released_body": "發放日期：{date}。"
+  "pay_released_body": "發放日期：{date}。",
+  "price_request": "代理 {agent} 送出了 {customer} 的議定價格（{count}）", "price_request_decided": "{customer} 的議定價格：{approved} 個已核准，{rejected} 個未核准"
 }

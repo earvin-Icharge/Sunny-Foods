@@ -4,13 +4,17 @@ import { useTranslations } from "next-intl";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
 import { agentAddCustomer, agentUpdateCustomer } from "./actions";
+import { PriceBoxes, type PriceRow } from "./PriceBoxes";
 
 const TYPES = ["restaurant", "cafe", "retailer", "distributor", "private_label", "other"];
 
 type C = { id: string; name: string; contact_person: string | null; phone: string | null; email: string | null; address: string | null; level: string };
 
-/** Add a customer (no `customer`) or change the contact details of one (only the boxes the agent may see). */
-export function AgentCustomerForm({ customer }: { customer?: C }) {
+/**
+ * Add a customer (no `customer`) or change the contact details of one (only the boxes the agent may see).
+ * `products` (new customer only): one box per product for the price discussed with the customer.
+ */
+export function AgentCustomerForm({ customer, products }: { customer?: C; products?: PriceRow[] }) {
   const t = useTranslations("agentPortal");
   const tc = useTranslations("customers");
   const tg = useTranslations("common");
@@ -38,6 +42,13 @@ export function AgentCustomerForm({ customer }: { customer?: C }) {
         <Field label={tg("email")} hint={tg("optional")}><Input name="email" type="email" maxLength={200} defaultValue={v("email")} /></Field>
       </>}
       {address && <Field label={t("deliveryAddress")} className="sm:col-span-2"><Textarea name="address" required maxLength={500} rows={2} defaultValue={v("address")} /></Field>}
+      {!customer && products && products.length > 0 && (
+        <div data-discussed-prices className="grid gap-2 sm:col-span-2">
+          <h2 className="text-lg font-bold">{t("discussedPrices")}</h2>
+          <p className="text-sm text-brown/70">{t("discussedHelp")}</p>
+          <PriceBoxes rows={products} />
+        </div>
+      )}
       <div className="flex flex-wrap gap-2 sm:col-span-2">
         <button className="btn-primary" disabled={pending}>{customer ? t("saveDetails") : t("saveCustomer")}</button>
         <button type="button" className="btn-ghost" onClick={() => router.push("/agent/customers")}>{tg("cancel")}</button>

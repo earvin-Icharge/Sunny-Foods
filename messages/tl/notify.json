@@ -56,5 +56,6 @@
   "pay_note_body": "Tala ng boss: {note}",
   "pay_reopened": "Binuksan muli ng boss ang sahod: {from} – {to}",
   "pay_released": "Naibigay ang sahod: {from} – {to}",
-  "pay_released_body": "Naibigay noong {date}."
+  "pay_released_body": "Naibigay noong {date}.",
+  "price_request": "Nagpadala si agent {agent} ng mga napag-usapang presyo para sa {customer} ({count})", "price_request_decided": "Mga napag-usapang presyo para sa {customer}: {approved} aprubado, {rejected} hindi naaprubahan"
 }

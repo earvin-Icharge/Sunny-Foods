@@ -1,3 +1,8 @@
+## 0.9.6 — 2026-12-16
+- Agent app: napag-usapang presyo. Kapag nagdadagdag ng customer, puwedeng i-type ng agent ang presyong napagkasunduan nila ng customer para sa bawat produkto. Para sa mga customer na mayroon na siya, ganoon din ang bagong button na "Napag-usapang presyo" sa Mga customer ko. Naghihintay ng apruba ang bawat presyo; hanggang doon, ang presyong nakikita ang gagamitin.
+- Staff app: inaaprubahan ng boss ang mga napag-usapang presyo sa page ng customer: aprubahan ang bawat isa, mag-type ng ibang presyo, tanggihan, o aprubahan lahat. Ang aprubadong presyo ang magiging special na presyo ng customer. Nakikita ng ibang staff ang mga naghihintay na presyo pero hindi nila ito mapagpapasyahan, at ang bagong customer na may napag-usapang presyo ay boss lang ang makakapag-apruba. Ipinapakita ng Home at ng listahan ng Customers kapag may presyong naghihintay.
+- Sinasabihan ang agent kapag napagpasyahan na ang mga presyo niya, at nakikita niya ang "aprubado" o "hindi naaprubahan" sa tabi ng bawat produkto.
+
 ## 0.9.5 — 2026-12-16
 - Notification bell: lumalabas na agad ang bagong notification. Dati, hindi nagsisimula ang live na koneksyon ng bell sa bagong bukas na page, kaya hanggang 30 segundo bago lumabas ang notification. Agad na ring nagre-refresh ang listahan ng order sa staff app kapag may bagong order.
 - Boss sa agent app o order app: nase-save na ulit ang piniling wika at ang "mag-set ng bagong password" (tumigil ito sa 0.9.2; hindi apektado ang staff app).

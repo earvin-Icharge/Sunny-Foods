@@ -269,5 +269,6 @@
   "Only the Owner (or someone given Master Control) can change access.": "只有老闆（或被授予“總控”許可權的人）可以修改許可權。",
   "Only the Owner can change Owner access.": "只有老闆可以修改老闆的許可權。",
   "You cannot change your own access or an Owner's access.": "您不能修改自己的許可權或老闆的許可權。",
-  "Some accounts still have the Admin role. Give them another role first.": "仍有賬戶是管理員權限。請先給他們換一個權限。"
+  "Some accounts still have the Admin role. Give them another role first.": "仍有賬戶是管理員權限。請先給他們換一個權限。",
+  "Only an agent can send discussed prices.": "只有代理可以送出議定價格。", "Only the boss can approve discussed prices.": "只有老闆可以核准議定價格。", "This customer has discussed prices. Only the boss can approve or reject it.": "該客戶有議定價格。只有老闆可以核准或拒絕。", "Decide each discussed price first.": "請先處理每一個議定價格。"
 }

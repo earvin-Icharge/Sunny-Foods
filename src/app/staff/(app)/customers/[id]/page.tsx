@@ -12,7 +12,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AuditHistory } from "@/components/ui/AuditHistory";
 import { ConfirmDelete } from "@/components/ui/ConfirmDelete";
 import { CustomerForm } from "../CustomerForm";
-import { AddressesPanel, AgentLink, ApprovePanel, EmployeeLimits, SpecialPrices, StatusButton, UsersPanel } from "./Panels";
+import { AddressesPanel, AgentLink, ApprovePanel, EmployeeLimits, PriceRequests, SpecialPrices, StatusButton, UsersPanel } from "./Panels";
 
 export default async function CustomerPage({ params }: PageProps<"/staff/customers/[id]">) {
   const { id } = await params;
@@ -32,6 +32,12 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
         (select cp.price from app.customer_prices cp where cp.customer_id = ${id} and cp.product_id = p.id and cp.deleted_at is null) as special,
         (select pf.source from app.price_for(${id}::uuid, p.id) pf) as source
       from app.products p where p.deleted_at is null and p.archived_at is null order by p.name` : [];
+    // discussed prices an agent sent that still wait for the boss (migration 0035); staff who may not read agents get no name
+    const priceReqs = showPrice ? await tx`
+      select r.id, r.price, a.name as agent_name, p.name, p.name_zh_hans, p.name_zh_hant, p.name_tl, p.default_price,
+        (select pf.unit_price from app.price_for(${id}::uuid, p.id) pf) as current
+      from app.customer_price_requests r join app.products p on p.id = r.product_id left join app.agents a on a.id = r.agent_id
+      where r.customer_id = ${id} and r.status = 'pending' and r.deleted_at is null order by p.name` : [];
     const users = await tx`select p.id, p.full_name, p.email, p.active, cu.is_primary from app.customer_users cu join app.profiles p on p.id = cu.profile_id
       where cu.customer_id = ${id} and cu.deleted_at is null order by cu.is_primary desc, p.full_name`;
     const addresses = await tx`select * from app.customer_addresses where customer_id = ${id} and deleted_at is null order by is_default desc, label`;
@@ -41,7 +47,7 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
     const orders = can(user.perms, "orders") ? await tx`select id, order_no, status, payment_status, total, created_at from app.v_orders
       where customer_id = ${id} and deleted_at is null order by created_at desc limit 10` : [];
     const [staff] = c.employee_profile_id ? await tx`select full_name, active from app.profiles where id = ${c.employee_profile_id as string}` : [];
-    return { c, tiers, agents, prices, users, addresses, limits, products, orders, staff };
+    return { c, tiers, agents, prices, priceReqs, users, addresses, limits, products, orders, staff };
   });
   if (!data) notFound();
   const { c } = data;
@@ -58,9 +64,17 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
 
       <OwnRecordCard user={user} kind="customer" recordId={id} usable={!c.is_employee_account && !c.anonymized_at} />
 
+      {data.priceReqs.length > 0 && (
+        <PriceRequests customerId={id} canDecide={isBoss}
+          agent={[...new Set(data.priceReqs.map((r) => String(r.agent_name ?? c.agent_name ?? "")))].filter(Boolean).join(", ")}
+          rows={data.priceReqs.map((r) => ({ id: String(r.id), name: localName(r, locale), regular: r.default_price as number | null,
+            current: r.current as number | null, asked: Number(r.price) }))} />
+      )}
+
       {c.status === "pending" && can(user.perms, "customers", 3) && (
         <ApprovePanel id={id} terms={String(c.payment_terms)} tierId={String(c.price_tier_id ?? "")} tiers={tiers}
-          permitUrl={permitUrl} referral={(c.referral_code_used as string) ?? null} />
+          permitUrl={permitUrl} referral={(c.referral_code_used as string) ?? null}
+          prices={data.priceReqs.length === 0 ? undefined : isBoss ? "boss" : "wait"} />
       )}
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">

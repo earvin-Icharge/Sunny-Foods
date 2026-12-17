@@ -56,5 +56,6 @@
   "pay_note_body": "老板备注：{note}",
   "pay_reopened": "老板重新打开了薪资：{from} – {to}",
   "pay_released": "薪资已发放：{from} – {to}",
-  "pay_released_body": "发放日期：{date}。"
+  "pay_released_body": "发放日期：{date}。",
+  "price_request": "代理 {agent} 提交了 {customer} 的议定价格（{count}）", "price_request_decided": "{customer} 的议定价格：{approved} 个已批准，{rejected} 个未批准"
 }

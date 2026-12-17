@@ -55,7 +55,8 @@ export async function approveCustomer(id: string, terms: string, tierId: string 
 
 export async function setCustomerStatus(id: string, status: "approved" | "suspended") {
   return runAction({ area: "internal", module: "customers", level: 3, revalidate: [`/staff/customers/${id}`], audit: { table: "customers", id: () => id } }, async (tx) => {
-    await tx`update app.customers set status = ${status} where id = ${id}`;
+    // only between Approved and Suspended: a new sign-up is approved or rejected by app.approve_customer (its rules apply)
+    await tx`update app.customers set status = ${status} where id = ${id} and status in ('approved', 'suspended')`;
     return id;
   });
 }
@@ -72,6 +73,17 @@ export async function setSpecialPrice(customerId: string, productId: string, pri
       else await tx`insert into app.customer_prices (customer_id, product_id, price) values (${customerId}, ${productId}, ${price})`;
     }
     return null;
+  });
+}
+
+/**
+ * Discussed prices an agent sent for this customer (migration 0035) — boss only. Approve at the agent's price or
+ * at the price typed, or reject; an approved price becomes the customer's special price. The database checks again.
+ */
+export async function decidePriceRequests(customerId: string, decisions: { id: string; action: "approve" | "reject"; price?: string }[]) {
+  return runAction({ area: "internal", module: "customers", level: 5, revalidate: ["/staff", "/staff/customers", `/staff/customers/${customerId}`] }, async (tx) => {
+    const [r] = await tx`select app.decide_price_requests(${customerId}::uuid, ${tx.json(decisions)}) as n`;
+    return Number(r.n);
   });
 }
 

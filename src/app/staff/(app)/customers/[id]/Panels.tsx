@@ -6,7 +6,7 @@ import { useAction } from "@/components/ui/useAction";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { peso } from "@/lib/format";
 import {
-  addPortalUser, approveCustomer, linkAgent, removeAddress, removeEmployeeLimit, removePortalUser, saveAddress,
+  addPortalUser, approveCustomer, decidePriceRequests, linkAgent, removeAddress, removeEmployeeLimit, removePortalUser, saveAddress,
   saveEmployeeLimit, setCustomerStatus, setSpecialPrice,
 } from "../actions";
 
@@ -14,7 +14,60 @@ type Opt = { id: string; name: string };
 const TERMS = ["cash", "cod", "prepaid", "credit_7", "credit_15", "credit_30"];
 
 /** Approve or reject a pending sign-up: set payment terms + price list first (Spec 7.10). */
-export function ApprovePanel({ id, terms, tierId, tiers, permitUrl, referral }: { id: string; terms: string; tierId: string; tiers: Opt[]; permitUrl: string | null; referral: string | null }) {
+/**
+ * Discussed prices an agent sent for this customer (Earvin, 2026-12-16). The boss approves each one (at the
+ * agent's price or at the price he types) or rejects it; other staff only see that they wait for the boss.
+ */
+export function PriceRequests({ customerId, rows, agent, canDecide }: {
+  customerId: string; agent: string; canDecide: boolean;
+  rows: { id: string; name: string; regular: number | null; current: number | null; asked: number }[];
+}) {
+  const t = useTranslations("customers");
+  const { run, pending } = useAction();
+  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(rows.map((r) => [r.id, String(r.asked)])));
+  const val = (r: { id: string; asked: number }) => vals[r.id] ?? String(r.asked);
+  const valid = (r: { id: string; asked: number }) => Number(val(r)) > 0;
+  return (
+    <div data-price-requests className="card mb-5 ring-2 ring-gold">
+      <h2 className="text-lg font-bold">{t("priceRequestsTitle")}</h2>
+      <p className="mb-3 text-sm text-brown/70">{t("priceRequestsHelp", { agent })}</p>
+      <div className="grid gap-2">
+        {rows.map((r) => (
+          <div key={r.id} data-price-request={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-cream px-3 py-2">
+            <div className="min-w-0 flex-1 basis-48">
+              <b className="block">{r.name}</b>
+              <span className="block text-sm text-brown/70">{t("regularPrice")}: {peso(r.regular)} · {t("paysNow")}: {peso(r.current)}</span>
+              <span data-agent-price className="block text-sm font-semibold">{t("agentPrice")}: {peso(r.asked)}</span>
+            </div>
+            {canDecide && (
+              <div className="flex flex-wrap items-center gap-2">
+                <input className="input w-32 text-right" type="number" inputMode="decimal" min="0.01" max="9999999" step="0.01"
+                  aria-label={`${t("priceToApprove")}: ${r.name}`} value={val(r)} onChange={(e) => setVals((v) => ({ ...v, [r.id]: e.target.value }))} />
+                <button data-approve-price className="btn-primary btn-sm" disabled={pending || !valid(r)}
+                  onClick={() => run(() => decidePriceRequests(customerId, [{ id: r.id, action: "approve", price: val(r) }]), { success: t("priceApprovedMsg") })}>✓ {t("approve")}</button>
+                <button data-reject-price className="btn-secondary btn-sm" disabled={pending}
+                  onClick={() => run(() => decidePriceRequests(customerId, [{ id: r.id, action: "reject" }]), { success: t("priceRejectedMsg") })}>{t("reject")}</button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {!canDecide ? <p data-boss-only className="mt-3 text-sm font-semibold text-st-problem">{t("priceRequestsBossOnly")}</p>
+        : rows.length > 1 && (
+          <div className="mt-3 flex justify-end">
+            <button data-approve-all-prices className="btn-primary" disabled={pending || !rows.every(valid)}
+              onClick={() => run(() => decidePriceRequests(customerId, rows.map((r) => ({ id: r.id, action: "approve" as const, price: val(r) }))), { success: t("allApprovedMsg") })}>✓ {t("approveAll")}</button>
+          </div>
+        )}
+    </div>
+  );
+}
+
+/**
+ * `prices`: discussed prices still wait for this sign-up. "boss" = this person decides them first (above);
+ * "wait" = only the boss can approve or reject this customer.
+ */
+export function ApprovePanel({ id, terms, tierId, tiers, permitUrl, referral, prices }: { id: string; terms: string; tierId: string; tiers: Opt[]; permitUrl: string | null; referral: string | null; prices?: "boss" | "wait" }) {
   const t = useTranslations("customers");
   const { run, pending } = useAction();
   const [pt, setPt] = useState(terms || "cod");
@@ -37,11 +90,14 @@ export function ApprovePanel({ id, terms, tierId, tiers, permitUrl, referral }: 
           </Select>
         </Field>
       </div>
-      <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <ConfirmButton testId="reject" className="btn-secondary" disabled={pending} message={t("rejectConfirm")}
-          onConfirm={() => run(() => approveCustomer(id, pt, tier || null, false), { success: t("rejectedMsg") })}>{t("reject")}</ConfirmButton>
-        <button data-approve className="btn-primary" disabled={pending} onClick={() => run(() => approveCustomer(id, pt, tier || null, true), { success: t("approvedMsg") })}>✓ {t("approve")}</button>
-      </div>
+      {prices && <p data-prices-first className="mt-3 text-sm font-semibold text-st-problem">{t(prices === "boss" ? "decidePricesFirst" : "waitsForBoss")}</p>}
+      {prices !== "wait" && (
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <ConfirmButton testId="reject" className="btn-secondary" disabled={pending} message={t("rejectConfirm")}
+            onConfirm={() => run(() => approveCustomer(id, pt, tier || null, false), { success: t("rejectedMsg") })}>{t("reject")}</ConfirmButton>
+          <button data-approve className="btn-primary" disabled={pending || prices === "boss"} onClick={() => run(() => approveCustomer(id, pt, tier || null, true), { success: t("approvedMsg") })}>✓ {t("approve")}</button>
+        </div>
+      )}
     </div>
   );
 }

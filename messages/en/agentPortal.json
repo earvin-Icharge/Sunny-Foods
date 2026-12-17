@@ -17,5 +17,6 @@
   "invite": "Invite customers", "inviteHelp": "Share your code, link or QR. New customers who sign up with it are linked to you after Sunny Foods approves them.",
   "qrAlt": "QR code of your referral link", "referralCode": "Your referral code", "referralLink": "Sign-up link", "copyLink": "Share / copy link", "copied": "Copied!",
   "account": "My account", "accountHelp": "To change your details or payout account, contact Sunny Foods.", "lastDay": "Last working day",
-  "request_copy": "Data copy", "request_deletion": "Account deletion"
+  "request_copy": "Data copy", "request_deletion": "Account deletion",
+  "discussedPrices": "Discussed prices", "discussedHelp": "Optional. Type the price you agreed with the customer. Each price waits for Sunny Foods to approve it; until then the price shown stays.", "regularPriceIs": "Regular {price}", "nowPays": "Pays now {price}", "priceWaiting": "Waiting for approval: {price}", "priceApproved": "Approved: {price}", "priceRejected": "Not approved: {price}", "discussedPrice": "Discussed price", "sendPrices": "Send for approval", "pricesSent": "Sent. Sunny Foods will approve each price.", "pricesWaitingCount": "Prices waiting for approval: {count}", "noProductsForPrices": "No products to show."
 }

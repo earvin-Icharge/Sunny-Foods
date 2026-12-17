@@ -30,5 +30,6 @@
   "specialHelp": "特別價格優先於價目表。留空則使用價目表。", "recentOrders": "最近訂單",
   "employeeHelp": "建立一個以員工價購買的平台帳戶，並連結到該員工。如果員工帳戶被停用，此帳戶會自動停止。",
   "staffMember": "員工", "chooseStaff": "選擇員工…", "portalEmail": "訂購平台的電子郵件",
-  "portalEmailHint": "必須與員工登入的電子郵件不同（例如個人電子郵件）。", "createEmployee": "建立員工帳戶", "openAccount": "開啟帳戶"
+  "portalEmailHint": "必須與員工登入的電子郵件不同（例如個人電子郵件）。", "createEmployee": "建立員工帳戶", "openAccount": "開啟帳戶",
+  "priceRequestsTitle": "議定價格：等待核准", "priceRequestsHelp": "代理 {agent} 與客戶議定了這些價格。請逐一核准、改填其他價格，或拒絕。核准的價格會成為該客戶的特別價格。", "priceRequestsBossOnly": "只有老闆可以核准這些價格。", "agentPrice": "代理報價", "paysNow": "現價", "priceToApprove": "核准的價格", "approveAll": "全部核准", "priceApprovedMsg": "價格已核准", "priceRejectedMsg": "價格未核准", "allApprovedMsg": "全部價格已核准", "decidePricesFirst": "請先處理上面每一個議定價格。", "waitsForBoss": "該客戶有議定價格。只有老闆可以核准或拒絕。", "pricesBanner": "有議定價格等待核准的客戶：{n}", "pricesWaitingBadge": "價格待核准"
 }

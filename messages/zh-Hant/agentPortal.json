@@ -17,5 +17,6 @@
   "invite": "邀請客戶", "inviteHelp": "分享您的推薦碼、連結或 QR 碼。新客戶用它註冊，經 Sunny Foods 核准後，就會連結到您。",
   "qrAlt": "您的推薦連結 QR 碼", "referralCode": "您的推薦碼", "referralLink": "註冊連結", "copyLink": "分享／複製連結", "copied": "已複製！",
   "account": "我的帳戶", "accountHelp": "如需更改資料或佣金收款帳戶，請聯絡 Sunny Foods。", "lastDay": "最後工作日",
-  "request_copy": "資料副本", "request_deletion": "刪除帳戶"
+  "request_copy": "資料副本", "request_deletion": "刪除帳戶",
+  "discussedPrices": "議定價格", "discussedHelp": "選填。請輸入您與客戶議定的價格。每個價格都要等 Sunny Foods 核准；核准前仍按現有價格。", "regularPriceIs": "一般價格 {price}", "nowPays": "現價 {price}", "priceWaiting": "等待核准：{price}", "priceApproved": "已核准：{price}", "priceRejected": "未核准：{price}", "discussedPrice": "議定價格", "sendPrices": "送出審核", "pricesSent": "已送出。Sunny Foods 會逐一核准價格。", "pricesWaitingCount": "等待核准的價格：{count}", "noProductsForPrices": "沒有可顯示的產品。"
 }

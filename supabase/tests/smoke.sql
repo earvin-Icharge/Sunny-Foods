@@ -1459,6 +1459,240 @@ do $$ begin
 end $$;
 select 'agent customers OK' as result;
 
+-- =====================================================================
+-- 0035 Discussed prices: the agent sends them, the boss approves, changes or rejects each one.
+-- Rolled back at the end (lesson X-005). Users: 01 owner, 02 office, 06 agent Juan, 07 agent Maria.
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+update app.agents set status = 'active', referral_active = true, portal_locked_at = null
+  where id in ('a0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000002');
+update app.products set default_price = 500 where sku = 'ST-RIBEYE';
+update app.products set default_price = 400 where sku = 'ST-STRIP';
+update app.products set default_price = 300 where sku = 'ST-CHUCK';
+update app.products set default_price = 200 where sku = 'SA-BBQ';
+set role authenticated;
+
+-- ---- Juan adds a customer and sends the prices he discussed
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+do $$
+declare
+  v uuid; n int; ok boolean; r jsonb; msg text; bad text;
+  rib uuid := (select id from app.products where sku = 'ST-RIBEYE');
+  strip uuid := (select id from app.products where sku = 'ST-STRIP');
+  chuck uuid := (select id from app.products where sku = 'ST-CHUCK');
+  bbq uuid := (select id from app.products where sku = 'SA-BBQ');
+begin
+  v := app.agent_add_customer('{"name":"TEST Price Cafe","contact_person":"Ana","phone":"0917 000 0035","address":"35 Test St, Pasig"}');
+  perform set_config('sf.test_customer', v::text, false);
+  -- a price that is not a price is refused, and nothing is saved by a refused send
+  foreach bad in array array['abc', '-5', '0', '0.00', '12345678', '1e3'] loop
+    ok := false;
+    begin perform app.agent_propose_prices(v, jsonb_build_array(jsonb_build_object('product_id', strip, 'price', '380'), jsonb_build_object('product_id', rib, 'price', bad)));
+    exception when sqlstate 'P0001' then ok := sqlerrm = 'Enter a valid price.'; msg := sqlerrm; end;
+    assert ok, 'a wrong price must be refused: ' || bad || ' -> ' || coalesce(msg, 'saved');
+  end loop;
+  assert jsonb_array_length(app.agent_price_requests(v)) = 0, 'nothing is saved by a refused send';
+  -- three prices; the regular price (what the customer already pays) and an empty box need no approval
+  n := app.agent_propose_prices(v, jsonb_build_array(
+    jsonb_build_object('product_id', rib, 'price', '450'), jsonb_build_object('product_id', strip, 'price', ' 380.50 '),
+    jsonb_build_object('product_id', chuck, 'price', '250'), jsonb_build_object('product_id', bbq, 'price', '200.00'),
+    jsonb_build_object('product_id', (select id from app.products where sku = 'SA-MUSH'), 'price', '')));
+  assert n = 3, 'three discussed prices wait: ' || n;
+  r := app.agent_price_requests(v);
+  assert jsonb_array_length(r) = 3 and (select count(*) = 3 from jsonb_array_elements(r) x where x ->> 'status' = 'pending'), 'the agent sees his three waiting prices: ' || r::text;
+  assert app.agent_price_waiting() = jsonb_build_object(v::text, 3), 'his customer list counts three waiting prices: ' || app.agent_price_waiting()::text;
+  -- sending the same list again changes nothing (double tap); a changed price replaces the waiting one
+  n := app.agent_propose_prices(v, jsonb_build_array(jsonb_build_object('product_id', rib, 'price', '450'), jsonb_build_object('product_id', strip, 'price', '380.5')));
+  assert n = 0, 'the same prices again: nothing new waits: ' || n;
+  n := app.agent_propose_prices(v, jsonb_build_array(jsonb_build_object('product_id', rib, 'price', '455')));
+  assert n = 1, 'a changed price replaces the waiting one: ' || n;
+  -- an emptied box takes the waiting price back
+  n := app.agent_propose_prices(v, jsonb_build_array(jsonb_build_object('product_id', chuck, 'price', null)));
+  assert n = 0 and jsonb_array_length(app.agent_price_requests(v)) = 2, 'an emptied box takes the waiting price back';
+  n := app.agent_propose_prices(v, jsonb_build_array(jsonb_build_object('product_id', chuck, 'price', '250')));
+  assert n = 1, 'and it can be sent again';
+  -- nothing changed for orders yet
+  assert (select unit_price from app.price_for(v, rib)) = 500, 'a waiting price changes nothing';
+  -- he cannot decide his own prices
+  ok := false;
+  begin perform app.decide_price_requests(v, '[]');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the boss can approve discussed prices.'; end;
+  assert ok, 'an agent cannot approve discussed prices';
+end $$;
+
+-- ---- Maria cannot send prices for, or read the prices of, Juan's customer
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000007"}',false);
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid; ok boolean := false;
+begin
+  begin perform app.agent_propose_prices(v, jsonb_build_array(jsonb_build_object('product_id', (select id from app.products where sku = 'ST-RIBEYE'), 'price', '1')));
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'This is not one of your customers.'; end;
+  assert ok, 'another agent cannot send prices for this customer';
+  assert app.agent_price_requests(v) = '[]'::jsonb, 'another agent reads nothing';
+  assert app.agent_price_waiting() = '{}'::jsonb, 'and counts nothing';
+  assert (select count(*) = 0 from app.customer_price_requests), 'an agent cannot read the table itself';
+end $$;
+
+-- ---- the office sees the waiting prices but cannot decide them, and cannot approve or reject this customer
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid; ok boolean; q uuid;
+begin
+  assert (select count(*) = 3 from app.customer_price_requests where customer_id = v and status = 'pending'), 'the office sees three waiting prices';
+  select id into q from app.customer_price_requests where customer_id = v and status = 'pending' limit 1;
+  ok := false;
+  begin perform app.decide_price_requests(v, jsonb_build_array(jsonb_build_object('id', q, 'action', 'approve')));
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the boss can approve discussed prices.'; end;
+  assert ok, 'the office cannot approve a discussed price';
+  ok := false;
+  begin update app.customer_price_requests set status = 'approved', approved_price = 1, decided_at = now() where id = q;
+    ok := not found;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'the office cannot change a line directly';
+  ok := false;
+  begin insert into app.customer_price_requests (customer_id, product_id, agent_id, price)
+    select v, id, 'a0000000-0000-0000-0000-000000000001', 1 from app.products where sku = 'SA-MUSH';
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'the office cannot add a line directly';
+  ok := false;
+  begin perform app.approve_customer(v, 'cod', null, true);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'This customer has discussed prices. Only the boss can approve or reject it.'; end;
+  assert ok, 'the office cannot approve a customer with discussed prices';
+  ok := false;
+  begin perform app.approve_customer(v, 'cod', null, false);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'This customer has discussed prices. Only the boss can approve or reject it.'; end;
+  assert ok, 'the office cannot reject a customer with discussed prices';
+end $$;
+reset role;
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid; owners int;
+begin
+  select count(*) into owners from app.profiles where role_key = 'owner' and active and deleted_at is null;
+  -- 3 sends made something new wait (3 prices, 1 changed, 1 sent again); each tells every Owner, nobody else
+  assert (select count(*) from app.notifications where kind = 'price_request' and data ->> 'customer_id' = v::text) = 3 * owners,
+    'each send tells every Owner: ' || (select count(*) from app.notifications where kind = 'price_request');
+  assert (select count(*) = 0 from app.notifications n join app.profiles p on p.id = n.user_id where n.kind = 'price_request' and p.role_key <> 'owner'),
+    'only Owners are told about discussed prices';
+  assert (select count(*) = 1 from app.notifications where kind = 'price_request' and data -> 'v' ->> 'count' = '3'
+          and user_id = '00000000-0000-0000-0000-000000000001' and link = '/customers/' || v), 'the first send names 3 prices';
+  assert (select status = 'pending' from app.customers where id = v), 'the customer still waits';
+end $$;
+set role authenticated;
+
+-- ---- the boss: approves one, changes one, rejects one; then approves the customer
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$
+declare
+  v uuid := current_setting('sf.test_customer')::uuid; ok boolean; n int;
+  rib uuid := (select id from app.products where sku = 'ST-RIBEYE');
+  strip uuid := (select id from app.products where sku = 'ST-STRIP');
+  chuck uuid := (select id from app.products where sku = 'ST-CHUCK');
+  q_rib uuid; q_strip uuid; q_chuck uuid;
+begin
+  select id into q_rib from app.customer_price_requests where customer_id = v and product_id = rib and status = 'pending';
+  select id into q_strip from app.customer_price_requests where customer_id = v and product_id = strip and status = 'pending';
+  select id into q_chuck from app.customer_price_requests where customer_id = v and product_id = chuck and status = 'pending';
+  ok := false;
+  begin perform app.approve_customer(v, 'cod', null, true);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Decide each discussed price first.'; end;
+  assert ok, 'the boss decides each price before he approves the customer';
+  ok := false;
+  begin perform app.decide_price_requests(v, jsonb_build_array(jsonb_build_object('id', q_rib, 'action', 'approve', 'price', '0')));
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Enter a valid price.'; end;
+  assert ok, 'the boss cannot approve at a price of 0';
+  n := app.decide_price_requests(v, jsonb_build_array(
+    jsonb_build_object('id', q_rib, 'action', 'approve'),
+    jsonb_build_object('id', q_strip, 'action', 'approve', 'price', '390'),
+    jsonb_build_object('id', q_chuck, 'action', 'reject')));
+  assert n = 3, 'three decided: ' || n;
+  assert app.decide_price_requests(v, jsonb_build_array(jsonb_build_object('id', q_rib, 'action', 'reject'))) = 0, 'a decided price is not decided again (double tap)';
+  assert (select unit_price = 455 and source = 'special' from app.price_for(v, rib)), 'approved: the agent''s price is the customer''s price';
+  assert (select unit_price = 390 from app.price_for(v, strip)), 'changed: the boss''s price is the customer''s price';
+  assert (select unit_price = 300 from app.price_for(v, chuck)), 'rejected: the regular price stays';
+  assert (select count(*) = 2 from app.customer_prices where customer_id = v and deleted_at is null), 'two special prices saved';
+  assert (select status = 'approved' and approved_price = 390 and price = 380.50 and decided_by = auth.uid() from app.customer_price_requests where id = q_strip),
+    'the line keeps both the agent''s price and the approved price';
+  perform app.approve_customer(v, 'cod', null, true);
+  assert (select status = 'approved' from app.customers where id = v), 'the customer is approved once every price is decided';
+end $$;
+
+-- ---- Juan is told once, sees each result, and orders at the approved price; later he asks for a new price
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+do $$
+declare
+  v uuid := current_setting('sf.test_customer')::uuid; r jsonb; n int;
+  rib uuid := (select id from app.products where sku = 'ST-RIBEYE');
+  chuck uuid := (select id from app.products where sku = 'ST-CHUCK');
+begin
+  r := app.agent_price_requests(v);
+  assert (select count(*) = 1 from jsonb_array_elements(r) x where x ->> 'product_id' = rib::text and x ->> 'status' = 'approved' and (x ->> 'approved_price')::numeric = 455)
+     and (select count(*) = 1 from jsonb_array_elements(r) x where x ->> 'product_id' = chuck::text and x ->> 'status' = 'rejected'), 'the agent sees each result: ' || r::text;
+  assert (select (x ->> 'price')::numeric = 455 from jsonb_array_elements(app.portal_catalog(v)) x where x ->> 'id' = rib::text), 'the agent''s ordering page shows the approved price';
+  -- an approved customer: a new discussed price waits, the old price stays until the boss approves
+  n := app.agent_propose_prices(v, jsonb_build_array(jsonb_build_object('product_id', rib, 'price', '440'), jsonb_build_object('product_id', chuck, 'price', '300')));
+  assert n = 1, 'one new price waits (the other is what the customer pays now): ' || n;
+  assert (select unit_price = 455 from app.price_for(v, rib)), 'the old price stays until the boss approves';
+  r := app.agent_price_requests(v);
+  assert (select count(*) = 1 from jsonb_array_elements(r) x where x ->> 'product_id' = rib::text and x ->> 'status' = 'pending' and (x ->> 'price')::numeric = 440), 'the waiting price is shown before the old result';
+end $$;
+reset role;
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid;
+begin
+  assert (select count(*) = 1 from app.notifications where kind = 'price_request_decided' and user_id = '00000000-0000-0000-0000-000000000006'
+          and data -> 'v' ->> 'approved' = '2' and data -> 'v' ->> 'rejected' = '1' and link = '/customers/' || v || '/prices'), 'the agent is told once: 2 approved, 1 not approved';
+  assert (select count(*) > 0 from app.audit_log where table_name = 'customer_price_requests'), 'every step is in the change history';
+end $$;
+set role authenticated;
+
+-- ---- the boss rejects a new customer: its waiting prices are closed with it
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+do $$
+declare v uuid;
+begin
+  v := app.agent_add_customer('{"name":"TEST Price Diner","contact_person":"Ben","phone":"0917 000 0036","address":"36 Test St, Pasig"}');
+  perform app.agent_propose_prices(v, jsonb_build_array(jsonb_build_object('product_id', (select id from app.products where sku = 'ST-RIBEYE'), 'price', '470')));
+  perform set_config('sf.test_customer2', v::text, false);
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$
+declare v uuid := current_setting('sf.test_customer2')::uuid;
+begin
+  perform app.approve_customer(v, 'cod', null, false);
+  assert (select status = 'rejected' from app.customers where id = v), 'the boss rejects the customer';
+  assert (select count(*) = 1 from app.customer_price_requests where customer_id = v and status = 'rejected' and decided_at is not null), 'its waiting price is closed';
+  assert (select count(*) = 0 from app.customer_prices where customer_id = v), 'no special price is saved';
+end $$;
+
+-- ---- an agent who may not see prices cannot send any
+reset role;
+select set_config('request.jwt.claims','',false);
+update app.field_visibility set value = 'hidden' where role_key = 'agent' and field = 'ag_prices' and deleted_at is null;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+do $$
+declare v uuid := current_setting('sf.test_customer')::uuid; ok boolean := false;
+begin
+  begin perform app.agent_propose_prices(v, '[]');
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Not allowed.'; end;
+  assert ok, 'an agent with hidden prices cannot send discussed prices';
+  assert app.agent_price_requests(v) = '[]'::jsonb, 'and reads none';
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+do $$ begin
+  assert (select count(*) = 0 from app.notifications where not data ? 'tk'), 'notification without a text key';
+end $$;
+rollback;
+do $$ begin
+  assert (select count(*) = 0 from app.customers where name like 'TEST Price %'), 'discussed-price test rows are rolled back';
+end $$;
+select 'discussed prices OK' as result;
+
 -- 0031 guard: every database function that makes a notification gives each call a text key ('tk')
 do $$ declare r record; begin
   for r in select p.proname, (length(p.prosrc) - length(replace(p.prosrc, 'app.notify', ''))) / 10 as calls,

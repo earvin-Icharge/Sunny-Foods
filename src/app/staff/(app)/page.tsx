@@ -39,10 +39,14 @@ export default async function Dashboard() {
       (select count(*)::int from app.hr_discipline where deleted_at is null and signed_copy_path is null) as missing`;
     return r as unknown as { employees: number; missing: number };
   }) : null;
+  // discussed prices agents sent that wait for the boss (migration 0035): customers with at least one
+  const priceCustomers = can(user.perms, "customers", 5) ? await readAs(user, async (tx) => Number((await tx`
+    select count(distinct customer_id)::int as n from app.customer_price_requests where status = 'pending' and deleted_at is null`)[0].n)) : 0;
   // Driver = may see only their own deliveries (decided in the database; staff with no deliveries right are not drivers)
   const isDriver = d.driver;
   const approvals = [
     d.pending_customers ? { n: d.pending_customers, label: t("pendingCustomers"), href: "/staff/customers?status=pending" } : null,
+    priceCustomers ? { n: priceCustomers, label: t("pendingPrices"), href: "/staff/customers?prices=1" } : null,
     d.pending_proofs ? { n: d.pending_proofs, label: t("pendingProofs"), href: "/staff/payments" } : null,
     d.pending_deletes ? { n: d.pending_deletes, label: t("pendingDeletes"), href: "/staff/delete-requests" } : null,
     d.flagged_discounts ? { n: d.flagged_discounts, label: t("flaggedDiscounts"), href: "/staff/orders?flagged=1" } : null,

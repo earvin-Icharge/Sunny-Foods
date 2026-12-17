@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-16 · build v0.9.5 · branch `build/v1`
+Last updated: 2026-12-16 · build v0.9.6 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -313,6 +313,19 @@ Open questions / later:
 - Tests: smoke.sql (new Owner checks fail on 0033 alone), both clean-up checks, full run-all.sh t25–t43; new t43_live_bell.cjs fails on the old bell ("it carried no login: anonymous"); t27 checks the boss's language save in the agent app.
 - Still to prove on the real system: the bell at once on a real phone (needs one person logged in; steps given to Earvin), and the new-order sound.
 - Lessons review done: 2026-12-16, 2 new lessons (L-051, L-052); L-029 and L-038 archived (50 active).
+
+## Discussed prices: agent enters, boss approves, 2026-12-16 (v0.9.6)
+- Platforms: agent app + staff app (Android app + web). Website only, the app updates by itself. One database change: migration 0035.
+- Asked by Earvin: "For sales or agents that create customers. They can add the discussed price for each product in the price line first then for approval of boss account." His answers: only the boss approves; for new and existing customers; the boss approves, changes or rejects each price; agents only (the staff app keeps its own screens).
+- Found first: the app already had a special price per customer and product (Customers → a customer → Special prices, boss only). An approved discussed price is saved there, so orders, invoices and the ordering pages need no change.
+- Agent app: Add customer has one box per product (regular price shown) for the discussed price, optional. My customers → "Discussed prices" does the same for a customer he already has, and shows "waiting", "approved" or "not approved" per product. An emptied box takes a waiting price back. Agents whose prices are hidden in Master Control do not get the boxes.
+- Staff app: the customer page shows "Discussed prices — waiting for approval": regular price, what the customer pays now, the agent's price, a box with the price to approve, Approve / Reject per product, and Approve all. Only people with Customers level 5 (the boss) can decide; other staff see the list and "only the boss". A new customer with discussed prices can be approved or rejected only by the boss, after each price is decided. Home (to-do list) and the Customers list (banner, badge, filter) show what waits.
+- Nothing changes for orders until a price is approved. The boss is told on each send; the agent is told on each decision.
+- Also changed: the Suspend / Reactivate save now only moves a customer between Approved and Suspended (a hand-made request could have approved a new sign-up around the approval rules).
+- Database: table customer_price_requests (read rule for staff; written only by functions), agent_propose_prices, agent_price_requests, agent_price_waiting, decide_price_requests; approve_customer gets the "waits for the boss" block.
+- Tests: smoke.sql "discussed prices OK"; t44_discussed_prices.cjs (agent, office, boss, Chinese, 360 px); full run-all.sh t25–t44.
+- Not yet checked on a real phone by a real agent and the boss (steps given to Earvin).
+- Lessons review done: 2026-12-16 (0.9.6), 0 new lessons; one note added to L-051 (read a function's latest version from the database).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

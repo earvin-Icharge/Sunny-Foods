@@ -302,6 +302,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS read the latest definition of every helper a database rule calls, and ALWAYS test a rule about Owners as the boss inside each of the three apps; NEVER catch an error without logging it.
 - Check: smoke.sql "agent app / order app: the Owner saves his own language" and t27 "his language choice is saved" (both fail with 0033 alone).
 - Guard added 2026-12-16 (in the repo): those two tests; migration 0034.
+- Note 2026-12-16 (0.9.6): ALWAYS read a function's latest version from the loaded local database (pg_get_functiondef), not by searching the migration files: a search for the lower-case words missed the newer version written in capitals (0031). Caught before any code was written.
 
 ### L-052 · 2026-12-16 · Notification bell · [server]
 - What happened: On a freshly opened page the bell's live connection never started, since the first build: notifications showed up to 30 seconds late and the database logged "invalid column for filter user_id" 67 times a day. Found only by reading the database log.

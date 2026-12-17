@@ -30,5 +30,6 @@
   "specialHelp": "特价优先于价格表。留空则使用价格表。", "recentOrders": "最近订单",
   "employeeHelp": "创建一个享受员工价的门户账户，并与该职员关联。职员账户停用时会自动停止。",
   "staffMember": "职员", "chooseStaff": "选择职员…", "portalEmail": "订购门户使用的邮箱",
-  "portalEmailHint": "必须与职员登录邮箱不同（例如个人邮箱）。", "createEmployee": "创建员工账户", "openAccount": "打开账户"
+  "portalEmailHint": "必须与职员登录邮箱不同（例如个人邮箱）。", "createEmployee": "创建员工账户", "openAccount": "打开账户",
+  "priceRequestsTitle": "议定价格——等待批准", "priceRequestsHelp": "代理 {agent} 与客户议定了这些价格。请逐个批准、改填其他价格，或拒绝。批准的价格会成为该客户的特价。", "priceRequestsBossOnly": "只有老板可以批准这些价格。", "agentPrice": "代理报价", "paysNow": "现价", "priceToApprove": "批准的价格", "approveAll": "全部批准", "priceApprovedMsg": "价格已批准", "priceRejectedMsg": "价格未批准", "allApprovedMsg": "全部价格已批准", "decidePricesFirst": "请先处理上面每一个议定价格。", "waitsForBoss": "该客户有议定价格。只有老板可以批准或拒绝。", "pricesBanner": "有议定价格等待批准的客户：{n}", "pricesWaitingBadge": "价格待批"
 }

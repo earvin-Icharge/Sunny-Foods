@@ -359,6 +359,10 @@ Open questions / later:
 - Put live 2026-12-17: migration 0037 applied to the real database and read back (the 10 functions are the same as on the tested copy; 4 agents, all active, none locked). On the real system the change was applied as one block that checks the old versions first, adds the one check to each function from the database's own text, and checks the result (tried on a local copy first: every function equal to the copy loaded from the migration file). Commit 4a68137 is READY on Vercel; no errors in the Vercel log and none in the database log after the release.
 - Lessons review done: 2026-12-17 (0.9.8), 0 new lesson numbers; repeats recorded on L-051 (x2: list every caller of a helper; guard in smoke.sql) and L-042 (x3: open the address, do not look for the menu link; guard pageOpens). 50 active.
 
+## Real-system data change, 2026-12-17 (no app change)
+- Asked by Earvin: the screen name of one boss account was changed (the name shown in the app's menu and in the change history). Only the profile name changed; login address, password, access and every other record are as before. One all-or-nothing change that checked the old name first, tried on the local copy, then read back: 1 profile changed, the change history shows old and new name, still 4 active boss accounts.
+- Lessons review done: 2026-12-17 (data change), 0 new lesson numbers; one repeat recorded on L-027 (x5; guard: try-sql.sh --change). 50 active.
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|

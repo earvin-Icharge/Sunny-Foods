@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { asUser } from "@/lib/db";
-import { localName } from "@/lib/format";
+import { localName, nameWithWeight } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { requireAgent } from "../../../agent-context";
 import { AgentPricesForm } from "../../AgentPricesForm";
@@ -36,7 +36,7 @@ export default async function AgentCustomerPrices({ params }: { params: Promise<
   const rows: PriceRow[] = data.cat.map((p) => {
     const r = byProduct.get(p.id);
     return {
-      id: p.id, name: localName(p, locale), regular: p.regular_price, current: p.price,
+      id: p.id, name: nameWithWeight(localName(p, locale), p.pack_weight_g as number | null), regular: p.regular_price, current: p.price,
       pending: r?.status === "pending" ? Number(r.price) : null,
       last: r && r.status !== "pending" ? { status: r.status, price: Number(r.status === "approved" ? r.approved_price : r.price) } : null,
     };

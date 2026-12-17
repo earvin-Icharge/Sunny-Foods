@@ -9,7 +9,7 @@
 // Usage: SF_E2E_DIR=<work folder> SF_E2E_BASE=http://localhost:3100 node scripts/e2e/t48_free_sauce.cjs
 const fs = require("fs");
 const path = require("path");
-const { chromium, BASE, OUT, newContext, login, loginInLanguage, openExact, clickSave, fits360, localDb, ok, failures } = require("./lib.cjs");
+const { chromium, BASE, OUT, newContext, login, loginInLanguage, openExact, clickSave, fits360, localDb, preview, ok, failures } = require("./lib.cjs");
 if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(BASE)) throw new Error("t48 makes orders and changes stock: run it on the local test copy only.");
 const { sql: db, sqlAs: as, sqlTried: tried } = localDb();   // as(user, sql): run as a TEST login; tried(user, sql): try and undo
 
@@ -107,6 +107,10 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, name), fullP
       && Number(await row(office, BP).locator("[data-sauce-available]").getAttribute("data-sauce-available")) === freeBP,
       "Order page: after saving, the panel shows the saved number and still counts this order's own packs as available");
     await shot(office, "t48_order_saved.png");
+    // p1..p6: pictures for the preview page Earvin asked for (p1 after the app's "saved" message has gone)
+    await preview(office, office.locator('li[data-order-line="regular"]:visible').first(), "t48_p2_order_items.png", 560);
+    await office.locator("div.fixed.inset-x-0.bottom-20 > *").first().waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
+    await preview(office, section, "t48_p1_order_panel.png", 800);
 
     // change: fewer of one, one removed (the same line is changed, not a new one)
     const lineBefore = db(`select id from app.order_items where order_id = '${order}' and deleted_at is null and price_source = 'sauce' and product_id = '${BP}'`);
@@ -147,6 +151,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, name), fullP
       "Customer: the order shows the free sauce packs, with nothing to change");
     ok(await fits360(customer), "Customer order page fits 360 px");
     await shot(customer, "t48_customer_order.png");
+    await preview(customer, customer.locator('li[data-order-line="paid"]:visible').first(), "t48_p3_customer.png", 560);
     ok(tried(CUSTOMER_LOGIN, `select app.set_order_sauce('${order}', jsonb_build_array(jsonb_build_object('product_id', '${BP}', 'qty', 9)))`).includes("Not allowed."),
       "Customer: the database refuses a change to the sauce packs");
     const own = JSON.parse(as(CUSTOMER_LOGIN, `select app.place_order(jsonb_build_object('customer_id', '${CUSTOMER}', 'delivery_method', 'pickup',
@@ -173,6 +178,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, name), fullP
     ok(await fits360(office), "New order form fits 360 px");
     await office.locator("[data-sauce-section]:visible").scrollIntoViewIfNeeded();
     await shot(office, "t48_new_order_form.png");
+    await preview(office, office.locator("[data-sauce-section]:visible"), "t48_p4_new_order.png", 760);
     await Promise.all([
       office.waitForURL((u) => /^\/staff\/orders\/[0-9a-f-]{36}$/.test(u.pathname), { timeout: 30000 }),
       office.locator("[data-place-order]:visible").click(),
@@ -208,6 +214,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, name), fullP
       "Categories (boss): the box is already ticked for Sauces only, and Sauces carries the mark");
     await card.scrollIntoViewIfNeeded();
     await shot(boss, "t48_category_boss.png");
+    await preview(boss, card.locator('input[name="sort"]'), "t48_p5_category.png", 420);
     await openExact(office, "/staff/products/categories");
     await office.locator("details.card").first().waitFor({ timeout: 20000 });
     ok(await count(office, 'input[name="is_sauce"]') === 0 && await count(office, 'details.card form') > 0 && await count(office, "[data-sauce-category]") === 1,
@@ -257,6 +264,9 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, name), fullP
     ok(title.includes(words.sauceTitle) && fixed.every((x) => /[\u4e00-\u9fff]/.test(x) && !/[A-Za-z]{3,}/.test(x)), `The sauce panel is in Chinese ("${fixed.join(" | ")}")`);
     await zhSection.scrollIntoViewIfNeeded();
     await zh.screenshot({ path: path.join(OUT, "t48_panel_zh.png"), fullPage: false });
+    await zh.locator('[data-sauce-give="yes"]:visible').click();
+    await row(zh, MU).waitFor({ timeout: 20000 });
+    await preview(zh, zhSection, "t48_p6_panel_zh.png", 700);
   } catch (e) {
     ok(false, `t48 stopped: ${e.message}`);
   } finally {

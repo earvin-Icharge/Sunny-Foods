@@ -3,7 +3,7 @@ import type { SessionUser } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import type { Tx } from "@/lib/db";
 import { fieldOn } from "@/lib/perms";
-import { localName } from "@/lib/format";
+import { localName, packWeight } from "@/lib/format";
 import { publicUrl } from "@/lib/storage";
 import type { ProductOption } from "./OrderForm";
 import type { SauceOption } from "@/components/orders/SaucePicker";
@@ -25,7 +25,8 @@ export async function orderFormData(user: SessionUser, locale: string) {
     const [s] = await tx`select app.setting('time_windows') as tw`;
     const sauces = await sauceOptions(tx, locale);
     const products: ProductOption[] = prows.map((p) => ({
-      id: String(p.id), name: localName(p, locale), sku: String(p.sku), unit: String(p.unit), category: localName(p, locale, "category_name"),
+      id: String(p.id), name: localName(p, locale), sku: String(p.sku), unit: String(p.unit), weight: packWeight(p.pack_weight_g as number | null),
+      category: localName(p, locale, "category_name"),
       photo: publicUrl(p.photo_path as string | null), price: showPrice && p.default_price !== null ? Number(p.default_price) : null,
       stock: p.stock_qty === null || p.stock_qty === undefined ? null : Number(p.stock_qty), badge: String(p.stock_badge),
     }));

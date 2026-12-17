@@ -99,6 +99,14 @@ const formLocked = (form) => form.evaluate((f) => {
   return boxes.length > 0 && boxes.every((b) => b.matches(":disabled")) && f.querySelectorAll("button:not([type=button]):not(:disabled)").length === 0;
 });
 
+/** A picture for a preview page for Earvin: the phone screen (360 px) with `target` just under the app's top bar. */
+async function preview(page, target, file, height = 780) {
+  await page.setViewportSize({ width: 360, height });
+  await target.evaluate((el) => window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 96)));
+  await page.screenshot({ path: path.join(OUT, file), fullPage: false });
+  await page.setViewportSize({ width: 360, height: 780 });
+}
+
 /** LOCAL TEST COPY ONLY. SQL helpers for tests that must act as a TEST login in the database itself
  *  (guard, lesson L-042 repeat 4: one proven helper instead of a new one per test).
  *  sql(q): runs as the database owner, answers the text.
@@ -127,4 +135,4 @@ let fails = 0;
 const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"} ${msg}`); if (!cond) fails++; };
 const failures = () => fails;
 
-module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, pageOpens, clickTo, clickSave, fits360, formLocked, localDb, ok, failures };
+module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, pageOpens, clickTo, clickSave, fits360, formLocked, localDb, preview, ok, failures };

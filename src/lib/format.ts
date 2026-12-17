@@ -37,6 +37,20 @@ export function todayManila(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: TZ });
 }
 
+/** A pack weight (saved in grams) for people: "500 g", "1 kg", "1.5 kg". Null when no weight is saved. */
+export function packWeight(grams: number | string | null | undefined): string | null {
+  if (grams === null || grams === undefined || grams === "") return null;
+  const g = Number(grams);
+  if (!Number.isFinite(g) || g <= 0) return null;
+  return g >= 1000 ? `${Number((g / 1000).toFixed(3))} kg` : `${Number(g.toFixed(2))} g`;
+}
+
+/** A product name with its pack weight, so the same product in two weights can be told apart: "Wagyu-Style Cubes · 1 kg". */
+export function nameWithWeight(name: string, grams: number | string | null | undefined): string {
+  const w = packWeight(grams);
+  return w ? `${name} · ${w}` : name;
+}
+
 /** Pick the product/category name in the user's language (fallback English). */
 export function localName(row: Record<string, unknown> | null | undefined, locale: string, base = "name"): string {
   if (!row) return "";

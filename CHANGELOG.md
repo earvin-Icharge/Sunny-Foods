@@ -2,6 +2,11 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.10.1 — 2026-12-17
+- Products: each product now shows its pack weight beside the price (for example "500 g" or "1 kg"), so the same product in two pack sizes can be told apart and the price compared with the weight. Staff app: Products, New order and Edit order, Stock, Stock in and Adjust, Prices, a customer's special prices and discussed prices, Vouchers and Commission rules. Agent app: the discussed-price boxes.
+- The shop for customers and agents already showed the weight; a pack of 1,000 grams or more now reads in kilos ("1 kg" instead of "1000 g").
+- The weight comes from "Pack weight (grams)" on the product's page. A product with no weight saved shows none.
+
 ## 0.10.0 — 2026-12-17
 - Orders: office staff can give free sauce packs with an order. On the order's page in the staff app, the new part "Free sauce packs" has two choices, "No sauce" and "Give sauce packs"; when giving, type how many packs of each sauce. The same part is in the "New order" and "Edit order" forms. Packs can be given, changed or removed while the order is New or Confirmed.
 - The packs are free: the order's total, VAT and agent commission do not change. They are counted from the sauce stock: held as soon as they are saved, listed on the picking list, and taken out of stock when the order is packed. The part shows each sauce's free stock and warns when the number typed is higher.

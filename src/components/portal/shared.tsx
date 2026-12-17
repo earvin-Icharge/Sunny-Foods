@@ -1,6 +1,6 @@
 "use client";
 import { useLocale, useTranslations } from "next-intl";
-import { localName } from "@/lib/format";
+import { localName, packWeight } from "@/lib/format";
 
 export type CatalogItem = {
   id: string; sku: string; name: string; name_zh_hans?: string | null; name_zh_hant?: string | null; name_tl?: string | null;
@@ -24,7 +24,8 @@ export function ProductPhoto({ url, className = "h-full w-full" }: { url: string
 
 export function packLabel(p: { unit: string; pack_weight_g: number | null }, t: (k: string) => string) {
   const unit = t(`unit_${p.unit}`);
-  return p.pack_weight_g ? `${unit} · ${Number(p.pack_weight_g)} g` : unit;
+  const weight = packWeight(p.pack_weight_g);
+  return weight ? `${unit} · ${weight}` : unit;
 }
 
 const STEPS = ["new", "confirmed", "packing", "out_for_delivery", "delivered"] as const;

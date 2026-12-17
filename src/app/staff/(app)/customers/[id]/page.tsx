@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { can, fieldOn } from "@/lib/perms";
-import { date, localName, peso } from "@/lib/format";
+import { date, localName, nameWithWeight, peso } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { OwnRecordCard } from "@/components/boss/OwnRecordCard";
@@ -27,14 +27,14 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
     const tiers = showPrice ? await tx`select id, name from app.price_tiers where deleted_at is null and active and key <> 'regular' order by name` : [];
     const agents = isBoss ? await tx`select id, name, type from app.agents where deleted_at is null and status = 'active' order by name` : [];
     const prices = isBoss && showPrice ? await tx`
-      select p.id, p.name, p.name_zh_hans, p.name_zh_hant, p.name_tl, p.default_price,
+      select p.id, p.name, p.name_zh_hans, p.name_zh_hant, p.name_tl, p.pack_weight_g, p.default_price,
         (select pf.unit_price from app.price_for(${id}::uuid, p.id) pf) as effective,
         (select cp.price from app.customer_prices cp where cp.customer_id = ${id} and cp.product_id = p.id and cp.deleted_at is null) as special,
         (select pf.source from app.price_for(${id}::uuid, p.id) pf) as source
       from app.products p where p.deleted_at is null and p.archived_at is null order by p.name` : [];
     // discussed prices an agent sent that still wait for the boss (migration 0035); staff who may not read agents get no name
     const priceReqs = showPrice ? await tx`
-      select r.id, r.price, a.name as agent_name, p.name, p.name_zh_hans, p.name_zh_hant, p.name_tl, p.default_price,
+      select r.id, r.price, a.name as agent_name, p.name, p.name_zh_hans, p.name_zh_hant, p.name_tl, p.pack_weight_g, p.default_price,
         (select pf.unit_price from app.price_for(${id}::uuid, p.id) pf) as current
       from app.customer_price_requests r join app.products p on p.id = r.product_id left join app.agents a on a.id = r.agent_id
       where r.customer_id = ${id} and r.status = 'pending' and r.deleted_at is null order by p.name` : [];
@@ -43,7 +43,7 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
     const addresses = await tx`select * from app.customer_addresses where customer_id = ${id} and deleted_at is null order by is_default desc, label`;
     const limits = c.is_employee_account ? await tx`select l.id, l.monthly_amount, l.monthly_packs, p.name as product from app.employee_limits l
       left join app.products p on p.id = l.product_id where l.customer_id = ${id} and l.deleted_at is null order by p.name nulls first` : [];
-    const products = c.is_employee_account ? await tx`select id, name from app.products where deleted_at is null and active order by name` : [];
+    const products = c.is_employee_account ? await tx`select id, name, pack_weight_g from app.products where deleted_at is null and active order by name` : [];
     const orders = can(user.perms, "orders") ? await tx`select id, order_no, status, payment_status, total, created_at from app.v_orders
       where customer_id = ${id} and deleted_at is null order by created_at desc limit 10` : [];
     const [staff] = c.employee_profile_id ? await tx`select full_name, active from app.profiles where id = ${c.employee_profile_id as string}` : [];
@@ -67,7 +67,7 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
       {data.priceReqs.length > 0 && (
         <PriceRequests customerId={id} canDecide={isBoss}
           agent={[...new Set(data.priceReqs.map((r) => String(r.agent_name ?? c.agent_name ?? "")))].filter(Boolean).join(", ")}
-          rows={data.priceReqs.map((r) => ({ id: String(r.id), name: localName(r, locale), regular: r.default_price as number | null,
+          rows={data.priceReqs.map((r) => ({ id: String(r.id), name: nameWithWeight(localName(r, locale), r.pack_weight_g as number | null), regular: r.default_price as number | null,
             current: r.current as number | null, asked: Number(r.price) }))} />
       )}
 
@@ -118,7 +118,7 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
           <h2 className="mb-2 text-xl font-bold">{t("employeeLimits")}</h2>
           <EmployeeLimits customerId={id} canEdit={isBoss}
             rows={data.limits.map((l) => ({ id: String(l.id), product: (l.product as string) ?? null, amount: l.monthly_amount as number | null, packs: l.monthly_packs as number | null }))}
-            products={data.products.map((p) => ({ id: String(p.id), name: String(p.name) }))} />
+            products={data.products.map((p) => ({ id: String(p.id), name: nameWithWeight(String(p.name), p.pack_weight_g as number | null) }))} />
         </section>
       )}
 
@@ -126,7 +126,7 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
         <section className="mt-8">
           <h2 className="mb-2 text-xl font-bold">{t("specialPrices")}</h2>
           <SpecialPrices customerId={id} rows={data.prices.map((p) => ({
-            productId: String(p.id), name: localName(p, locale), regular: p.default_price as number,
+            productId: String(p.id), name: nameWithWeight(localName(p, locale), p.pack_weight_g as number | null), regular: p.default_price as number,
             tier: p.source === "special" ? null : (p.effective as number), special: p.special === null ? null : Number(p.special),
           }))} />
         </section>

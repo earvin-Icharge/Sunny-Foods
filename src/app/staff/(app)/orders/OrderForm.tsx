@@ -12,7 +12,7 @@ import { peso, qty as fmtQty } from "@/lib/format";
 import { customerOptions, editOrder, placeOrder, quoteOrder, type OrderInput } from "./actions";
 import { ErrorList } from "./ErrorList";
 
-export type ProductOption = { id: string; name: string; sku: string; unit: string; category: string; photo: string | null; price: number | null; stock: number | null; badge: string };
+export type ProductOption = { id: string; name: string; sku: string; unit: string; weight: string | null; category: string; photo: string | null; price: number | null; stock: number | null; badge: string };
 type CustomerOpt = { id: string; name: string; status: string };
 type Quote = {
   ok?: boolean; hidden?: boolean; subtotal?: number; delivery_fee?: number; vatable_sales?: number; vat_exempt_sales?: number; vat_amount?: number; total?: number;
@@ -163,6 +163,7 @@ export function OrderForm({ mode, orderId, customers, products, sauces, timeWind
                       <div className="text-xs text-brown/60">{p.sku} · {p.unit}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                         {showPrice && p.price !== null && <span className="font-semibold">{peso(p.price)}</span>}
+                        {p.weight && <span data-pack-weight={p.weight} className="rounded bg-white px-2 font-semibold ring-1 ring-brown/10">{p.weight}</span>}
                         {p.stock !== null ? <span className="text-brown/70">{t("inStock")}: {fmtQty(p.stock)}</span> : <StatusBadge kind="stock" status={p.badge} />}
                       </div>
                     </div>

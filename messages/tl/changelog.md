@@ -1,3 +1,8 @@
+## 0.10.1 — 2026-12-17
+- Mga produkto: makikita na ngayon ang timbang ng pack sa tabi ng presyo ng bawat produkto (halimbawa "500 g" o "1 kg"), kaya madaling makilala ang parehong produkto na magkaiba ang laki ng pack at maikumpara ang presyo sa timbang. Staff app: Produkto, Bagong order at I-edit ang order, Stock, Stock in at I-adjust, Presyo, special na presyo at napag-usapang presyo ng customer, Voucher at Patakaran sa komisyon. Agent app: mga kahon ng napag-usapang presyo.
+- Dati nang ipinapakita ang timbang sa shop ng customer at ng agent; kapag 1,000 gramo o higit pa ang pack, kilo na ang nakasulat ("1 kg" sa halip na "1000 g").
+- Galing ang timbang sa "Timbang ng pack (gramo)" sa page ng produkto. Walang ipinapakitang timbang kapag walang naka-save.
+
 ## 0.10.0 — 2026-12-17
 - Mga order: puwede nang magbigay ang staff sa opisina ng libreng sauce kasama ng order. Sa page ng order sa staff app, may bagong bahagi na "Libreng sauce" na may dalawang pagpipilian, "Walang sauce" at "Magbigay ng sauce"; kapag magbibigay, i-type kung ilang pakete ng bawat sauce. Nasa form din ng "Bagong order" at "I-edit ang order" ang parehong bahagi. Puwedeng magbigay, magbago o mag-alis ng sauce habang Bago o Nakumpirma ang order.
 - Libre ang mga pakete: hindi nagbabago ang total ng order, ang VAT at ang komisyon ng agent. Binibilang ang mga ito mula sa stock ng sauce: naka-reserve agad pagka-save, nasa picking list, at ibinabawas sa stock kapag na-pack ang order. Ipinapakita ng bahagi ang available na stock ng bawat sauce at nagbababala kapag mas mataas ang na-type na bilang.

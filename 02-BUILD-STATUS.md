@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-17 · build v0.10.0 · branch `build/v1`
+Last updated: 2026-12-17 · build v0.10.1 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -394,6 +394,18 @@ Open questions / later:
 - Put live 2026-12-17: migration 0039 applied to the real database as one block that checks the old state first and the new one after, and read back in a separate call (the 8 changed or new functions are the same as on the tested copy; only the Sauces category is marked; the Owner-only rule is attached; no sauce line exists yet). Website: commit 6e3e031, Vercel READY; no app errors and no database errors after the release.
 - Not checked: a real phone (checked at 360 px on the local copy with the test logins).
 - Lessons review done: 2026-12-17 (0.10.0), 0 new lesson numbers; repeats and notes recorded on L-047 (test set-up used a customer an earlier test suspends; guard: set-up check in the test), L-030 (local build started before the code was finished; guard in start.sh) and L-042 (x4: new test helper not tried by hand; guard localDb). 50 active.
+
+## Pack weight beside the price, 2026-12-17 (v0.10.1)
+- Platforms: staff app, agent app and order app (Android app + web). Website only, the app updates by itself. No database change.
+- Asked by Earvin: "Update the pictures on the products page. There are items that are same product just different in weight. Maybe we can show the weight of the product in the product page to correlate the price and the weight of the product." Also: a preview page of the free sauce packs screens (published as a private page; its pictures come from browser test t48).
+- Weight: every product list where a product is chosen or priced now shows the pack weight ("500 g", "1 kg", "1.5 kg"; from 1,000 grams in kilos). Staff app: Products (beside the price), New order and Edit order cards, Stock list, Stock in and Adjust pickers, Prices (tier grid), a customer's special prices, discussed prices and employee limits, Vouchers, Commission rules. Agent app: discussed-price boxes. Order app and agent shop: already showed the weight; now "1 kg" instead of "1000 g". One shared formatter (packWeight / nameWithWeight in src/lib/format.ts). A product with no weight saved shows none.
+- Not changed: order lines, the packing list, receipts and reports still show the product name and code only (the weight is not saved on an order line). Offered to Earvin as a next step.
+- Pictures, real-system data change: "Wagyu-Style Cubes" exists twice (500 g with a picture, 1 kg without). The 1 kg product now uses the same picture. One all-or-nothing change that checked the state first, tried on a local copy, then read back: 1 product changed, nothing else. Still without a picture: "Beef YAKINIKU SLAB" (no same-named product; asked Earvin which picture to use).
+- Seen in the real product list and told to Earvin (not changed): Beef YAKINIKU SLAB is saved as 3,000 g at ₱490 while Yakiniku sliced is 1,000 g at ₱510; Mushroom Gravy has no weight and price 0; two product codes are typed as names.
+- Spec: not changed.
+- Tests: new browser test t49 (weights on the Products page, New order form, stock list, Stock in picker, agent price boxes, customer's shop; none when no weight; 360 px); the whole browser set passes on a fresh copy; build, lint and types pass.
+- Not checked: a real phone.
+- Lessons review done: 2026-12-17 (0.10.1), no new lessons. 50 active.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

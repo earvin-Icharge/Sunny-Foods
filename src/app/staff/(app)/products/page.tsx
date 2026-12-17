@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { can, fieldOn } from "@/lib/perms";
-import { localName, peso, qty } from "@/lib/format";
+import { localName, packWeight, peso, qty } from "@/lib/format";
 import { publicUrl } from "@/lib/storage";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -41,8 +41,9 @@ export default async function ProductsPage({ searchParams }: PageProps<"/staff/p
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((p) => {
             const photo = publicUrl(p.photo_path as string | null);
+            const weight = packWeight(p.pack_weight_g as number | null);
             return (
-              <Link key={String(p.id)} href={`/staff/products/${p.id}`} className="card flex gap-3 hover:ring-sunny/40">
+              <Link key={String(p.id)} href={`/staff/products/${p.id}`} data-product-row={String(p.sku)} className="card flex gap-3 hover:ring-sunny/40">
                 <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-cream">
                   {photo ? <Image src={photo} alt="" fill sizes="80px" className="object-cover" /> : <span className="flex h-full items-center justify-center text-3xl">🥩</span>}
                 </div>
@@ -51,6 +52,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/staff/p
                   <div className="text-xs text-brown/60">{String(p.sku)} · {localName(p, locale, "category_name")}</div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                     {fieldOn(user.perms, "price") && <span className="font-semibold">{peso(p.default_price as number)}</span>}
+                    {weight && <span data-pack-weight={weight} className="rounded bg-cream px-2 font-semibold">{weight}</span>}
                     {fieldOn(user.perms, "stock_qty") ? <span>{t("stock")}: {qty(p.stock_qty as number)}</span> : <StatusBadge kind="stock" status={String(p.stock_badge)} />}
                     {p.vat_type === "exempt" ? <span className="rounded bg-gold/20 px-2 text-xs">{t("noVatShort")}</span> : <span className="rounded bg-brown/10 px-2 text-xs">{t("vatShort")}</span>}
                     {p.archived_at ? <span className="rounded bg-brown/10 px-2 text-xs">{t("archived")}</span> : null}

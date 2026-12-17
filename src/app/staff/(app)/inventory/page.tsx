@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { can, fieldOn } from "@/lib/perms";
-import { dateTime, localName, qty } from "@/lib/format";
+import { dateTime, localName, nameWithWeight, qty } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { InventoryTabs } from "./InventoryTabs";
@@ -21,7 +21,7 @@ export default async function InventoryPage() {
   const showQty = fieldOn(user.perms, "stock_qty");
   const isBoss = can(user.perms, "inventory", 5);
   const data = await readAs(user, async (tx) => {
-    const products = await tx`select id, sku, name, name_zh_hans, name_zh_hant, name_tl, unit, storage, low_stock_level, stock_qty, stock_badge,
+    const products = await tx`select id, sku, name, name_zh_hans, name_zh_hant, name_tl, unit, pack_weight_g, storage, low_stock_level, stock_qty, stock_badge,
         app.product_reserved(id) as reserved
       from app.v_products where deleted_at is null and archived_at is null order by category_name nulls last, name`;
     const materials = await tx`select id, code, name, name_zh_hans, name_zh_hant, name_tl, unit, low_stock_level,
@@ -65,7 +65,7 @@ export default async function InventoryPage() {
           <tbody>
             {data.products.map((p) => (
               <tr key={String(p.id)}>
-                <td><Link href={`/staff/inventory/batches?product=${p.id}`} className="font-semibold">{localName(p, locale)}</Link><div className="text-xs text-brown/60">{String(p.sku)}</div></td>
+                <td><Link href={`/staff/inventory/batches?product=${p.id}`} className="font-semibold">{nameWithWeight(localName(p, locale), p.pack_weight_g as number | null)}</Link><div className="text-xs text-brown/60">{String(p.sku)}</div></td>
                 <td>{t(`storage_${p.storage}`)}</td>
                 <td className="text-right">{showQty
                   ? <span className={p.stock_badge !== "available" ? "font-bold text-st-problem" : "font-semibold"}>{qty(p.stock_qty as number)} {String(p.unit)}</span>

@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { can, fieldOn } from "@/lib/perms";
-import { date, peso } from "@/lib/format";
+import { date, nameWithWeight, peso } from "@/lib/format";
 import { PageHeader, Stat } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AuditHistory } from "@/components/ui/AuditHistory";
@@ -56,13 +56,13 @@ export default async function AgentPage({ params, searchParams }: PageProps<"/st
     const rules = showRates && tab === "rules" ? await tx`select r.*, p.name as product_name, c.name as category_name from app.commission_rules r
       left join app.products p on p.id = r.product_id left join app.categories c on c.id = r.category_id
       where r.agent_id = ${id} and r.deleted_at is null order by r.scope, r.min_monthly_sales nulls first` : [];
-    const products = tab === "rules" ? await tx`select id, name from app.products where deleted_at is null order by name` : [];
+    const products = tab === "rules" ? await tx`select id, name, pack_weight_g from app.products where deleted_at is null order by name` : [];
     const categories = tab === "rules" ? await tx`select id, name from app.categories where deleted_at is null order by sort` : [];
     return { a, links, current, commissions, adjustments, payouts, targets, settlements, sum, orders, allCustomers, otherAgents, roles, teams, rules, products, categories };
   });
   if (!d) notFound();
   const { a } = d;
-  const opts = (rows: Record<string, unknown>[]) => rows.map((r) => ({ id: String(r.id), name: String(r.name) }));
+  const opts = (rows: Record<string, unknown>[]) => rows.map((r) => ({ id: String(r.id), name: nameWithWeight(String(r.name), r.pack_weight_g as number | null) }));
   return (
     <>
       <PageHeader title={String(a.name)} subtitle={<>{t(`type_${a.type}`)} · {String(a.referral_code)} · <StatusBadge kind="generic" status={String(a.status)} /></>}

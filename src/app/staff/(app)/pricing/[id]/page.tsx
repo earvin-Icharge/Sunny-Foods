@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
-import { localName } from "@/lib/format";
+import { localName, nameWithWeight } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AuditHistory } from "@/components/ui/AuditHistory";
 import { TierPriceGrid } from "./TierPriceGrid";
@@ -15,7 +15,7 @@ export default async function TierPage({ params }: PageProps<"/staff/pricing/[id
   const data = await readAs(user, async (tx) => {
     const [tier] = await tx`select * from app.price_tiers where id = ${id} and deleted_at is null`;
     if (!tier) return null;
-    const rows = await tx`select p.id, p.sku, p.name, p.name_zh_hans, p.name_zh_hant, p.name_tl, p.default_price,
+    const rows = await tx`select p.id, p.sku, p.name, p.name_zh_hans, p.name_zh_hant, p.name_tl, p.pack_weight_g, p.default_price,
         (select tp.price from app.tier_prices tp where tp.tier_id = ${id} and tp.product_id = p.id and tp.deleted_at is null) as price
       from app.products p where p.deleted_at is null and p.archived_at is null order by p.name`;
     return { tier, rows };
@@ -26,7 +26,7 @@ export default async function TierPage({ params }: PageProps<"/staff/pricing/[id
     <>
       <PageHeader title={String(data.tier.name)} subtitle={data.tier.kind === "percent" ? t("gridHelpPercent", { n: pct }) : t("gridHelpFixed")} back="/staff/pricing" />
       <TierPriceGrid tierId={id} rows={data.rows.map((r) => ({
-        productId: String(r.id), name: `${localName(r, locale)} (${r.sku})`, regular: Number(r.default_price),
+        productId: String(r.id), name: `${nameWithWeight(localName(r, locale), r.pack_weight_g as number | null)} (${r.sku})`, regular: Number(r.default_price),
         fromPercent: pct > 0 ? Math.round(Number(r.default_price) * (1 - pct / 100) * 100) / 100 : null,
         price: r.price === null ? null : Number(r.price),
       }))} />

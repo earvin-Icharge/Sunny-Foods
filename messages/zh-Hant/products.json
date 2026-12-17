@@ -59,5 +59,6 @@
   "lowStock": "庫存不足",
   "inStock": "有庫存",
   "productCount": "{n} 項產品",
+  "categorySauce": "免費醬料包", "categorySauceHint": "職員可以隨訂單免費贈送此類別的產品。只有老闆可以更改。",
   "categoryVatHint": "此類別新產品的預設增值稅類型。每項產品保留各自的增值稅類型。"
 }

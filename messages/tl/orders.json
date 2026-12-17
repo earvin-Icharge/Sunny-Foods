@@ -1,4 +1,5 @@
 {
+  "sauceAvailable": "Available na stock: {n}", "sauceShort": "Kulang ang stock: {n} lang ang available", "sauceTitle": "Libreng sauce", "sauceHelp": "Libre kasama ng order na ito. Kinukuha ang mga pakete sa stock ng sauce.", "sauceNo": "Walang sauce", "sauceYes": "Magbigay ng sauce", "sauceTotal": "Mga pakete ng sauce na ibibigay: {n}", "sauceSaved": "Na-save ang sauce",
   "overdueBadge": "Overdue na customer", "payFirstBadge": "Bayad muna", "orderedQty": "In-order", "overdueFlagged": "May overdue na bayarin ang customer na ito at nag-order ulit nang credit. Para sa review ng boss.", "payFirstNotice": "Bayad muna: i-pack at i-abot lang ang order na ito kapag na-verify na ang bayad.", "rebilledNotice": "Iba ang na-pack na dami sa in-order. Ang total ay ayon na sa na-pack.",
   "title": "Mga order", "newOrder": "Bagong order", "editOrder": "I-edit ang order", "editHelp": "Sasabihan ang customer sa anumang pagbabagong ise-save mo.",
   "active": "Bukas", "all": "Lahat", "searchOrders": "Hanapin ang order no. o customer", "deliveryDate": "Petsa ng delivery", "pickupDate": "Petsa ng pickup",
@@ -23,6 +24,7 @@
   "summary": "Buod ng order", "addProducts": "Magdagdag ng produkto para makita ang presyo.", "placeOrder": "Mag-order",
   "orderUpdated": "Na-update ang order — naabisuhan ang customer", "orderPlaced": "Na-place ang order {no}", "fixThese": "Pakiayos:",
   "errors": {
+    "sauce_not_allowed": "Staff sa opisina lang ang puwedeng magbigay ng libreng sauce.", "sauce_product_invalid": "May produktong hindi puwedeng ibigay bilang libreng sauce.", "sauce_qty_invalid": "Mag-type ng buong bilang ng pakete (1 o higit pa).", "sauce_qty_missing": "I-type kung ilang pakete ng sauce ang ibibigay, o piliin ang Walang sauce.",
     "customer_not_found": "Hindi nakita ang customer.", "no_items": "Magdagdag ng kahit isang produkto.", "product_unavailable": "Hindi puwedeng i-order ang {name} ngayon.",
     "manual_discount_not_allowed": "Hindi ka puwedeng magbigay ng manual discount.", "manual_discount_reason_required": "Isulat ang dahilan ng manual discount.",
     "customer_not_approved": "Hindi pa aprubado ang customer na ito. Aprubahan muna ang customer.", "min_order": "Kulang ang order sa minimum na halaga ({min}).",

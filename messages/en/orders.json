@@ -1,4 +1,5 @@
 {
+  "sauceAvailable": "Available: {n}", "sauceShort": "Not enough stock: only {n} available", "sauceTitle": "Free sauce packs", "sauceHelp": "Free with this order. The packs come out of the sauce stock.", "sauceNo": "No sauce", "sauceYes": "Give sauce packs", "sauceTotal": "Sauce packs to give: {n}", "sauceSaved": "Sauce packs saved",
   "overdueBadge": "Overdue customer", "payFirstBadge": "Pay first", "orderedQty": "Ordered", "overdueFlagged": "This customer has an overdue bill and ordered on credit again. For the boss to review.", "payFirstNotice": "Payment first: pack and hand over this order only after the payment is verified.", "rebilledNotice": "The packed quantity was different from the order. The total now follows what was packed.",
   "title": "Orders", "newOrder": "New order", "editOrder": "Edit order", "editHelp": "The customer is told about any change you save.",
   "active": "Open", "all": "All", "searchOrders": "Search order no. or customer", "deliveryDate": "Delivery date", "pickupDate": "Pickup date",
@@ -23,6 +24,7 @@
   "summary": "Order summary", "addProducts": "Add products to see the price.", "placeOrder": "Place order",
   "orderUpdated": "Order updated — customer notified", "orderPlaced": "Order {no} placed", "fixThese": "Please fix:",
   "errors": {
+    "sauce_not_allowed": "Only office staff can give free sauce packs.", "sauce_product_invalid": "One of these products cannot be given as a free sauce pack.", "sauce_qty_invalid": "Type a whole number of packs (1 or more).", "sauce_qty_missing": "Type how many sauce packs to give, or choose No sauce.",
     "customer_not_found": "Customer not found.", "no_items": "Add at least one product.", "product_unavailable": "{name} cannot be ordered right now.",
     "manual_discount_not_allowed": "You cannot give a manual discount.", "manual_discount_reason_required": "Write the reason for the manual discount.",
     "customer_not_approved": "This customer is not approved yet. Approve the customer first.", "min_order": "Order is below the minimum amount ({min}).",

@@ -1,4 +1,5 @@
 {
+  "sauceAvailable": "可用库存：{n}", "sauceShort": "库存不足，只有 {n} 可用", "sauceTitle": "免费酱料包", "sauceHelp": "随此订单免费赠送。酱料包从酱料库存中扣除。", "sauceNo": "不送酱料", "sauceYes": "赠送酱料包", "sauceTotal": "赠送酱料包：{n} 包", "sauceSaved": "酱料包已保存",
   "overdueBadge": "逾期客户", "payFirstBadge": "先付款", "orderedQty": "订购", "overdueFlagged": "此客户有逾期账单，又以赊账方式下单。请老板审核。", "payFirstNotice": "先付款：付款确认后才可包装和交付此订单。", "rebilledNotice": "包装数量与订单不同。总额已按实际包装数量计算。",
   "title": "订单", "newOrder": "新订单", "editOrder": "编辑订单", "editHelp": "您保存的任何修改都会通知客户。",
   "active": "进行中", "all": "全部", "searchOrders": "搜索订单号或客户", "deliveryDate": "送货日期", "pickupDate": "自提日期",
@@ -23,6 +24,7 @@
   "summary": "订单摘要", "addProducts": "添加产品后显示价格。", "placeOrder": "提交订单",
   "orderUpdated": "订单已更新——已通知客户", "orderPlaced": "订单 {no} 已提交", "fixThese": "请修正：",
   "errors": {
+    "sauce_not_allowed": "只有办公室职员可以赠送免费酱料包。", "sauce_product_invalid": "其中有产品不能作为免费酱料包赠送。", "sauce_qty_invalid": "请输入整数包数（1 或以上）。", "sauce_qty_missing": "请输入要赠送的酱料包数量，或选择“不送酱料”。",
     "customer_not_found": "找不到客户。", "no_items": "请至少添加一个产品。", "product_unavailable": "{name} 目前无法订购。",
     "manual_discount_not_allowed": "您不能给手动折扣。", "manual_discount_reason_required": "请填写手动折扣的原因。",
     "customer_not_approved": "此客户尚未获批。请先批准客户。", "min_order": "订单低于最低金额（{min}）。",

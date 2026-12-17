@@ -59,5 +59,6 @@
   "lowStock": "Mababa ang stock",
   "inStock": "May stock",
   "productCount": "{n} produkto",
+  "categorySauce": "Libreng sauce", "categorySauceHint": "Puwedeng ibigay ng staff nang libre kasama ng order ang mga produkto ng kategoryang ito. Ang Owner lang ang puwedeng magbago nito.",
   "categoryVatHint": "Default na uri ng VAT para sa mga bagong produkto sa kategoryang ito. Kanya-kanyang VAT type ang bawat produkto."
 }

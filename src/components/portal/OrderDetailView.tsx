@@ -88,7 +88,7 @@ export function OrderDetailView({ id, placed }: { id: string; placed?: boolean }
       <section className="card">
         <ul className="grid gap-3">
           {d.items.map((i) => (
-            <li key={i.id} className="flex items-center gap-3">
+            <li key={i.id} data-order-line={i.is_free ? "free" : "paid"} className="flex items-center gap-3">
               <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl"><ProductPhoto url={i.photo_url} /></div>
               <div className="min-w-0 flex-1">
                 <div className="font-semibold">{name(i, "product_name") || i.product_name} {i.is_free && <span className="rounded bg-st-ok/15 px-1.5 text-xs text-st-ok">{tb("freeItem")}</span>}</div>

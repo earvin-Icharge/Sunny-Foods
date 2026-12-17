@@ -76,11 +76,13 @@ export async function saveMaterial(id: string | null, fd: FormData) {
 }
 
 export async function saveCategory(id: string | null, fd: FormData) {
-  return runAction({ area: "internal", module: "products", level: id ? 3 : 2, revalidate: ["/staff/products"] }, async (tx) => {
-    const row = {
+  return runAction({ area: "internal", module: "products", level: id ? 3 : 2, revalidate: ["/staff/products"] }, async (tx, u) => {
+    const row: Record<string, unknown> = {
       name: str(fd, "name"), name_zh_hans: str(fd, "name_zh_hans"), name_zh_hant: str(fd, "name_zh_hant"), name_tl: str(fd, "name_tl"),
       sort: num(fd, "sort") ?? 100, vat_type: str(fd, "vat_type") ?? "vatable",
     };
+    // "given free as sauce packs": only the Owner's form has this box (the database refuses anyone else)
+    if (u.roleKey === "owner" && fd.has("is_sauce_shown")) row.is_sauce = fd.get("is_sauce") === "on";
     if (!row.name) throw new UserError("Name is required.");
     if (id) { await tx`update app.categories set ${tx(row)} where id = ${id}`; return id; }
     const [r] = await tx`insert into app.categories ${tx(row)} returning id`;

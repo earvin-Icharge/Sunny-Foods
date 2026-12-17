@@ -18,7 +18,7 @@ export default async function NewOrderPage({ searchParams }: PageProps<"/staff/o
   return (
     <>
       <PageHeader title={t("newOrder")} back="/staff/orders" />
-      <OrderForm mode="new" customers={d.customers} products={d.products} timeWindows={d.timeWindows} showPrice={d.showPrice}
+      <OrderForm mode="new" customers={d.customers} products={d.products} sauces={d.sauces} timeWindows={d.timeWindows} showPrice={d.showPrice}
         canManualDiscount={can(user.perms, "orders", 2)} initial={{ customer_id: typeof sp.customer === "string" ? sp.customer : undefined }} />
     </>
   );

@@ -1992,6 +1992,255 @@ select set_config('request.jwt.claims','',false);
 rollback;
 select 'own access OK' as result;
 
+-- =====================================================================
+-- 0039 Free sauce packs on an order (0.10.0).
+--   Users: 01 Owner, 02 Office, 03 Warehouse, 30 customer login of Flow Cafe, 07 agent Maria (Flow Cafe is her customer).
+--   (Cafe Uno cannot be used here: an earlier block removes its personal data and suspends it.)
+--   Every product costs 1,000 in this file, the sauces too: a given sauce pack must still add 0 to the order.
+--   Expected amounts are compared with a twin order without sauce, never typed (lesson L-047).
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+update app.app_settings set value = '0' where key = 'min_order_amount';
+update app.agents set status = 'active', referral_active = true, portal_locked_at = null where id = 'a0000000-0000-0000-0000-000000000002';
+do $$ begin
+  assert (select status = 'approved' and deleted_at is null from app.customers where id = 'c0000000-0000-0000-0000-000000000030')
+     and exists (select 1 from app.agent_customers where customer_id = 'c0000000-0000-0000-0000-000000000030' and agent_id = 'a0000000-0000-0000-0000-000000000002' and end_date is null),
+    'set-up: the test customer must be approved and belong to agent Maria';
+end $$;
+do $$ begin
+  assert (select count(*) = 1 from app.categories where is_sauce and name = 'Sauces'), 'the Sauces category is marked from the start';
+  assert (select count(*) = 0 from app.categories where is_sauce and name <> 'Sauces'), 'no other category is marked';
+  assert not has_function_privilege('authenticated', 'app.write_sauce_lines(uuid, jsonb)', 'execute'), 'the inner save cannot be called by a logged-in person';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);   -- the owner stocks in (office may not)
+select app.stock_in('product', (select id from app.products where sku='ST-RIBEYE'), 'B39', current_date, current_date+10, 'freezer_1', 30) is not null as stocked_0039,
+       app.stock_in('product', (select id from app.products where sku='SA-BPEP'), 'S39', current_date, current_date+90, 'freezer_1', 10) is not null as sauce_1,
+       app.stock_in('product', (select id from app.products where sku='SA-MUSH'), 'S39', current_date, current_date+90, 'freezer_1', 5) is not null as sauce_2;
+
+-- ---- the office places an order with sauce packs, and a twin order without
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare r jsonb; t jsonb; a app.orders; b app.orders; s jsonb;
+  v_rib uuid := (select id from app.products where sku='ST-RIBEYE'); v_bp uuid := (select id from app.products where sku='SA-BPEP');
+  v_mu uuid := (select id from app.products where sku='SA-MUSH'); v_bbq uuid := (select id from app.products where sku='SA-BBQ');
+  v_free numeric := app.product_stock(v_bp) - app.product_reserved(v_bp);
+  base jsonb := jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'delivery_date', app.earliest_delivery_date()::text, 'payment_method','cod', 'confirm_now', true,
+    'items', jsonb_build_array(jsonb_build_object('product_id', v_rib, 'qty', 2)));
+begin
+  s := app.sauce_products();
+  assert jsonb_array_length(s) = 3 and (select bool_and(x ->> 'sku' like 'SA-%') from jsonb_array_elements(s) x), 'the office is offered the 3 sauces: ' || s::text;
+  assert (select (x ->> 'available')::numeric from jsonb_array_elements(s) x where x ->> 'sku' = 'SA-BPEP') = v_free, 'with the free stock of each';
+
+  t := app.place_order(base);
+  assert (t ->> 'ok')::boolean, 'twin order without sauce: ' || t::text;
+  r := app.place_order(base || jsonb_build_object('free_sauce', jsonb_build_array(
+        jsonb_build_object('product_id', v_bp, 'qty', 3), jsonb_build_object('product_id', v_mu, 'qty', 1))));
+  assert (r ->> 'ok')::boolean, 'order with sauce packs: ' || r::text;
+  perform set_config('sf.sauce_order', r ->> 'order_id', false), set_config('sf.twin_order', t ->> 'order_id', false);
+  select * into a from app.orders where id = (r ->> 'order_id')::uuid; select * into b from app.orders where id = (t ->> 'order_id')::uuid;
+  assert a.total > 0 and (a.subtotal, a.total, a.vat_amount, a.vatable_sales, a.commission_base, a.voucher_discount)
+       = (b.subtotal, b.total, b.vat_amount, b.vatable_sales, b.commission_base, b.voucher_discount),
+    format('sauce packs add nothing to the bill: %s / %s', a.total, b.total);
+  assert (select count(*) = 2 and bool_and(is_free and unit_price = 0 and regular_price = 0 and line_subtotal = 0 and line_total = 0 and net_amount = 0 and free_reason is null)
+          from app.order_items where order_id = a.id and deleted_at is null and price_source = 'sauce'), 'two sauce lines at 0';
+  assert (select qty from app.order_items where order_id = a.id and deleted_at is null and price_source = 'sauce' and product_id = v_bp) = 3, '3 packs of the first sauce';
+  assert (select count(*) = 1 from app.order_items where order_id = a.id and deleted_at is null and price_source <> 'sauce'), 'the ordered product is one line';
+  assert (select count(*) = 0 from app.order_discounts where order_id = a.id and deleted_at is null and kind = 'free_goods'), 'no discount line for sauce packs';
+  assert app.product_stock(v_bp) - app.product_reserved(v_bp) = v_free - 3, 'the given packs are held from the sauce stock';
+  assert (select coalesce(sum(amount), 0) from app.commissions where order_id = a.id and status <> 'voided')
+       = (select coalesce(sum(amount), 0) from app.commissions where order_id = b.id and status <> 'voided'), 'the agent commission is the same';
+
+  -- refused lists: nothing is saved
+  for t in select * from jsonb_array_elements(jsonb_build_array(
+      jsonb_build_object('l', jsonb_build_array(jsonb_build_object('product_id', v_rib, 'qty', 1)), 'c', 'sauce_product_invalid'),
+      jsonb_build_object('l', jsonb_build_array(jsonb_build_object('product_id', v_bp, 'qty', 0)), 'c', 'sauce_qty_invalid'),
+      jsonb_build_object('l', jsonb_build_array(jsonb_build_object('product_id', v_bp, 'qty', 1.5)), 'c', 'sauce_qty_invalid'),
+      jsonb_build_object('l', jsonb_build_array(jsonb_build_object('product_id', v_bp, 'qty', -2)), 'c', 'sauce_qty_invalid'))) loop
+    r := app.place_order(base || jsonb_build_object('free_sauce', t -> 'l'));
+    assert not (r ->> 'ok')::boolean and r -> 'errors' @> jsonb_build_array(jsonb_build_object('code', t ->> 'c')), 'a wrong sauce list is refused: ' || t::text || ' -> ' || r::text;
+    r := app.set_order_sauce(a.id, t -> 'l');
+    assert not (r ->> 'ok')::boolean and r -> 'errors' @> jsonb_build_array(jsonb_build_object('code', t ->> 'c')), 'also on an existing order: ' || t::text || ' -> ' || r::text;
+  end loop;
+  assert (select count(*) = 2 from app.orders where created_at = now() and placed_by = auth.uid()), 'a refused order is not saved';
+  assert (select sum(qty) from app.order_items where order_id = a.id and deleted_at is null and price_source = 'sauce') = 4, 'a refused change leaves the packs as they were';
+
+  -- change on the order page: more of one, one removed, one added
+  r := app.set_order_sauce(a.id, jsonb_build_array(jsonb_build_object('product_id', v_bp, 'qty', 5), jsonb_build_object('product_id', v_bbq, 'qty', 2)));
+  assert (r ->> 'ok')::boolean, 'the office changes the sauce packs: ' || r::text;
+  assert (select count(*) = 1 from app.order_items where order_id = a.id and price_source = 'sauce' and product_id = v_bp and qty = 5 and deleted_at is null)
+     and (select count(*) = 1 from app.order_items where order_id = a.id and price_source = 'sauce' and product_id = v_bp), 'a changed number changes the same line';
+  assert (select count(*) = 0 from app.order_items where order_id = a.id and price_source = 'sauce' and product_id = v_mu and deleted_at is null), 'a sauce no longer given is removed';
+  assert (select qty from app.order_items where order_id = a.id and price_source = 'sauce' and product_id = v_bbq and deleted_at is null) = 2, 'a new sauce is added';
+  assert (select (subtotal, total, vat_amount, commission_base) from app.orders where id = a.id) = (b.subtotal, b.total, b.vat_amount, b.commission_base), 'the bill is still the same';
+  assert app.product_reserved(v_mu) = 0, 'the removed packs are free stock again';
+
+  -- "no sauce": everything removed, the ordered product stays
+  r := app.set_order_sauce(a.id, '[]'::jsonb);
+  assert (r ->> 'ok')::boolean and (select count(*) = 0 from app.order_items where order_id = a.id and deleted_at is null and price_source = 'sauce')
+     and (select count(*) = 1 from app.order_items where order_id = a.id and deleted_at is null), 'no sauce: only the ordered product is left';
+  r := app.set_order_sauce(a.id, jsonb_build_array(jsonb_build_object('product_id', v_bp, 'qty', 2)));
+  assert (r ->> 'ok')::boolean, r::text;
+
+  -- editing the order re-prices it; the sauce packs stay unless the edit sends a list
+  r := app.edit_order(a.id, jsonb_build_object('items', jsonb_build_array(jsonb_build_object('product_id', v_rib, 'qty', 3))));
+  assert (r ->> 'ok')::boolean, 'edit: ' || r::text;
+  assert (select sum(qty) from app.order_items where order_id = a.id and deleted_at is null and price_source = 'sauce') = 2
+     and (select qty from app.order_items where order_id = a.id and deleted_at is null and price_source <> 'sauce') = 3, 'an edit keeps the sauce packs';
+  assert (select total from app.orders where id = a.id) = b.total / 2 * 3, 'and bills only the ordered product';
+  r := app.edit_order(a.id, jsonb_build_object('items', jsonb_build_array(jsonb_build_object('product_id', v_rib, 'qty', 2)),
+        'free_sauce', jsonb_build_array(jsonb_build_object('product_id', v_mu, 'qty', 1))));
+  assert (r ->> 'ok')::boolean and (select count(*) = 1 from app.order_items where order_id = a.id and deleted_at is null and price_source = 'sauce' and product_id = v_mu and qty = 1)
+     and (select count(*) = 1 from app.order_items where order_id = a.id and deleted_at is null and price_source = 'sauce'), 'an edit with a list replaces the sauce packs';
+  r := app.set_order_sauce(a.id, jsonb_build_array(jsonb_build_object('product_id', v_bp, 'qty', 4)));
+  assert (r ->> 'ok')::boolean and (select total from app.orders where id = a.id) = b.total, r::text;
+end $$;
+
+-- ---- only office staff give sauce packs: a customer, an agent and the warehouse cannot
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000030"}',false);
+do $$
+declare r jsonb; ok boolean := false; v uuid := current_setting('sf.sauce_order')::uuid; n int := (select count(*) from app.orders);
+  v_bp uuid := (select id from app.products where sku='SA-BPEP');
+begin
+  assert app.sauce_products() = '[]'::jsonb, 'a customer is offered no sauce list';
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'delivery_date', app.earliest_delivery_date()::text, 'payment_method','cod',
+    'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',1)),
+    'free_sauce', jsonb_build_array(jsonb_build_object('product_id', v_bp, 'qty', 9))));
+  assert not (r ->> 'ok')::boolean and r -> 'errors' @> '[{"code":"sauce_not_allowed"}]' and (select count(*) from app.orders) = n, 'a customer cannot add free sauce to his own order: ' || r::text;
+  begin perform app.set_order_sauce(v, jsonb_build_array(jsonb_build_object('product_id', v_bp, 'qty', 9)));
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Not allowed.'; end;
+  assert ok, 'a customer cannot change the sauce packs of his order';
+  assert (select count(*) = 1 and bool_and(is_free and qty = 4 and unit_price = 0) from app.v_order_items where order_id = v and deleted_at is null and price_source = 'sauce'),
+    'the customer sees the free packs on his order';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000007"}',false);
+do $$
+declare r jsonb; ok boolean := false; v uuid := current_setting('sf.sauce_order')::uuid; n int;
+  v_bp uuid := (select id from app.products where sku='SA-BPEP');
+begin
+  assert app.sauce_products() = '[]'::jsonb, 'an agent is offered no sauce list';
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'delivery_date', app.earliest_delivery_date()::text, 'payment_method','cod',
+    'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',1)),
+    'free_sauce', jsonb_build_array(jsonb_build_object('product_id', v_bp, 'qty', 9))));
+  assert not (r ->> 'ok')::boolean and r -> 'errors' @> '[{"code":"sauce_not_allowed"}]', 'an agent cannot add free sauce to an order: ' || r::text;
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'delivery_date', app.earliest_delivery_date()::text, 'payment_method','cod',
+    'items', jsonb_build_array(jsonb_build_object('product_id',(select id from app.products where sku='ST-RIBEYE'),'qty',1))));
+  assert (r ->> 'ok')::boolean, 'the same agent order without sauce is saved: ' || r::text;
+  perform set_config('sf.agent_order', r ->> 'order_id', false);
+  begin perform app.set_order_sauce(v, jsonb_build_array(jsonb_build_object('product_id', v_bp, 'qty', 9)));
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Not allowed.'; end;
+  assert ok, 'an agent cannot change the sauce packs of an order';
+  select count(*) into n from jsonb_array_elements(app.agent_orders(date_trunc('month', app.today())::date)) x, jsonb_array_elements(x -> 'items') i
+    where x ->> 'id' = v::text and (i ->> 'is_free')::boolean;
+  assert n = 1, 'the agent sees the free packs on his customer''s order';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$
+declare ok boolean := false; v uuid := current_setting('sf.sauce_order')::uuid;
+begin
+  begin perform app.set_order_sauce(v, '[]'::jsonb);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Not allowed.'; end;
+  assert ok, 'the warehouse (orders: view only) cannot change the sauce packs';
+end $$;
+
+-- ---- an order that came from an agent: the office gives sauce on it while it is New
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare r jsonb; v uuid := current_setting('sf.agent_order')::uuid; o app.orders;
+begin
+  select * into o from app.orders where id = v;
+  assert o.status = 'new' and o.source = 'agent', 'the agent order waits as New';
+  r := app.set_order_sauce(v, jsonb_build_array(jsonb_build_object('product_id', (select id from app.products where sku='SA-MUSH'), 'qty', 2)));
+  assert (r ->> 'ok')::boolean and (select (subtotal, total) from app.orders where id = v) = (o.subtotal, o.total)
+     and (select count(*) = 1 from app.order_items where order_id = v and deleted_at is null and price_source = 'sauce' and qty = 2), 'sauce packs on a New order from an agent: ' || r::text;
+end $$;
+
+-- ---- packing: the packs are on the packing list, leave the sauce stock, and the bill does not move
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$
+declare v uuid := current_setting('sf.sauce_order')::uuid; v_bp uuid := (select id from app.products where sku='SA-BPEP');
+  v_stock numeric := app.product_stock(v_bp); item uuid;
+begin
+  perform app.set_order_status(v, 'packing');
+  select id into item from app.order_items where order_id = v and deleted_at is null and price_source = 'sauce';
+  assert (select count(*) >= 1 from app.order_packing_checks where order_id = v and order_item_id = item and deleted_at is null), 'the sauce packs are on the packing list';
+  perform app.toggle_packing_check(id, true) from app.order_packing_checks where order_id = v;
+  perform set_config('sf.sauce_stock', v_stock::text, false);
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare ok boolean := false; v uuid := current_setting('sf.sauce_order')::uuid;
+begin
+  begin perform app.set_order_sauce(v, '[]'::jsonb);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Sauce packs can be changed only while the order is New or Confirmed.'; end;
+  assert ok, 'once packing has started the sauce packs are fixed';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$
+declare v uuid := current_setting('sf.sauce_order')::uuid; v_bp uuid := (select id from app.products where sku='SA-BPEP'); item uuid;
+begin
+  select id into item from app.order_items where order_id = v and deleted_at is null and price_source = 'sauce';
+  perform app.mark_packed(v, null, jsonb_build_object(item::text, 3), true);   -- 4 given, 3 packed
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+do $$
+declare v uuid := current_setting('sf.sauce_order')::uuid; b app.orders; a app.orders; v_bp uuid := (select id from app.products where sku='SA-BPEP');
+begin
+  select * into a from app.orders where id = v; select * into b from app.orders where id = current_setting('sf.twin_order')::uuid;
+  assert a.status = 'packed' and (a.subtotal, a.total, a.vat_amount, a.commission_base) = (b.subtotal, b.total, b.vat_amount, b.commission_base),
+    format('fewer sauce packs packed: the bill stays %s (was %s)', b.total, a.total);
+  assert (select -sum(qty) from app.stock_movements where order_id = v and kind = 'order_out' and item_type = 'product' and product_id = v_bp) = 3, '3 packs left the sauce stock';
+  assert app.product_stock(v_bp) = current_setting('sf.sauce_stock')::numeric - 3, 'the sauce stock is 3 lower';
+  assert (select packed_qty = 3 and line_total = 0 and net_amount = 0 and line_subtotal = 0 from app.order_items where order_id = v and deleted_at is null and price_source = 'sauce'), 'the sauce line stays at 0';
+end $$;
+
+-- ---- only the Owner chooses which category is given free
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare ok boolean := false; n int;
+begin
+  update app.categories set sort = sort where name = 'Steak Series';
+  get diagnostics n = row_count;
+  assert n = 1, 'the office can still save a category';
+  begin update app.categories set is_sauce = true where name = 'Steak Series';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can choose which products are given free.'; end;
+  assert ok, 'the office cannot mark a category as given free';
+  ok := false;
+  begin update app.categories set is_sauce = false where name = 'Sauces';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can choose which products are given free.'; end;
+  assert ok, 'nor remove the mark';
+  ok := false;
+  begin insert into app.categories (name, is_sauce) values ('TEST free things', true);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can choose which products are given free.'; end;
+  assert ok, 'nor add a marked category';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$
+declare n int;
+begin
+  update app.categories set is_sauce = false where name = 'Sauces';
+  get diagnostics n = row_count;
+  assert n = 1 and app.sauce_products() = '[]'::jsonb, 'the Owner removes the mark: no sauce is offered';
+  assert app.sauce_errors(jsonb_build_array(jsonb_build_object('product_id', (select id from app.products where sku='SA-BPEP'), 'qty', 1)))
+    @> '[{"code":"sauce_product_invalid"}]', 'and it can no longer be given';
+  update app.categories set is_sauce = true where name = 'Sauces';
+  assert jsonb_array_length(app.sauce_products()) = 3, 'the Owner sets the mark again';
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+rollback;
+select 'free sauce packs OK' as result;
+
 -- 0031 guard: every database function that makes a notification gives each call a text key ('tk')
 do $$ declare r record; begin
   for r in select p.proname, (length(p.prosrc) - length(replace(p.prosrc, 'app.notify', ''))) / 10 as calls,

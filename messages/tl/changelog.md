@@ -1,3 +1,8 @@
+## 0.10.0 — 2026-12-17
+- Mga order: puwede nang magbigay ang staff sa opisina ng libreng sauce kasama ng order. Sa page ng order sa staff app, may bagong bahagi na "Libreng sauce" na may dalawang pagpipilian, "Walang sauce" at "Magbigay ng sauce"; kapag magbibigay, i-type kung ilang pakete ng bawat sauce. Nasa form din ng "Bagong order" at "I-edit ang order" ang parehong bahagi. Puwedeng magbigay, magbago o mag-alis ng sauce habang Bago o Nakumpirma ang order.
+- Libre ang mga pakete: hindi nagbabago ang total ng order, ang VAT at ang komisyon ng agent. Binibilang ang mga ito mula sa stock ng sauce: naka-reserve agad pagka-save, nasa picking list, at ibinabawas sa stock kapag na-pack ang order. Ipinapakita ng bahagi ang available na stock ng bawat sauce at nagbababala kapag mas mataas ang na-type na bilang.
+- Nakikita ng customer at ng agent ang libreng sauce sa order; staff sa opisina lang ang puwedeng magbigay. Mga produkto → Mga kategorya: ang Owner ang pumipili kung aling kategorya ang puwedeng ibigay nang libre, gamit ang kahong "Libreng sauce" (naka-tick na para sa Sauces).
+
 ## 0.9.9 — 2026-12-17
 - Master Control: hindi na mababago ng taong binigyan ng Master Control ang sarili niyang access. Text na lang ang mga level at ang mga switch ng nakatagong field ng access na hawak niya, na may paliwanag; ang Owner lang ang makakapagbago nito. Dati, kaya niyang itaas ang mga level ng sarili niyang access. Mababago pa rin niya ang ibang access, at walang limitasyon ang Owner.
 - History ng pagbabago: walang button na "Ibalik sa dati" para sa mga pagbabago sa sariling access. Settings → Users: sa sarili niyang page, ang parehong paliwanag ang makikita sa halip na mga kahon ng personal na access.

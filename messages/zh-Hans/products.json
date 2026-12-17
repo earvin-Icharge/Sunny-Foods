@@ -59,5 +59,6 @@
   "lowStock": "库存不足",
   "inStock": "有货",
   "productCount": "{n} 个产品",
+  "categorySauce": "免费酱料包", "categorySauceHint": "职员可以随订单免费赠送此类别的产品。只有老板可以更改。",
   "categoryVatHint": "此类别新产品的默认增值税类型。每个产品保留自己的增值税类型。"
 }

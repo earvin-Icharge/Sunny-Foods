@@ -99,8 +99,32 @@ const formLocked = (form) => form.evaluate((f) => {
   return boxes.length > 0 && boxes.every((b) => b.matches(":disabled")) && f.querySelectorAll("button:not([type=button]):not(:disabled)").length === 0;
 });
 
+/** LOCAL TEST COPY ONLY. SQL helpers for tests that must act as a TEST login in the database itself
+ *  (guard, lesson L-042 repeat 4: one proven helper instead of a new one per test).
+ *  sql(q): runs as the database owner, answers the text.
+ *  sqlAs(user, q): runs as that login with that person's access, keeps the result, answers the LAST RESULT LINE
+ *    (quiet mode: psql does not add its own words BEGIN / COMMIT to the answer); "" when the query answers nothing.
+ *  sqlTried(user, q): tries it and undoes it; answers the database's refusal, or "" when it was let through. */
+function localDb(name = "sf_e2e") {
+  if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(BASE)) throw new Error("localDb is for the local test copy only.");
+  const { execFileSync } = require("child_process");
+  const args = ["-h", "/var/lib/postgresql/sf", "-p", "54329", "-U", "postgres", "-d", name, "-At", "-q", "-v", "ON_ERROR_STOP=1", "-c"];
+  const who = (user) => `set local role authenticated; select set_config('request.jwt.claims', '{"sub":"${user}"}', true)`;
+  const sql = (q) => execFileSync("psql", [...args, q], { encoding: "utf8" }).trim();
+  const sqlAs = (user, q) => {
+    const lines = sql(`begin; ${who(user)}; ${q}; commit;`).split("\n");
+    if (!lines[0].includes(user)) throw new Error(`sqlAs: unexpected answer from the database: ${lines.join(" / ").slice(0, 200)}`);
+    return lines.length > 1 ? lines[lines.length - 1] : "";   // one line only = the query itself answered nothing (a function without a result)
+  };
+  const sqlTried = (user, q) => {
+    try { execFileSync("psql", [...args, `begin; ${who(user)}; ${q}; rollback;`], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); return ""; }
+    catch (e) { return String(e.stderr || e.message); }
+  };
+  return { sql, sqlAs, sqlTried };
+}
+
 let fails = 0;
 const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"} ${msg}`); if (!cond) fails++; };
 const failures = () => fails;
 
-module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, pageOpens, clickTo, clickSave, fits360, formLocked, ok, failures };
+module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, pageOpens, clickTo, clickSave, fits360, formLocked, localDb, ok, failures };

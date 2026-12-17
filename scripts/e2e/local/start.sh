@@ -11,6 +11,11 @@ case "$(cd "$WORK" 2>/dev/null && pwd || echo "$WORK")" in "$ROOT"*) echo "The w
 H=/var/lib/postgresql/sf; PORT=54329; DBNAME=sf_e2e
 mkdir -p "$WORK/files" "$WORK/shots"; cd "$ROOT" || exit 1
 [ -f "$WORK/pids" ] && bash "$ROOT/scripts/e2e/local/stop.sh" "$WORK"
+# an earlier build that is still running would make this one fail half-way: stop here, before anything is set up
+# (lesson L-030, note of 2026-12-17: stopping start.sh does not stop the build it started)
+if pgrep -f "next build" > /dev/null || pgrep -x "next-build" > /dev/null; then
+  echo "A build of the app is still running on this computer. Wait until it has ended (or stop it), then run start.sh again."; exit 1
+fi
 # a kept build must be one made by this script: a normal build points at another login server, so no test login works (lesson L-030)
 if [ "${SKIP_BUILD:-}" = "1" ] && ! grep -rqs "127.0.0.1:54400" .next/static; then
   echo "The build in .next was not made for the local test copy. Run again without SKIP_BUILD=1."; exit 1

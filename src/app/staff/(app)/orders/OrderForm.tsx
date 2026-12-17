@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { OrderBreakdownClient } from "@/components/orders/OrderBreakdownClient";
 import type { Discount } from "@/components/orders/OrderBreakdown";
+import { SaucePicker, sauceList, type SauceOption } from "@/components/orders/SaucePicker";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
 import { peso, qty as fmtQty } from "@/lib/format";
@@ -23,8 +24,8 @@ type Quote = {
 export const PAYMENT_METHODS = ["cash", "cod", "bank_transfer", "gcash", "maya", "cheque", "credit_7", "credit_15", "credit_30", "salary_deduction"];
 const COURIERS = ["Lalamove", "Grab", "Transportify"];
 
-export function OrderForm({ mode, orderId, customers, products, timeWindows, canManualDiscount, showPrice, initial }: {
-  mode: "new" | "edit"; orderId?: string; customers: CustomerOpt[]; products: ProductOption[]; timeWindows: string[];
+export function OrderForm({ mode, orderId, customers, products, sauces, timeWindows, canManualDiscount, showPrice, initial }: {
+  mode: "new" | "edit"; orderId?: string; customers: CustomerOpt[]; products: ProductOption[]; sauces: SauceOption[]; timeWindows: string[];
   canManualDiscount: boolean; showPrice: boolean; initial?: Partial<OrderInput> & { customer_name?: string };
 }) {
   const t = useTranslations("orders");
@@ -37,6 +38,8 @@ export function OrderForm({ mode, orderId, customers, products, timeWindows, can
   const [opts, setOpts] = useState<{ addresses: { id: string; label: string; address: string; is_default: boolean }[]; customer: { status: string; default_delivery_method: string; payment_terms: string } } | null>(null);
   const [items, setItems] = useState<Record<string, number>>(() => Object.fromEntries((initial?.items ?? []).map((i) => [i.product_id, Number(i.qty)])));
   const [search, setSearch] = useState("");
+  const [sauce, setSauce] = useState<Record<string, number>>(() => Object.fromEntries((initial?.free_sauce ?? []).map((i) => [i.product_id, Number(i.qty)])));
+  const [giveSauce, setGiveSauce] = useState((initial?.free_sauce ?? []).length > 0);
   const [method, setMethod] = useState(initial?.delivery_method ?? "own_truck");
   const [courier, setCourier] = useState(initial?.courier_name ?? "Lalamove");
   const [deliveryDate, setDeliveryDate] = useState(initial?.delivery_date ?? "");
@@ -79,7 +82,9 @@ export function OrderForm({ mode, orderId, customers, products, timeWindows, can
     voucher_code: voucher.trim() || null,
     manual_discount: canManualDiscount && Number(manualAmt) > 0 ? { amount: Number(manualAmt), reason: manualReason.trim() || null } : null,
     notes: notes || null, internal_notes: internalNotes || null, confirm_now: confirmNow, change_note: changeNote || null,
-  }), [customerId, items, method, courier, deliveryDate, timeWindow, addressId, payment, voucher, manualAmt, manualReason, notes, internalNotes, confirmNow, changeNote, canManualDiscount]);
+    // no sauce on offer: the list is left out, so an edit keeps the packs the order already has
+    free_sauce: sauces.length > 0 ? sauceList(giveSauce, sauce, sauces) : undefined,
+  }), [customerId, items, method, courier, deliveryDate, timeWindow, addressId, payment, voucher, manualAmt, manualReason, notes, internalNotes, confirmNow, changeNote, canManualDiscount, giveSauce, sauce, sauces]);
 
   // live price breakdown (debounced)
   const quoteKey = JSON.stringify([input.customer_id, input.items, input.delivery_method, input.voucher_code, input.manual_discount]);
@@ -103,6 +108,7 @@ export function OrderForm({ mode, orderId, customers, products, timeWindows, can
   function submit() {
     setErrors([]);
     if (canManualDiscount && Number(manualAmt) > 0 && !manualReason.trim()) { setErrors([{ code: "manual_discount_reason_required" }]); return; }
+    if (giveSauce && sauces.length > 0 && (input.free_sauce ?? []).length === 0) { setErrors([{ code: "sauce_qty_missing" }]); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     start(async () => {
       const r = mode === "edit" && orderId ? await editOrder(orderId, input) : await placeOrder(input);
       if (!r.ok) { toast.show(r.error, "error"); return; }
@@ -147,7 +153,7 @@ export function OrderForm({ mode, orderId, customers, products, timeWindows, can
               const q = items[p.id] ?? 0;
               const warn = q > 0 && lowStock.get(p.name);
               return (
-                <div key={p.id} className={`rounded-xl p-3 ring-1 ${q > 0 ? "bg-cream ring-sunny/40" : "bg-white ring-brown/10"}`}>
+                <div key={p.id} data-product-card={p.sku} className={`rounded-xl p-3 ring-1 ${q > 0 ? "bg-cream ring-sunny/40" : "bg-white ring-brown/10"}`}>
                   <div className="flex gap-3">
                     <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-cream">
                       {p.photo ? <Image src={p.photo} alt="" fill sizes="64px" className="object-cover" /> : <span className="flex h-full items-center justify-center text-2xl">🥩</span>}
@@ -165,7 +171,7 @@ export function OrderForm({ mode, orderId, customers, products, timeWindows, can
                     <button type="button" className="btn-secondary btn-sm w-12" onClick={() => setQty(p.id, q - 1)} disabled={q <= 0}>−</button>
                     <input type="number" inputMode="decimal" min="0" step="1" className="input min-h-10 text-center" value={q || ""}
                       placeholder="0" onChange={(e) => setQty(p.id, Number(e.target.value))} />
-                    <button type="button" className="btn-secondary btn-sm w-12" onClick={() => setQty(p.id, q + 1)}>+</button>
+                    <button type="button" className="btn-secondary btn-sm w-12" data-qty-plus onClick={() => setQty(p.id, q + 1)}>+</button>
                   </div>
                   {warn && <p className="mt-1 text-xs font-semibold text-st-problem">⚠ {t("notEnoughStock", { available: fmtQty(warn.available ?? 0) })}</p>}
                 </div>
@@ -173,6 +179,14 @@ export function OrderForm({ mode, orderId, customers, products, timeWindows, can
             })}
           </div>
         </section>
+
+        {/* free sauce packs (staff give them; they add nothing to the bill) */}
+        {sauces.length > 0 && (
+          <section className="card" data-sauce-section>
+            <h2 className="mb-3 text-lg font-bold">🎁 {t("sauceTitle")}</h2>
+            <SaucePicker sauces={sauces} give={giveSauce} onGive={setGiveSauce} value={sauce} onChange={(id, n) => setSauce((x) => ({ ...x, [id]: n }))} />
+          </section>
+        )}
 
         {/* 3. delivery & payment */}
         <section className="card grid gap-4 sm:grid-cols-2">
@@ -246,13 +260,16 @@ export function OrderForm({ mode, orderId, customers, products, timeWindows, can
               {(quote?.lines ?? input.items.map((i) => ({ product_id: i.product_id, product_name: products.find((p) => p.id === i.product_id)?.name ?? "", qty: i.qty, is_free: false, free_reason: null, unit: "" }))).map((l, k) => (
                 <li key={k} className="flex justify-between gap-2"><span>{l.product_name}{l.is_free && <b className="ml-1 text-st-ok">({tb("freeItem")})</b>}</span><span>× {fmtQty(l.qty)}</span></li>
               ))}
+              {(input.free_sauce ?? []).map((l) => (
+                <li key={`sauce-${l.product_id}`} data-summary-sauce className="flex justify-between gap-2"><span>{sauces.find((x) => x.id === l.product_id)?.name ?? ""}<b className="ml-1 text-st-ok">({tb("freeItem")})</b></span><span>× {fmtQty(l.qty)}</span></li>
+              ))}
             </ul>
           )}
           {quote && !quote.hidden && quote.total !== undefined && hasItems && (
             <OrderBreakdownClient discounts={quote.discounts ?? []} totals={{ subtotal: quote.subtotal ?? 0, delivery_fee: quote.delivery_fee ?? 0, vatable_sales: quote.vatable_sales ?? 0,
               vat_exempt_sales: quote.vat_exempt_sales ?? 0, vat_amount: quote.vat_amount ?? 0, total: quote.total ?? 0, prices_include_vat: quote.settings?.prices_include_vat }} />
           )}
-          <button type="button" className="btn-primary mt-4 w-full" disabled={pending || !customerId || !hasItems} onClick={submit}>
+          <button type="button" className="btn-primary mt-4 w-full" data-place-order disabled={pending || !customerId || !hasItems} onClick={submit}>
             {pending ? "…" : mode === "edit" ? tc("save") : t("placeOrder")}
           </button>
         </div>

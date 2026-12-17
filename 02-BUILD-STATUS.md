@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-17 · build v0.9.9 · branch `build/v1`
+Last updated: 2026-12-17 · build v0.10.0 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -377,6 +377,22 @@ Open questions / later:
 - Put live 2026-12-17: migration 0038 applied to the real database as one block that checks the old rule first and the new one after, and read back in a separate call (the rule is the same as on the tested copy; the 6 functions around it are unchanged; the rule is attached to all 5 access tables). Website: commit c87662b, Vercel READY; no app errors and no database errors after the release.
 - Not checked: a real person with Master Control on the real system (there is none); the screens were checked on the local copy with the test logins.
 - Lessons review done: 2026-12-17 (0.9.9), 0 new lesson numbers; notes added on L-027 (a look-up of Supabase's own tables cannot be tried on the local copy) and L-035 (use the button's real name in the notes). 50 active.
+
+## Free sauce packs on orders, 2026-12-17 (v0.10.0)
+- Platforms: staff app, agent app and order app (Android app + web). Website only, the app updates by itself. One database change: migration 0039.
+- Asked by Earvin: "During orders of customers there should also be options to give or not packs of sauce and counts how many sauce to give. These Packs of sauce should be counted from stocks also." His answers: the packs are free; they come from the 3 sauces that are also sold (same stock); only office staff and the boss give them; the number is typed each time (no automatic rule).
+- Staff app, New order and Edit order: a new part "Free sauce packs" with two choices, "No sauce" and "Give sauce packs". With the second, each sauce shows its available stock and a number box.
+- Staff app, order page: the same part under Items, with its own Save button, while the order is New or Confirmed. So staff can add sauce packs to an order that a customer or an agent placed.
+- Who: office staff and the boss (order access level 3, as for editing an order). Warehouse, agents and customers cannot give sauce packs; the database refuses it too. Agents and customers see the packs on the order as FREE lines.
+- Money: sauce packs are ₱0 lines. The order total, VAT, discount, the agent's commission and the bill after packing do not change.
+- Stock: the packs are held (reserved) as soon as they are saved, they are on the packing list, and they leave stock when the order is packed, like every other line. A number above the available stock shows a warning and is not refused (same as normal order lines). Once packing starts the packs are fixed.
+- Which products count as sauce: every product in a category marked "given free as sauce packs". The mark is set on the Sauces category; only the Owner can change it (Products > Categories, a tick box only the Owner sees).
+- Not changed: no new notification for sauce packs alone; in the sales-by-product report the free packs count as units with ₱0 (same as free items from a voucher).
+- Spec: not changed.
+- Tests: smoke.sql "free sauce packs OK" (fails without migration 0039); new browser test t48 (order page, New order, Edit order, warehouse and customer refused, customer sees the packs, Owner-only tick box, packing and stock, Chinese); all database checks and the whole browser set pass on a fresh copy.
+- Real system when released: the 3 sauces (Black Pepper Sauce, Mushroom Gravy, BBQ Seasoning) each have 0 in stock and there are no orders yet. Sauce stock must be stocked in before the available number means anything.
+- Not checked: a real phone (checked at 360 px on the local copy with the test logins).
+- Lessons review done: 2026-12-17 (0.10.0), 0 new lesson numbers; repeats and notes recorded on L-047 (test set-up used a customer an earlier test suspends; guard: set-up check in the test), L-030 (local build started before the code was finished; guard in start.sh) and L-042 (x4: new test helper not tried by hand; guard localDb). 50 active.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

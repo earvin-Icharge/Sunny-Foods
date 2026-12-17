@@ -59,5 +59,6 @@
   "lowStock": "Low stock",
   "inStock": "In stock",
   "productCount": "{n} products",
+  "categorySauce": "Free sauce packs", "categorySauceHint": "Staff can give products of this category free with an order. Only the Owner can change this.",
   "categoryVatHint": "Default VAT type for new products in this category. Each product keeps its own VAT type."
 }

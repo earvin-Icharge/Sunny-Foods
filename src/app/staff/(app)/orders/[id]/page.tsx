@@ -15,6 +15,8 @@ import { OrderBreakdown, type Discount } from "@/components/orders/OrderBreakdow
 import { OrderActions, AssignDriverForm, BirInvoiceField } from "./OrderActions";
 import { driverChoices, driverDetails, readyToSend } from "@/lib/drivers";
 import { RecordPaymentForm } from "../RecordPaymentForm";
+import { sauceOptions } from "../formData";
+import { SaucePanel } from "./SaucePanel";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("order") };
@@ -43,13 +45,17 @@ export default async function OrderPage({ params }: PageProps<"/staff/orders/[id
     const assigner = can(p, "deliveries", 3) && p.modules.deliveries.scope === "all";
     const drivers = assigner ? await driverChoices(tx) : [];
     const [s] = await tx`select app.setting('prices_include_vat') as incl`;
-    return { o, items, discounts, placer, payments, commissions, drivers, assigner, incl: s.incl !== false };
+    // free sauce packs can be given while the order is New or Confirmed (same people who may edit the order)
+    const sauces = ["new", "confirmed"].includes(String(o.status)) && can(p, "orders", 3) ? await sauceOptions(tx, locale) : [];
+    return { o, items, discounts, placer, payments, commissions, drivers, assigner, sauces, incl: s.incl !== false };
   });
   if (!data) notFound();
   const { o, items, discounts, payments, commissions, drivers, assigner } = data;
   const driver = driverDetails(o);
   const status = String(o.status);
   const editable = ["new", "confirmed"].includes(status) && can(p, "orders", 3);
+  // packs already given on this order; the free stock holds them back, so they count as available in the panel
+  const given = items.filter((i) => i.price_source === "sauce").map((i) => [String(i.product_id), Number(i.qty)] as [string, number]);
   const [packPhoto, proofPhoto] = await Promise.all([fileUrl(o.packing_photo_path as string), fileUrl(o.delivery_proof_path as string)]);
   const paymentUrls = await Promise.all(payments.map((x) => fileUrl(x.proof_path as string)));
   const mapUrl = o.lat && o.lng ? `https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}`
@@ -103,7 +109,7 @@ export default async function OrderPage({ params }: PageProps<"/staff/orders/[id
               {items.map((i) => {
                 const photo = publicUrl(i.photo_path as string | null);
                 return (
-                  <li key={String(i.id)} className="flex items-center gap-3 rounded-xl bg-cream-light p-2">
+                  <li key={String(i.id)} data-order-line={String(i.price_source)} className="flex items-center gap-3 rounded-xl bg-cream-light p-2">
                     <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-cream">
                       {photo ? <Image src={photo} alt="" fill sizes="48px" className="object-cover" /> : <span className="flex h-full items-center justify-center">🥩</span>}
                     </div>
@@ -120,6 +126,14 @@ export default async function OrderPage({ params }: PageProps<"/staff/orders/[id
               })}
             </ul>
           </section>
+
+          {editable && data.sauces.length > 0 && (
+            <section className="card" data-sauce-section>
+              <h2 className="mb-3 text-lg font-bold">🎁 {t("sauceTitle")}</h2>
+              <SaucePanel key={given.map((g) => g.join(":")).join(",")} orderId={id} given={Object.fromEntries(given)}
+                sauces={data.sauces.map((x) => ({ ...x, available: x.available === null ? null : x.available + (Object.fromEntries(given)[x.id] ?? 0) }))} />
+            </section>
+          )}
 
           {(can(p, "deliveries", 3) && p.modules.deliveries.scope === "all" && ["confirmed", "packing", "packed", "out_for_delivery"].includes(status) && o.delivery_method !== "pickup") || o.driver_name || proofPhoto || packPhoto ? (
             <section className="card grid gap-3">

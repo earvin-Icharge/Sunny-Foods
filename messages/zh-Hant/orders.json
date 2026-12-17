@@ -1,4 +1,5 @@
 {
+  "sauceAvailable": "可用庫存：{n}", "sauceShort": "庫存不足，只剩 {n} 可用", "sauceTitle": "免費醬料包", "sauceHelp": "隨此訂單免費贈送。醬料包從醬料庫存中扣除。", "sauceNo": "不送醬料", "sauceYes": "贈送醬料包", "sauceTotal": "贈送醬料包：{n} 包", "sauceSaved": "醬料包已儲存",
   "overdueBadge": "逾期客戶", "payFirstBadge": "先付款", "orderedQty": "訂購", "overdueFlagged": "此客戶有逾期帳單，又以賒帳方式下單。請老闆審核。", "payFirstNotice": "先付款：付款確認後才可包裝和交付此訂單。", "rebilledNotice": "包裝數量與訂單不同。總額已按實際包裝數量計算。",
   "title": "訂單", "newOrder": "新訂單", "editOrder": "編輯訂單", "editHelp": "您儲存的任何變更都會通知客戶。",
   "active": "進行中", "all": "全部", "searchOrders": "搜尋訂單編號或客戶", "deliveryDate": "送貨日期", "pickupDate": "取貨日期",
@@ -23,6 +24,7 @@
   "summary": "訂單摘要", "addProducts": "加入產品以查看價格。", "placeOrder": "下單",
   "orderUpdated": "訂單已更新，已通知客戶", "orderPlaced": "訂單 {no} 已下單", "fixThese": "請修正：",
   "errors": {
+    "sauce_not_allowed": "只有辦公室職員可以贈送免費醬料包。", "sauce_product_invalid": "其中有產品不能作為免費醬料包贈送。", "sauce_qty_invalid": "請輸入整數包數（1 或以上）。", "sauce_qty_missing": "請輸入要贈送的醬料包數量，或選擇“不送醬料”。",
     "customer_not_found": "找不到客戶。", "no_items": "請至少加入一項產品。", "product_unavailable": "{name} 目前無法訂購。",
     "manual_discount_not_allowed": "您不能給予手動折扣。", "manual_discount_reason_required": "請填寫手動折扣的原因。",
     "customer_not_approved": "此客戶尚未核准，請先核准客戶。", "min_order": "訂單低於最低金額（{min}）。",

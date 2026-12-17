@@ -271,5 +271,5 @@
   "You cannot change your own access. Only the Owner can.": "您不能修改自己的权限，只有老板可以修改。",
   "You cannot change your own access or an Owner's access.": "您不能修改自己的权限或老板的权限。",
   "Some accounts still have the Admin role. Give them another role first.": "仍有账户是管理员权限。请先给他们换一个权限。",
-  "Only an agent can send discussed prices.": "只有代理可以提交议定价格。", "Only the boss can approve discussed prices.": "只有老板可以批准议定价格。", "This customer has discussed prices. Only the boss can approve or reject it.": "该客户有议定价格。只有老板可以批准或拒绝。", "Decide each discussed price first.": "请先处理每一个议定价格。"
+  "Only an agent can send discussed prices.": "只有代理可以提交议定价格。", "Only the boss can approve discussed prices.": "只有老板可以批准议定价格。", "This customer has discussed prices. Only the boss can approve or reject it.": "该客户有议定价格。只有老板可以批准或拒绝。", "Decide each discussed price first.": "请先处理每一个议定价格。", "Sauce packs can be changed only while the order is New or Confirmed.": "只有“新订单”或“已确认”的订单才能更改酱料包。", "Only the Owner can choose which products are given free.": "只有老板可以选择哪些产品可以免费赠送。"
 }

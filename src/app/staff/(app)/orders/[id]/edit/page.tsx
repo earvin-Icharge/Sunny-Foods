@@ -18,19 +18,24 @@ export default async function EditOrderPage({ params }: PageProps<"/staff/orders
     if (!o) return null;
     const items = await tx`select product_id, qty from app.order_items where order_id = ${id} and deleted_at is null and not is_free`;
     const [v] = await tx`select code from app.order_discounts where order_id = ${id} and deleted_at is null and code is not null limit 1`;
-    return { o, items, code: (v?.code as string) ?? null };
+    const sauce = await tx`select product_id, qty from app.order_items where order_id = ${id} and deleted_at is null and price_source = 'sauce'`;
+    return { o, items, sauce, code: (v?.code as string) ?? null };
   });
   if (!o) notFound();
   if (!["new", "confirmed"].includes(String(o.o.status))) redirect(`/staff/orders/${id}`);
   const d = await orderFormData(user, locale);
+  // the free stock already holds back this order's own sauce packs: count them as available here
+  const own = new Map(o.sauce.map((i) => [String(i.product_id), Number(i.qty)]));
+  const sauces = d.sauces.map((x) => ({ ...x, available: x.available === null ? null : x.available + (own.get(x.id) ?? 0) }));
   const dd = o.o.delivery_date ? new Date(o.o.delivery_date as string).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }) : null;
   return (
     <>
       <PageHeader title={`${t("editOrder")} ${o.o.order_no}`} back={`/staff/orders/${id}`} subtitle={t("editHelp")} />
-      <OrderForm mode="edit" orderId={id} customers={[]} products={d.products} timeWindows={d.timeWindows} showPrice={d.showPrice}
+      <OrderForm mode="edit" orderId={id} customers={[]} products={d.products} sauces={sauces} timeWindows={d.timeWindows} showPrice={d.showPrice}
         canManualDiscount={can(user.perms, "orders", 2)} initial={{
           customer_id: String(o.o.customer_id), customer_name: String(o.o.customer_name),
           items: o.items.map((i) => ({ product_id: String(i.product_id), qty: Number(i.qty) })),
+          free_sauce: o.sauce.map((i) => ({ product_id: String(i.product_id), qty: Number(i.qty) })),
           delivery_method: String(o.o.delivery_method), courier_name: (o.o.courier_name as string) ?? null, delivery_date: dd,
           time_window: (o.o.time_window as string) ?? null, payment_method: String(o.o.payment_method), voucher_code: o.code,
           manual_discount: Number(o.o.manual_discount) > 0 ? { amount: Number(o.o.manual_discount), reason: (o.o.manual_discount_reason as string)?.replace(/^Manual discount: /, "") ?? null } : null,

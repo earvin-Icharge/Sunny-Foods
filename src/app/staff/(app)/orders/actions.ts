@@ -13,6 +13,8 @@ export type OrderInput = {
   payment_method?: string | null;
   voucher_code?: string | null;
   manual_discount?: { amount: number; reason: string | null } | null;
+  /** free sauce packs given by staff (0.10.0); left out = the order's packs stay as they are */
+  free_sauce?: { product_id: string; qty: number }[];
   notes?: string | null;
   internal_notes?: string | null;
   confirm_now?: boolean;
@@ -53,6 +55,15 @@ export async function editOrder(orderId: string, input: OrderInput) {
     const p: Record<string, unknown> = { ...input };
     if (!input.voucher_code) delete p.voucher_code;
     const [r] = await tx`select app.edit_order(${orderId}::uuid, ${tx.json(p as never)}) as r`;
+    const res = r.r as { ok: boolean; errors?: { code: string }[] };
+    return { ok: res.ok, errors: res.errors ?? [] };
+  });
+}
+
+/** Free sauce packs of an existing order (New or Confirmed): replaces the list; the bill does not change. */
+export async function setOrderSauce(orderId: string, items: { product_id: string; qty: number }[]) {
+  return runAction({ area: "internal", module: "orders", level: 3, revalidate: [`/staff/orders/${orderId}`] }, async (tx) => {
+    const [r] = await tx`select app.set_order_sauce(${orderId}::uuid, ${tx.json(items as never)}) as r`;
     const res = r.r as { ok: boolean; errors?: { code: string }[] };
     return { ok: res.ok, errors: res.errors ?? [] };
   });

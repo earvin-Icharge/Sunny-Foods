@@ -2,6 +2,11 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.10.0 — 2026-12-17
+- Orders: office staff can give free sauce packs with an order. On the order's page in the staff app, the new part "Free sauce packs" has two choices, "No sauce" and "Give sauce packs"; when giving, type how many packs of each sauce. The same part is in the "New order" and "Edit order" forms. Packs can be given, changed or removed while the order is New or Confirmed.
+- The packs are free: the order's total, VAT and agent commission do not change. They are counted from the sauce stock: held as soon as they are saved, listed on the picking list, and taken out of stock when the order is packed. The part shows each sauce's free stock and warns when the number typed is higher.
+- Customers and agents see the free packs on the order; only office staff can give them. Products → Categories: the Owner chooses which category can be given free, with the box "Free sauce packs" (already ticked for Sauces).
+
 ## 0.9.9 — 2026-12-17
 - Master Control: a person given Master Control can no longer change their own access. The levels and hidden-field switches of the access they hold are shown as text, with a note; only the Owner can change them. Before, they could raise the levels of their own access. They can still change every other access, and the Owner is not limited.
 - Change history: there is no "Roll back" button for changes to one's own access. Settings → Users: on one's own page the personal access boxes are replaced by the same note.

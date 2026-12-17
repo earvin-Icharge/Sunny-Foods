@@ -30,6 +30,7 @@
   "teams": "Teams", "teamsHelp": "Used for the “Own team” scope in Master Control.", "members": "{n} active member(s)", "teamName": "Team name",
   "viewAs": "View as", "sendReset": "Send password reset", "resetSent": "Password reset email sent",
   "deactivate": "Deactivate", "reactivate": "Reactivate", "deactivateConfirm": "Deactivate this login? The person is signed out and cannot log in.",
+  "ownAccessNote": "You cannot change your own access. Only the Owner can.",
   "overridesTitle": "Personal access (overrides)", "overridesHelp": "Change access levels for this person only. Yellow rows differ from the default of their access.",
   "roleDefault": "Access default", "thisPerson": "This person", "useRole": "Same as access default", "resetToRole": "Reset to access default ({n})",
   "dataRequestsHelp": "Copy: the person gets a file with their data. Deletion: their personal details are blanked; order totals stay for legal records.",

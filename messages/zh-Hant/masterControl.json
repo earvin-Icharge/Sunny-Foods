@@ -114,6 +114,7 @@
   "module_agents": "代理與佣金",
   "module_reports": "報表",
   "module_trash": "回收站",
+  "ownAccessNote": "您不能修改自己的權限（{role}），只有老闆可以修改。",
   "module_settings": "設定",
   "module_hr": "人事（員工、考勤、請假、薪資）— 只有老闆可以更改"
 }

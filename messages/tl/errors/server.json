@@ -268,6 +268,7 @@
   "Only the Owner can change Owner accounts.": "Ang Owner lang ang makakapagbago ng account ng Owner.",
   "Only the Owner (or someone given Master Control) can change access.": "Ang Owner lang (o ang binigyan ng Master Control) ang makakapagbago ng access.",
   "Only the Owner can change Owner access.": "Ang Owner lang ang makakapagbago ng access ng Owner.",
+  "You cannot change your own access. Only the Owner can.": "Hindi mo mababago ang sarili mong access. Ang Owner lang ang puwede.",
   "You cannot change your own access or an Owner's access.": "Hindi mo mababago ang sarili mong access o ang access ng Owner.",
   "Some accounts still have the Admin role. Give them another role first.": "May mga account pa na Admin ang role. Bigyan muna sila ng ibang role.",
   "Only an agent can send discussed prices.": "Agent lang ang makakapagpadala ng napag-usapang presyo.", "Only the boss can approve discussed prices.": "Ang boss lang ang makakapag-apruba ng napag-usapang presyo.", "This customer has discussed prices. Only the boss can approve or reject it.": "May mga napag-usapang presyo ang customer na ito. Ang boss lang ang makakapag-apruba o makakatanggi.", "Decide each discussed price first.": "Pagpasyahan muna ang bawat napag-usapang presyo."

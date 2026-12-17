@@ -1,3 +1,7 @@
+## 0.9.9 — 2026-12-17
+- Master Control: hindi na mababago ng taong binigyan ng Master Control ang sarili niyang access. Text na lang ang mga level at ang mga switch ng nakatagong field ng access na hawak niya, na may paliwanag; ang Owner lang ang makakapagbago nito. Dati, kaya niyang itaas ang mga level ng sarili niyang access. Mababago pa rin niya ang ibang access, at walang limitasyon ang Owner.
+- History ng pagbabago: walang button na "Ibalik sa dati" para sa mga pagbabago sa sariling access. Settings → Users: sa sarili niyang page, ang parehong paliwanag ang makikita sa halip na mga kahon ng personal na access.
+
 ## 0.9.8 — 2026-12-17
 - Mga agent na hindi aktibo: kapag ginawang Hindi aktibo ng boss ang isang agent, agad na sarado ang agent app para sa agent na iyon. Pagkatapos mag-log in, bawat page ay nagpapakita lang ng "Sarado na ang agent portal" at wala nang iba. Dati, nakikita pa ng agent na hindi aktibo ang mga page niya pero wala siyang mababago. Kapag ibinalik sa Aktibo, agad na magbubukas ulit ang agent app.
 - Staff app: sinasabi na ito ng form ng agent sa ilalim ng Status.

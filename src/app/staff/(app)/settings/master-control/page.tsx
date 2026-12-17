@@ -40,6 +40,8 @@ export default async function MasterControl({ searchParams }: PageProps<"/staff/
       order by a.at desc limit 150` : [],
   }));
   const roleName = await roleLabeler();
+  // 0.9.9: a person with Master Control who is not the Owner cannot change the access they hold themselves
+  const ownRole = user.roleKey === "owner" ? null : user.roleKey;
   const roles = d.roles.map((r) => ({ key: String(r.key), name: String(r.name), label: roleName(r.key, r.name), area: String(r.area), builtin: Boolean(r.is_builtin),
     agentRole: Boolean(r.is_agent_role), active: Boolean(r.active), basedOn: (r.based_on as string) ?? null, people: Number(r.people) }));
   const perms: Record<string, { level: number; scope: string }> = {};
@@ -54,8 +56,8 @@ export default async function MasterControl({ searchParams }: PageProps<"/staff/
           <Link key={x} href={`?tab=${x}`} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${tab === x ? "bg-sunny text-white" : "bg-white text-brown"}`}>{t(`tab_${x}`)}</Link>
         ))}
       </nav>
-      {tab === "matrix" && <MatrixEditor roles={roles.filter((r) => r.active)} modules={[...MODULES]} perms={perms} />}
-      {tab === "fields" && <FieldsEditor roles={roles.filter((r) => r.active && r.area === "internal")} fieldNames={[...SENSITIVE_FIELDS]} values={fields} />}
+      {tab === "matrix" && <MatrixEditor roles={roles.filter((r) => r.active)} modules={[...MODULES]} perms={perms} ownRole={ownRole} />}
+      {tab === "fields" && <FieldsEditor roles={roles.filter((r) => r.active && r.area === "internal")} fieldNames={[...SENSITIVE_FIELDS]} values={fields} ownRole={ownRole} />}
       {tab === "agents" && <AgentPanel roles={roles.filter((r) => r.active && r.agentRole)} fieldNames={[...AGENT_FIELDS]} values={fields}
         categories={d.categories.map((c) => ({ id: String(c.id), name: String(c.name) }))} />}
       {tab === "roles" && <RolesEditor roles={roles} />}
@@ -72,14 +74,17 @@ export default async function MasterControl({ searchParams }: PageProps<"/staff/
               const o = (h.old_data ?? {}) as Record<string, unknown>; const n = (h.new_data ?? {}) as Record<string, unknown>;
               const subject = String(n.role_key ?? o.role_key ?? n.key ?? o.key ?? n.full_name ?? o.full_name ?? n.user_id ?? "");
               const what = String(n.module ?? n.field ?? o.module ?? o.field ?? "");
+              const table = String(h.table_name);
+              const ownRow = ownRole !== null && ((["role_permissions", "field_visibility"].includes(table) && [n.role_key, o.role_key].includes(ownRole))
+                || (table === "user_permission_overrides" && [n.user_id, o.user_id].includes(user.realUserId)));
               return (
-                <li key={String(h.id)} className="flex flex-wrap items-start gap-3 border-b border-brown/5 pb-2">
+                <li key={String(h.id)} data-history-row={`${table}:${subject}`} data-own-row={ownRow ? "" : undefined} className="flex flex-wrap items-start gap-3 border-b border-brown/5 pb-2">
                   <div className="min-w-0 flex-1">
                     <div><b>{h.who ? String(h.who) : at.system}</b> · {t(`table_${h.table_name}`)} · <span className="text-brown/60">{dateTime(h.at as string, locale)}</span></div>
                     <div className="text-brown/80">{subject}{what ? ` → ${what}` : ""} · {tc.has(`audit.${h.action}`) ? tc(`audit.${h.action}`) : String(h.action)}</div>
                     {ch.length > 0 && <ul className="text-brown/70">{ch.map((f) => <li key={f} data-field={f}>{at.label(f)}: {at.value(o[f], f)} → {at.value(n[f], f)}</li>)}</ul>}
                   </div>
-                  {["insert", "update", "soft_delete"].includes(String(h.action)) && <RollbackButton auditId={Number(h.id)} />}
+                  {["insert", "update", "soft_delete"].includes(String(h.action)) && !ownRow && <RollbackButton auditId={Number(h.id)} />}
                 </li>
               );
             })}

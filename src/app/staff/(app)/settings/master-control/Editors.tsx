@@ -12,7 +12,7 @@ type Role = { key: string; name: string; label: string; area: string; builtin: b
 const SCOPES = ["own", "team", "all"];
 
 /** Permission matrix: rows = modules, columns = roles (one table per area). Saves each change at once. */
-export function MatrixEditor({ roles, modules, perms }: { roles: Role[]; modules: string[]; perms: Record<string, { level: number; scope: string }> }) {
+export function MatrixEditor({ roles, modules, perms, ownRole }: { roles: Role[]; modules: string[]; perms: Record<string, { level: number; scope: string }>; ownRole: string | null }) {
   const t = useTranslations("masterControl");
   const { run, pending } = useAction();
   const [state, setState] = useState(perms);
@@ -24,6 +24,7 @@ export function MatrixEditor({ roles, modules, perms }: { roles: Role[]; modules
   return (
     <div className="grid gap-6">
       <p className="text-sm text-brown/70">{t("matrixHelp")}</p>
+      <OwnAccessNote roles={roles} ownRole={ownRole} />
       {areas.map((area) => {
         const cols = roles.filter((r) => r.area === area);
         if (!cols.length) return null;
@@ -39,10 +40,12 @@ export function MatrixEditor({ roles, modules, perms }: { roles: Role[]; modules
                     {cols.map((r) => {
                       if (r.key === "owner") return <td key={r.key} className="text-brown/60">{t("level_approve")} · {t("scope_all")}</td>;
                       const cur = state[`${r.key}:${m}`] ?? { level: 0, scope: "all" };
+                      // 0.9.9: the access a person holds themselves is shown, not changed (the database refuses it too)
+                      if (r.key === ownRole) return <td key={r.key} data-own-access className="text-brown/60">{t(`level_${LEVELS[cur.level]}`)}{cur.level > 0 ? ` · ${t(`scope_${cur.scope}`)}` : ""}</td>;
                       return (
                         <td key={r.key}>
                           <div className="grid gap-1">
-                            <select className={`min-h-10 rounded-lg border border-brown/20 px-2 text-sm ${cur.level > 0 ? "bg-st-ok/10 font-semibold" : ""}`} disabled={pending}
+                            <select data-level={`${r.key}:${m}`} className={`min-h-10 rounded-lg border border-brown/20 px-2 text-sm ${cur.level > 0 ? "bg-st-ok/10 font-semibold" : ""}`} disabled={pending}
                               value={cur.level} onChange={(e) => change(r.key, m, Number(e.target.value), cur.scope)}>
                               {LEVELS.map((l, i) => <option key={l} value={i}>{t(`level_${l}`)}</option>)}
                             </select>
@@ -67,14 +70,23 @@ export function MatrixEditor({ roles, modules, perms }: { roles: Role[]; modules
   );
 }
 
+/** 0.9.9: tells a person with Master Control (not the Owner) why the column of their own access cannot be changed. */
+function OwnAccessNote({ roles, ownRole }: { roles: Role[]; ownRole: string | null }) {
+  const t = useTranslations("masterControl");
+  const mine = roles.find((r) => r.key === ownRole);
+  if (!mine) return null;
+  return <p data-own-access-note className="rounded-xl bg-cream px-3 py-2 text-sm font-semibold text-brown">{t("ownAccessNote", { role: mine.label })}</p>;
+}
+
 /** Sensitive-field switches per role (off = hidden everywhere, also in exports and API). */
-export function FieldsEditor({ roles, fieldNames, values }: { roles: Role[]; fieldNames: string[]; values: Record<string, string> }) {
+export function FieldsEditor({ roles, fieldNames, values, ownRole }: { roles: Role[]; fieldNames: string[]; values: Record<string, string>; ownRole: string | null }) {
   const t = useTranslations("masterControl");
   const { run, pending } = useAction();
   const [state, setState] = useState(values);
   return (
     <div className="card table-wrap p-0">
       <p className="px-4 pt-4 text-sm text-brown/70">{t("fieldsHelp")}</p>
+      <div className="px-4 pt-2 empty:hidden"><OwnAccessNote roles={roles} ownRole={ownRole} /></div>
       <table className="table">
         <thead><tr><th>{t("field")}</th>{roles.map((r) => <th key={r.key}>{r.label}</th>)}</tr></thead>
         <tbody>{fieldNames.map((f) => (
@@ -83,9 +95,10 @@ export function FieldsEditor({ roles, fieldNames, values }: { roles: Role[]; fie
             {roles.map((r) => {
               if (r.key === "owner") return <td key={r.key}>✅</td>;
               const on = state[`${r.key}:${f}`] === "on";
+              if (r.key === ownRole) return <td key={r.key} data-own-access className="font-semibold text-brown/60">{on ? t("on") : t("off")}</td>;
               return (
                 <td key={r.key}>
-                  <button disabled={pending} onClick={() => {
+                  <button data-field-switch={`${r.key}:${f}`} disabled={pending} onClick={() => {
                     setState((s) => ({ ...s, [`${r.key}:${f}`]: on ? "off" : "on" }));
                     run(() => saveField(r.key, f, on ? "off" : "on"), { refresh: false });
                   }} className={`min-h-10 min-w-16 rounded-full px-3 text-sm font-bold ${on ? "bg-st-ok text-white" : "bg-brown/10 text-brown/60"}`}>

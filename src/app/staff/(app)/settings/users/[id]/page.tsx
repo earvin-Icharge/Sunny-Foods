@@ -46,7 +46,13 @@ export default async function UserPage({ params }: PageProps<"/staff/settings/us
       <UserProfileForm id={id} canEdit={can(user.perms, "settings", 3)} profile={{ full_name: String(p.full_name ?? ""), phone: String(p.phone ?? ""), role_key: String(p.role_key), team_id: String(p.team_id ?? "") }}
         roles={d.roles.filter((r) => user.roleKey === "owner" || (r.key !== "owner" && (r.key !== "hr" || r.key === p.role_key))).map((r) => ({ key: String(r.key), name: roleName(r.key, r.name) }))}
         teams={d.teams.map((x) => ({ id: String(x.id), name: String(x.name) }))} />
-      {can(user.perms, "settings", 5) && !isOwner && (
+      {can(user.perms, "settings", 5) && !isOwner && id === user.realUserId && (
+        <>
+          <h2 className="mb-1 mt-8 text-xl font-bold">{t("overridesTitle")}</h2>
+          <p data-own-access-note className="rounded-xl bg-cream px-3 py-2 text-sm font-semibold text-brown">{t("ownAccessNote")}</p>
+        </>
+      )}
+      {can(user.perms, "settings", 5) && !isOwner && id !== user.realUserId && (
         <>
           <h2 className="mb-1 mt-8 text-xl font-bold">{t("overridesTitle")}</h2>
           <p className="mb-3 text-sm text-brown/70">{t("overridesHelp")}</p>

@@ -30,6 +30,7 @@
   "teams": "团队", "teamsHelp": "用于总控台中的“本团队”范围。", "members": "{n} 名成员（启用中）", "teamName": "团队名称",
   "viewAs": "以此身份查看", "sendReset": "发送密码重置", "resetSent": "密码重置邮件已发送",
   "deactivate": "停用", "reactivate": "重新启用", "deactivateConfirm": "停用此登录账号？此人会被登出且无法再登录。",
+  "ownAccessNote": "您不能修改自己的权限，只有老板可以修改。",
   "overridesTitle": "个人权限（特别设置）", "overridesHelp": "只修改此人的权限级别。黄色行表示与其所属权限的默认值不同。",
   "roleDefault": "权限默认", "thisPerson": "此人", "useRole": "与权限默认相同", "resetToRole": "重置为权限默认（{n}）",
   "dataRequestsHelp": "副本：此人会收到一个包含其数据的文件。删除：其个人资料会被清空；订单总额保留作法定记录。",

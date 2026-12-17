@@ -7,6 +7,8 @@
 # local copy, so every table and column name in it is checked, and it is undone at the end (rollback).
 #        bash scripts/try-sql.sh --change path/to/change.sql
 # Ends with "TRY-SQL OK" (exit 0) or "TRY-SQL FAILED" (exit 1). Send the query to the real database only after OK.
+# Supabase's own tables (its migration list, its logs) are not in the local copy: read those with the Supabase
+# tools, and keep them out of a query tried here.
 set -u
 MODE="read only"; if [ "${1:-}" = "--change" ]; then MODE="read write"; shift; fi
 Q="${1:?Give the query, or a .sql file}"

@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-17 · build v0.9.8 · branch `build/v1`
+Last updated: 2026-12-17 · build v0.9.9 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -362,6 +362,21 @@ Open questions / later:
 ## Real-system data change, 2026-12-17 (no app change)
 - Asked by Earvin: the screen name of one boss account was changed (the name shown in the app's menu and in the change history). Only the profile name changed; login address, password, access and every other record are as before. One all-or-nothing change that checked the old name first, tried on the local copy, then read back: 1 profile changed, the change history shows old and new name, still 4 active boss accounts.
 - Lessons review done: 2026-12-17 (data change), 0 new lesson numbers; one repeat recorded on L-027 (x5; guard: try-sql.sh --change). 50 active.
+
+## Master Control: no change to one's own access, 2026-12-17 (v0.9.9)
+- Platforms: staff app (Android app + web). Website only, the app updates by itself. One database change: migration 0038.
+- Asked by Earvin: "Yes, stop own-access changes" (his answer to my question: should a person with Master Control be stopped from changing their own access level?). The spec already asks for it (3a, safety rules: such a person can never raise their own access); the app did not fully do it.
+- Before: a person given Master Control (not the Owner) was already stopped from changing their own personal access, their own access type, and anything of the Owner. They could still change the levels and the hidden-field switches of the access type they hold (an Office person could raise every Office level), and so raise their own access.
+- Now, for everyone who is not the Owner: the levels and hidden-field switches of the access type they hold cannot be changed, and that access type cannot be switched off, removed or moved. Renaming it stays allowed (a name gives no access). Every other access type still saves. The Owner is not limited.
+- What this means in practice: an Office person with Master Control can no longer change the Office column at all; only the Owner can.
+- Also closed in the same rule: an access row could be moved away from (or onto) one's own access type, one's own account or the Owner by changing which type or person it belongs to; the row as it was before the change is now checked too. "Roll back" in the change history goes through the same rule.
+- Screens: Master Control > Access levels and Hidden fields show the own column as text with a note; the change history has no Roll back button for changes to one's own access; in Settings > Users, one's own page shows the note in place of the personal access boxes. New texts in all 4 languages.
+- Spec: not changed (it already says this).
+- Tests: smoke.sql "own access OK" (16 ways to change the own access are refused on levels, switches and the access type, also through Roll back; the other 4 access tables and other access types still save; tried as an Office person and as a Warehouse person; fails on the old rule: the Office person raised an Office level). Two older tests used an Office person changing the Office access; they now use the Warehouse access. New browser test t47 (own column is text, boss has the choice boxes, database refuses the change tried directly, history, own page, note in Chinese). Full run t25–t47 on a fresh copy: 470 passed, 0 failed; t37 "No English left"; pictures looked at (360 px).
+- Real system when released: 4 Owners and 1 HR login; nobody other than the Owners has Master Control, so nobody is stopped today.
+- Put live 2026-12-17: migration 0038 applied to the real database as one block that checks the old rule first and the new one after, and read back in a separate call (the rule is the same as on the tested copy; the 6 functions around it are unchanged; the rule is attached to all 5 access tables).
+- Not checked: a real person with Master Control on the real system (there is none); the screens were checked on the local copy with the test logins.
+- Lessons review done: 2026-12-17 (0.9.9), 0 new lesson numbers; notes added on L-027 (a look-up of Supabase's own tables cannot be tried on the local copy) and L-035 (use the button's real name in the notes). 50 active.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

@@ -30,6 +30,7 @@
   "teams": "團隊", "teamsHelp": "用於總控台中的「自己團隊」範圍。", "members": "{n} 位啟用中的成員", "teamName": "團隊名稱",
   "viewAs": "以此身分查看", "sendReset": "傳送密碼重設", "resetSent": "密碼重設郵件已寄出",
   "deactivate": "停用", "reactivate": "重新啟用", "deactivateConfirm": "停用此登入帳號？對方會被登出，且無法再登入。",
+  "ownAccessNote": "您不能修改自己的權限，只有老闆可以修改。",
   "overridesTitle": "個人存取權限（覆寫設定）", "overridesHelp": "只更改此人的權限級別。黃色列表示與其所屬權限的預設值不同。",
   "roleDefault": "權限預設", "thisPerson": "此人", "useRole": "與權限預設相同", "resetToRole": "重設為權限預設（{n}）",
   "dataRequestsHelp": "副本：對方會收到一個包含其資料的檔案。刪除：其個人資料會被清空；訂單總額會保留，以作法定紀錄。",

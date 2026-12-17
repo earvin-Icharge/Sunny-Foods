@@ -57,7 +57,7 @@ export function OverridesEditor({ userId, modules, fields, roleMod, roleFld, ovM
   const { run, pending } = useAction();
   const count = Object.keys(ovMod).length + Object.keys(ovFld).length;
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4" data-overrides-editor>
       <div className="card table-wrap p-0">
         <table className="table">
           <thead><tr><th>{t("module")}</th><th>{ts("roleDefault")}</th><th>{ts("thisPerson")}</th><th></th></tr></thead>

@@ -736,7 +736,7 @@ begin
     'Master Control reads the history, but no HR lines (salary changes would show there)';
   -- Master Control cannot give HR access: to a role, to a person, or by changing someone's role
   ok := false;
-  begin insert into app.role_permissions (role_key, module, level, scope) values ('office','hr',5,'all');
+  begin insert into app.role_permissions (role_key, module, level, scope) values ('warehouse','hr',5,'all');
   exception when sqlstate 'P0001' then ok := sqlerrm = 'Only the Owner can change HR access.'; end;
   assert ok, 'Master Control cannot give HR access to a role';
   ok := false;
@@ -763,8 +763,9 @@ begin
   insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000053','New Office','new53@sunnyfoods.com.ph','office');
   insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000002','reports',1,'all');
   -- Master Control for a person (not the Owner): every access table saves (old fault: "record new has no field user_id"), the old limits still hold
-  update app.role_permissions set level = 1 where role_key = 'office' and module = 'reports';
-  assert (select level = 1 from app.role_permissions where role_key = 'office' and module = 'reports'), 'person given Master Control changes a role''s access';
+  -- (0038: another access type than their own; this person holds Office)
+  update app.role_permissions set level = 2 where role_key = 'warehouse' and module = 'orders';
+  assert (select level = 2 from app.role_permissions where role_key = 'warehouse' and module = 'orders'), 'person given Master Control changes a role''s access';
   insert into app.field_visibility (role_key, field, value) values ('driver','stock_qty','on');
   insert into app.roles (key, name, area) values ('checker','Checker','internal');
   update app.approval_rules set threshold = 6 where key = 'manual_discount';
@@ -1857,6 +1858,139 @@ do $$ declare r record; begin
   end loop;
 end $$;
 select 'inactive agent stopped OK' as result;
+
+-- =====================================================================
+-- 0038 A person given Master Control cannot change their own access (0.9.9).
+--   Users: 01 Owner, 71 Office + Master Control, 72 Warehouse + Master Control.
+--   All 5 access tables are tried as a person who is not the Owner (lesson L-028).
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000071','master71@sunnyfoods.com.ph'),
+  ('00000000-0000-0000-0000-000000000072','master72@sunnyfoods.com.ph');
+insert into app.profiles (id, full_name, email, role_key) values ('00000000-0000-0000-0000-000000000071','Master Office','master71@sunnyfoods.com.ph','office'),
+  ('00000000-0000-0000-0000-000000000072','Master Warehouse','master72@sunnyfoods.com.ph','warehouse');
+insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000071','settings',5,'all'),
+  ('00000000-0000-0000-0000-000000000072','settings',5,'all'), ('00000000-0000-0000-0000-000000000071','reports',0,'all');
+
+-- ---- the Owner is not limited: he changes Office and Warehouse levels (these two changes are undone further down)
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$
+declare n int;
+begin
+  update app.role_permissions set scope = 'own' where role_key = 'office' and module = 'orders';
+  get diagnostics n = row_count;
+  assert n = 1, 'the Owner changes an Office level';
+  perform set_config('sf.audit_office', (select max(id)::text from app.audit_log
+    where table_name = 'role_permissions' and action = 'update' and new_data ->> 'role_key' = 'office' and new_data ->> 'module' = 'orders'), false);
+  update app.role_permissions set scope = 'own' where role_key = 'warehouse' and module = 'orders';
+  get diagnostics n = row_count;
+  assert n = 1, 'the Owner changes a Warehouse level';
+  perform set_config('sf.audit_warehouse', (select max(id)::text from app.audit_log
+    where table_name = 'role_permissions' and action = 'update' and new_data ->> 'role_key' = 'warehouse' and new_data ->> 'module' = 'orders'), false);
+  assert current_setting('sf.audit_office') <> '' and current_setting('sf.audit_warehouse') <> '', 'both changes are in the change history';
+end $$;
+
+-- ---- 71: Office + Master Control. Nothing of the Office access can be changed; other access types still can.
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000071"}',false);
+do $$
+declare ok boolean; n int; s text; own constant text := 'You cannot change your own access. Only the Owner can.';
+  closed text[] := array[
+    -- levels of the own access type: up, down, new row, remove, move away, move onto
+    $q$update app.role_permissions set level = 5 where role_key = 'office' and module = 'reports'$q$,
+    $q$update app.role_permissions set level = 0 where role_key = 'office' and module = 'orders'$q$,
+    $q$update app.role_permissions set scope = 'team' where role_key = 'office' and module = 'orders'$q$,
+    $q$insert into app.role_permissions (role_key, module, level, scope) values ('office','reports',5,'all')$q$,
+    $q$update app.role_permissions set deleted_at = now() where role_key = 'office' and module = 'reports'$q$,
+    $q$update app.role_permissions set role_key = 'driver' where role_key = 'office' and module = 'reports'$q$,
+    $q$update app.role_permissions set role_key = 'office' where role_key = 'warehouse' and module = 'packing'$q$,
+    -- hidden-field switches of the own access type
+    $q$update app.field_visibility set value = 'on' where role_key = 'office' and field = 'cost'$q$,
+    $q$insert into app.field_visibility (role_key, field, value) values ('office','cost','on')$q$,
+    $q$update app.field_visibility set role_key = 'office' where role_key = 'warehouse' and field = 'stock_qty'$q$,
+    -- the own access type itself: off, removed, another area, a new code
+    $q$update app.roles set active = false where key = 'office'$q$,
+    $q$update app.roles set deleted_at = now() where key = 'office'$q$,
+    $q$update app.roles set area = 'agent' where key = 'office'$q$,
+    $q$update app.roles set key = 'office2' where key = 'office'$q$,
+    $q$insert into app.roles (key, name, area) values ('office','Office again','internal')$q$,
+    -- "Undo" of the Owner's change to the Office access
+    $q$select app.rollback_change(current_setting('sf.audit_office')::bigint)$q$];
+begin
+  assert app.can('settings', 5::smallint) and not app.is_owner() and (select role_key = 'office' from app.profiles where id = auth.uid()),
+    'this person holds Office and has Master Control';
+  foreach s in array closed loop
+    ok := false;
+    begin
+      execute s;
+      get diagnostics n = row_count;
+      raise notice 'not refused (% rows): %', n, s;
+    exception when sqlstate 'P0001' then
+      ok := sqlerrm = own;
+      if not ok then raise notice 'refused with another message (%): %', sqlerrm, s; end if;
+    end;
+    assert ok, format('a person with Master Control cannot change their own access: %s', s);
+  end loop;
+  assert (select scope = 'own' and level = 4 from app.role_permissions where role_key = 'office' and module = 'orders')
+     and (select value = 'off' from app.field_visibility where role_key = 'office' and field = 'cost')
+     and (select active and deleted_at is null from app.roles where key = 'office'), 'nothing of the Office access changed';
+  -- their own personal access: no change, and the row cannot be moved to another person
+  ok := false;
+  begin update app.user_permission_overrides set user_id = '00000000-0000-0000-0000-000000000072' where user_id = auth.uid() and module = 'reports';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'You cannot change your own access or an Owner''s access.'; end;
+  assert ok, 'their own personal access cannot be moved to another person';
+  ok := false;
+  begin update app.user_permission_overrides set deleted_at = now() where user_id = auth.uid() and module = 'reports';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'You cannot change your own access or an Owner''s access.'; end;
+  assert ok, 'their own personal access cannot be removed';
+  -- a name gives no access: renaming stays allowed
+  update app.roles set name = 'Office team' where key = 'office';
+  assert (select name = 'Office team' from app.roles where key = 'office'), 'renaming the own access type is allowed';
+  update app.roles set name = 'Office staff' where key = 'office';
+  -- other access types: all 5 access tables still save
+  update app.role_permissions set level = 2 where role_key = 'warehouse' and module = 'orders';
+  get diagnostics n = row_count;
+  assert n = 1, 'Office Master changes a Warehouse level';
+  update app.field_visibility set value = 'on' where role_key = 'warehouse' and field = 'price';
+  get diagnostics n = row_count;
+  assert n = 1, 'Office Master changes a Warehouse field switch';
+  insert into app.roles (key, name, area) values ('checker38','Checker','internal');
+  update app.roles set active = false where key = 'checker38';
+  insert into app.user_permission_overrides (user_id, module, level, scope) values ('00000000-0000-0000-0000-000000000002','reports',1,'all');
+  update app.approval_rules set threshold = 7 where key = 'manual_discount';
+  get diagnostics n = row_count;
+  assert n = 1, 'Office Master changes an approval rule';
+  perform app.rollback_change(current_setting('sf.audit_warehouse')::bigint);
+  assert (select scope = 'all' from app.role_permissions where role_key = 'warehouse' and module = 'orders'), 'Office Master undoes a change to the Warehouse access';
+end $$;
+
+-- ---- 72: Warehouse + Master Control. The same rule the other way round.
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000072"}',false);
+do $$
+declare ok boolean; n int;
+begin
+  ok := false;
+  begin update app.role_permissions set level = 5 where role_key = 'warehouse' and module = 'orders';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'You cannot change your own access. Only the Owner can.'; end;
+  assert ok, 'Warehouse Master cannot change a Warehouse level';
+  ok := false;
+  begin update app.field_visibility set value = 'on' where role_key = 'warehouse' and field = 'sales_totals';
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'You cannot change your own access. Only the Owner can.'; end;
+  assert ok, 'Warehouse Master cannot change a Warehouse field switch';
+  update app.role_permissions set level = 1 where role_key = 'office' and module = 'reports';
+  get diagnostics n = row_count;
+  assert n = 1, 'Warehouse Master changes an Office level';
+  perform app.rollback_change(current_setting('sf.audit_office')::bigint);
+  assert (select scope = 'all' from app.role_permissions where role_key = 'office' and module = 'orders'), 'Warehouse Master undoes a change to the Office access';
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+rollback;
+select 'own access OK' as result;
 
 -- 0031 guard: every database function that makes a notification gives each call a text key ('tk')
 do $$ declare r record; begin

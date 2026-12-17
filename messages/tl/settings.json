@@ -30,6 +30,7 @@
   "teams": "Mga team", "teamsHelp": "Ginagamit para sa saklaw na “Sariling team” sa Master Control.", "members": "{n} aktibong miyembro", "teamName": "Pangalan ng team",
   "viewAs": "Tingnan bilang", "sendReset": "Magpadala ng password reset", "resetSent": "Naipadala na ang email para sa password reset",
   "deactivate": "I-deactivate", "reactivate": "I-reactivate", "deactivateConfirm": "I-deactivate ang login na ito? Masa-sign out ang tao at hindi na makakapag-log in.",
+  "ownAccessNote": "Hindi mo mababago ang sarili mong access. Ang Owner lang ang puwede.",
   "overridesTitle": "Personal na access (override)", "overridesHelp": "Palitan ang access para sa taong ito lang. Ang mga dilaw na row ay iba sa role niya.",
   "roleDefault": "Default ng role", "thisPerson": "Taong ito", "useRole": "Pareho sa role", "resetToRole": "Ibalik sa default ng role ({n})",
   "dataRequestsHelp": "Kopya: makakatanggap ang tao ng file ng kanyang data. Pagbura: buburahin ang personal na detalye niya; mananatili ang mga total ng order para sa legal na record.",

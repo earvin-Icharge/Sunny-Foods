@@ -340,7 +340,7 @@ Open questions / later:
 - Also: a preview page of the discussed prices screens for Earvin (t44 now takes sharp pictures for it).
 - Real system when released: 4 agents, all active, none resigned, so nobody loses a page today.
 - Guards added: scripts/try-sql.sh (try a look-up query on the local copy before the real database, L-027 repeat 4); smoke.sql says "This test database was already used" (L-040 note).
-- Put live 2026-12-17: migration 0036 applied to the real database and read back (the 4 functions are the same as on the tested copy; 4 agents, all active, none locked).
+- Put live 2026-12-17: migration 0036 applied to the real database and read back (the 4 functions are the same as on the tested copy; 4 agents, all active, none locked). Commit 4a9ce32 is READY on Vercel; no errors in the Vercel log and no new errors in the database log after the release.
 - Test note: the full run passed t25–t44; t45 had one failed step (a fault in the new test: it changed the language after login). Fixed and re-run on the same copy, all 17 checks pass; t45 fails on the old rules. No second full run.
 - Lessons review done: 2026-12-17 (0.9.7), 0 new lesson numbers; repeats recorded on L-027 (x4, now a Top Rule with the try-sql.sh guard) and L-042 (x2, guard loginInLanguage), and a note on L-040 (guard in smoke.sql). 50 active.
 

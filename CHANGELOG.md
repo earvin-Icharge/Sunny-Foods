@@ -2,6 +2,10 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.9.7 — 2026-12-17
+- Resigned agents: the agent app is closed for an agent as soon as the last working day is over. After logging in, every page shows "Agent portal closed" and nothing else. Before, a resigned agent could still see statements and payouts for 60 days. On the last working day itself nothing changes.
+- Staff app: the "Mark resigned" box now says this. In Settings → General, the box "Resigned agent read-only days" is removed because it is no longer used.
+
 ## 0.9.6 — 2026-12-16
 - Agent app: discussed prices. When adding a customer, the agent can type the price agreed with the customer for each product. For customers he already has, the new "Discussed prices" button on My customers does the same. Each price waits for approval; until then the customer keeps the price shown.
 - Staff app: the boss approves discussed prices on the customer's page: approve each one, type another price, reject it, or approve all at once. An approved price becomes that customer's special price. Other staff can see the waiting prices but cannot decide them, and a new customer with discussed prices can be approved only by the boss. Home and the Customers list show when prices are waiting.

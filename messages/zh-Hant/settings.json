@@ -16,7 +16,7 @@
   "weekday_0": "星期日", "weekday_1": "星期一", "weekday_2": "星期二", "weekday_3": "星期三", "weekday_4": "星期四", "weekday_5": "星期五", "weekday_6": "星期六",
   "pickupAddress": "自取地址", "companyTitle": "公司資料（顯示在單據上）", "companyName": "公司名稱", "companyTin": "TIN",
   "companyAddress": "地址", "receiptFooter": "單據頁尾文字", "receiptFooterHint": "必須註明送貨單並非 BIR 發票。",
-  "otherTitle": "其他", "expiryAlertDays": "到期提醒（提前天數）", "agentReadonlyDays": "已離職代理的唯讀天數",
+  "otherTitle": "其他", "expiryAlertDays": "到期提醒（提前天數）",
   "voucherAttemptLimit": "每 10 分鐘優惠券嘗試次數",
   "blockedDates": "停止送貨日期", "blockedDatesHelp": "假日及其他不送貨的日子。客戶無法選擇這些日期。",
   "blockedReason": "原因（例如：聖誕節）",

@@ -14,7 +14,7 @@ export default async function AgentLayout({ children }: { children: React.ReactN
   const ta = await getTranslations("agentPortal");
   if (!ctx.agent || ctx.agent.portal_locked_at) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
+      <main data-agent-closed className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
         <div className="text-5xl">🔒</div>
         <h1 className="text-2xl font-bold">{ta("lockedTitle")}</h1>
         <p className="text-brown/70">{ta("lockedText")}</p>

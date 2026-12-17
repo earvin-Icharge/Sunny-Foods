@@ -16,7 +16,7 @@
   "weekday_0": "Sunday", "weekday_1": "Monday", "weekday_2": "Tuesday", "weekday_3": "Wednesday", "weekday_4": "Thursday", "weekday_5": "Friday", "weekday_6": "Saturday",
   "pickupAddress": "Pickup address", "companyTitle": "Company details (on receipts)", "companyName": "Company name", "companyTin": "TIN",
   "companyAddress": "Address", "receiptFooter": "Receipt footer line", "receiptFooterHint": "Must say the delivery receipt is not a BIR invoice.",
-  "otherTitle": "Other", "expiryAlertDays": "Expiry alert (days before)", "agentReadonlyDays": "Resigned agent read-only days",
+  "otherTitle": "Other", "expiryAlertDays": "Expiry alert (days before)",
   "voucherAttemptLimit": "Voucher tries per 10 minutes",
   "blockedDates": "Blocked delivery dates", "blockedDatesHelp": "Holidays and other days with no delivery. Customers cannot choose these dates.",
   "blockedReason": "Reason (e.g. Christmas)",

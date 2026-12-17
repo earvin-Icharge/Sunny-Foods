@@ -4,7 +4,7 @@ import { asSystem } from "@/lib/db";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { uploadBuffer } from "@/lib/storage";
 
-const NUM_KEYS = ["vat_rate", "min_order_amount", "expiry_alert_days", "agent_portal_readonly_days", "voucher_attempt_limit",
+const NUM_KEYS = ["vat_rate", "min_order_amount", "expiry_alert_days", "voucher_attempt_limit",
   "order_lead_days", "new_order_reminder_minutes"];
 const BOOL_KEYS = ["prices_include_vat", "discount_before_vat", "delivery_fee_vatable"];
 const TEXT_KEYS = ["receipt_footer", "pickup_address"];

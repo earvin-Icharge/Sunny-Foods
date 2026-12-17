@@ -34,7 +34,7 @@
   "transferredIn": "inilipat mula sa ibang agent", "cancelCommissions": "Kanselahin ang komisyon",
   "cancelHelp": "{count} linya ang napili. Hindi puwedeng kanselahin ang mga bayad nang linya — gumamit ng adjustment.",
   "cancelAllFuture": "Itigil din ang LAHAT ng susunod na komisyon sa customer:", "close": "Isara",
-  "resignTitle": "Markahang nag-resign ang agent", "resignHelp": "Hihinto na ngayon ang referral code. Susunod, ikaw ang magpapasya kung ano ang mangyayari sa bawat customer at sa hindi pa bayad na komisyon.",
+  "resignTitle": "Markahang nag-resign ang agent", "resignHelp": "Hihinto na ngayon ang referral code. Pagkatapos ng huling araw ng trabaho, sarado na ang agent portal para sa agent na ito: wala nang page na mabubuksan. Susunod, ikaw ang magpapasya kung ano ang mangyayari sa bawat customer at sa hindi pa bayad na komisyon.",
   "settlementTitle": "Settlement sa pag-resign", "printSummary": "Buod para pirmahan (English + 中文)",
   "customerDecisions": "Mga customer", "noCustomers": "Walang naka-link na customer.", "decision_keep": "Patuloy na bayaran ang agent na ito",
   "decision_transfer": "Ilipat sa ibang agent", "decision_house": "House account (walang agent)", "keepUntilHint": "Hanggang (blangko = walang end date)",

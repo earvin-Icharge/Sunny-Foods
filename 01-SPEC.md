@@ -33,7 +33,7 @@ A simple web app (works on computer + phone) that replaces manual order and stoc
 - Supabase: Postgres database, Auth, Storage (photos), Row Level Security, Realtime (new-order alerts), Cron (scheduled jobs)
 - **Supabase API keys**: use the new **publishable key** (`sb_publishable_…`, browser/app) and **secret key** (`sb_secret_…`, server only, never in browser code). The old `anon` / `service_role` keys are being retired by Supabase — do not use them.
 - **Email sender**: Supabase's built-in email is test-only (about 2 emails per hour). Connect a custom SMTP sender (e.g., Brevo or Resend free tier) from a `no-reply@sunnyfoods.com.ph` address before any customer signs up.
-- **Scheduled jobs** (Supabase Cron): mark payments Overdue, batch-expiry and low-stock alerts, voucher expiry/run-out alerts, agent portal lock 60 days after resignation. (Vercel Cron: weekly Excel backup and sending phone alerts, because they need the app server.)
+- **Scheduled jobs** (Supabase Cron): mark payments Overdue, batch-expiry and low-stock alerts, voucher expiry/run-out alerts, agent portal lock the night after a resigned agent's last working day. (Vercel Cron: weekly Excel backup and sending phone alerts, because they need the app server.)
 - PWA: installable icon on phone/desktop, offline-safe read of today's orders
 - Hosting: Vercel (auto-deploys on every push to `main` = instant OTA update)
 - **Server location (closest to Metro Manila)**: Supabase project region = **Southeast Asia (Singapore, `ap-southeast-1`)**; Vercel Functions region = **`sin1` (Singapore)** set in `vercel.json` → `"regions": ["sin1"]`. App server and database must be in the same region.
@@ -252,7 +252,7 @@ English, 简体中文, 繁體中文, Tagalog. One-tap switcher in the header.
   - Per customer choose: **Keep paying** the resigned agent (until a date or forever) · **Transfer** to another agent · **House account** (no agent, no commission).
   - Unpaid commission choose: **Pay in full** · **Pay partial** (settlement amount) · **Forfeit**.
   - Save as a **Settlement**: summary PDF (English + 中文) for discussion/signature, upload signed copy, status Draft → Agreed → Done.
-  - After last day: agent portal becomes read-only (own statement + payouts) for 60 days, then locked. Referral code deactivated.
+  - After last day: agent portal is closed at once (no page opens; changed by Earvin 2026-12-17, before: read-only for 60 days, then locked). Referral code deactivated.
 - All transfer / cancel / settlement actions: typed confirmation, audit-logged with before/after, can be reversed only by a new opposite action (never silent edits).
 
 ### 7.14 Agent portal (external, `agent.sunnyfoods.com.ph`)
@@ -354,7 +354,7 @@ English, 简体中文, 繁體中文, Tagalog. One-tap switcher in the header.
 - Commission turns Earned only after the order is Delivered and fully Paid; cancelling a paid order creates a negative adjustment.
 - Changing an agent's rate does not change commissions on old orders.
 - Transfer customer from Agent A to B "future + unpaid": A's unpaid lines move to B, A's paid lines stay untouched, both agents notified.
-- Resignation settlement "forfeit unpaid + transfer customers": A's unpaid commissions become Voided (Forfeited), customers move, A's portal turns read-only.
+- Resignation settlement "forfeit unpaid + transfer customers": A's unpaid commissions become Voided (Forfeited), customers move, A's portal is closed after the last working day.
 - Master Control: switch "Agents → Stock" to Badge only → agent screen shows badges, and the API/network response contains no stock numbers.
 - Per-person override: give one agent "exact stock" → only that agent sees quantities.
 - Turning off "customer phone" for Brokers hides it on screen and in exports/API for brokers.

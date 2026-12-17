@@ -1,5 +1,11 @@
 -- Smoke run of the main flow (local test DB only)
 \set ON_ERROR_STOP 1
+-- Guard (L-040 note, 2026-12-17): these tests make their own rows and need a database nobody has used yet.
+do $$ begin
+  if exists (select 1 from auth.users) then
+    raise exception 'This test database was already used. Run ./supabase/tests/load.sh first, then smoke.sql.';
+  end if;
+end $$;
 insert into auth.users (id, email) values
  ('00000000-0000-0000-0000-000000000001','owner@sunnyfoods.com.ph'),('00000000-0000-0000-0000-000000000002','office@sunnyfoods.com.ph'),
  ('00000000-0000-0000-0000-000000000003','ware@sunnyfoods.com.ph'),('00000000-0000-0000-0000-000000000004','driver@sunnyfoods.com.ph'),
@@ -1692,6 +1698,86 @@ do $$ begin
   assert (select count(*) = 0 from app.customers where name like 'TEST Price %'), 'discussed-price test rows are rolled back';
 end $$;
 select 'discussed prices OK' as result;
+
+-- =====================================================================
+-- 0036 Resigned agents: the agent app is closed as soon as the last working day is over (no read-only period).
+-- Rolled back at the end (lesson X-005). Users: 01 owner, 06 agent Juan, 07 agent Maria.
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+update app.agents set status = 'active', referral_active = true, portal_locked_at = null, last_working_day = null
+  where id in ('a0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000002');
+-- the boss marks Juan resigned; his last working day is today
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+select app.resign_agent('a0000000-0000-0000-0000-000000000001', app.today()) is not null as resigned;
+-- Juan on his last working day: the agent app still opens
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+do $$ begin
+  assert (app.agent_me()).id = 'a0000000-0000-0000-0000-000000000001' and (app.agent_me()).portal_locked_at is null,
+    'on his last working day the agent app still opens';
+  assert app.my_agent_id() = 'a0000000-0000-0000-0000-000000000001', 'on his last working day he still reads his own rows';
+  assert (select count(*) = 1 from app.agents), 'on his last working day he reads his own agent record';
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+-- the next day
+update app.agents set last_working_day = app.today() - 1 where id = 'a0000000-0000-0000-0000-000000000001';
+do $$ begin
+  assert (select portal_locked_at is null from app.agents where id = 'a0000000-0000-0000-0000-000000000001'),
+    'the nightly job has not run yet: nothing is written in his record';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
+do $$
+declare ok boolean := false;
+begin
+  assert (app.agent_me()).portal_locked_at is not null, 'the day after his last working day the agent app is closed, without waiting for the nightly job';
+  assert app.my_agent_id() is null, 'a stopped agent has no agent id for the read rules';
+  assert (select count(*) = 0 from app.agents), 'a stopped agent reads no agent record';
+  assert (select count(*) = 0 from app.commissions), 'a stopped agent reads no commission';
+  assert (select count(*) = 0 from app.orders), 'a stopped agent reads no order';
+  begin perform app.agent_add_customer('{"name":"X","contact_person":"Y","phone":"1","address":"Z"}');
+  exception when sqlstate 'P0001' then ok := true; end;
+  assert ok, 'a stopped agent cannot add a customer';
+  ok := false;
+  begin perform app.agent_price_waiting();
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Not an agent.'; end;
+  assert ok, 'a stopped agent cannot read discussed prices';
+end $$;
+-- Maria is set to Inactive (not resigned): her pages stay, read-only, as before
+reset role;
+select set_config('request.jwt.claims','',false);
+update app.agents set status = 'inactive' where id = 'a0000000-0000-0000-0000-000000000002';
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000007"}',false);
+do $$ begin
+  assert (app.agent_me()).portal_locked_at is null and app.my_agent_id() = 'a0000000-0000-0000-0000-000000000002',
+    'an agent who is only inactive is not stopped';
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+-- the nightly job writes the lock into the record that night (before 0036: 60 days later)
+do $$
+declare n int;
+begin
+  n := app.job_lock_agents();
+  assert n = (select count(*) from app.agents where status = 'resigned' and portal_locked_at >= now()),
+    'the nightly job reports the agents it locked';
+  assert (select portal_locked_at is not null and not referral_active from app.agents where id = 'a0000000-0000-0000-0000-000000000001'),
+    'the nightly job writes the lock the night after the last working day';
+  assert (select portal_locked_at is null from app.agents where id = 'a0000000-0000-0000-0000-000000000002'),
+    'the nightly job leaves an inactive agent alone';
+  assert app.job_lock_agents() = 0, 'a second run locks nobody again';
+end $$;
+rollback;
+do $$ begin
+  assert (select count(*) = 0 from app.agents where id = 'a0000000-0000-0000-0000-000000000001' and status = 'resigned'), 'resigned-agent test rows are rolled back';
+end $$;
+select 'resigned agent stopped OK' as result;
 
 -- 0031 guard: every database function that makes a notification gives each call a text key ('tk')
 do $$ declare r record; begin

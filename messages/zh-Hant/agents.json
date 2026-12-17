@@ -34,7 +34,7 @@
   "transferredIn": "從另一位代理轉入", "cancelCommissions": "取消佣金",
   "cancelHelp": "已選擇 {count} 筆。已支付的不能取消，請改用調整。",
   "cancelAllFuture": "同時停止以下客戶的所有未來佣金：", "close": "關閉",
-  "resignTitle": "將代理標記為已離職", "resignHelp": "推薦碼會立即停用。接下來請決定每位客戶及未付佣金如何處理。",
+  "resignTitle": "將代理標記為已離職", "resignHelp": "推薦碼會立即停用。最後工作日過後，代理平台會對此代理關閉，任何頁面都無法開啟。接下來請決定每位客戶及未付佣金如何處理。",
   "settlementTitle": "離職結算", "printSummary": "簽署用摘要（英文 + 中文）",
   "customerDecisions": "客戶", "noCustomers": "沒有已連結的客戶。", "decision_keep": "繼續支付給此代理",
   "decision_transfer": "轉給另一位代理", "decision_house": "公司直營帳戶（無代理）", "keepUntilHint": "至（留空 = 無結束日期）",

@@ -16,7 +16,7 @@
   "weekday_0": "Linggo", "weekday_1": "Lunes", "weekday_2": "Martes", "weekday_3": "Miyerkoles", "weekday_4": "Huwebes", "weekday_5": "Biyernes", "weekday_6": "Sabado",
   "pickupAddress": "Address ng pickup", "companyTitle": "Detalye ng kompanya (sa mga resibo)", "companyName": "Pangalan ng kompanya", "companyTin": "TIN",
   "companyAddress": "Address", "receiptFooter": "Linya sa ibaba ng resibo", "receiptFooterHint": "Dapat nakasaad na hindi BIR invoice ang delivery receipt.",
-  "otherTitle": "Iba pa", "expiryAlertDays": "Alert bago mag-expire (ilang araw bago)", "agentReadonlyDays": "Ilang araw na read-only ang nag-resign na agent",
+  "otherTitle": "Iba pa", "expiryAlertDays": "Alert bago mag-expire (ilang araw bago)",
   "voucherAttemptLimit": "Subok sa voucher bawat 10 minuto",
   "blockedDates": "Mga naka-block na petsa ng delivery", "blockedDatesHelp": "Mga holiday at ibang araw na walang delivery. Hindi mapipili ng customer ang mga petsang ito.",
   "blockedReason": "Dahilan (hal. Pasko)",

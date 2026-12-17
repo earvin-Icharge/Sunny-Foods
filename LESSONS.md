@@ -15,8 +15,9 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS take browser pictures and checks with the scripts in scripts/e2e (they use lib.cjs); NEVER write a one-off browser script outside the repo, and wait only for things a person can see (":visible") (L-021, repeated).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 19 times: L-005, L-011, L-020, L-022, L-024, L-027 (x3), L-029, L-031, L-032, L-035, L-036, L-038, L-039, L-042, L-047, L-048, L-049, L-051.
+- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 21 times: L-005, L-011, L-020, L-022, L-024, L-027 (x4), L-029, L-031, L-032, L-035, L-036, L-038, L-039, L-042 (x2), L-047, L-048, L-049, L-051.
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; ALWAYS open each screen (screenshot or its code) and write its boxes as they are when it opens (already ticked, already filled) before sending the steps (L-035); and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
+- ALWAYS try a look-up query for the real database on the local copy first (bash scripts/try-sql.sh "..." must end with "TRY-SQL OK"); NEVER type a table or column name from memory (L-027, repeated x4).
 - ALWAYS make a script check every file it creates and every program it starts before its next step; NEVER report success from the last step alone (L-030, repeated).
 - NEVER send a file through the app server (Vercel refuses any request above 4.5 MB); ALWAYS send it from the browser straight to file storage with a one-time upload link, then check the stored file on the server (L-031).
 - NEVER write words a person reads outside messages/<language>: screens, tab titles, error messages, notifications, history labels, time formats; ALWAYS run t37 in Chinese before saying done (L-044, L-048, repeated).
@@ -153,7 +154,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS check the "waiting for Earvin" items before starting a job that needs one, and give him the numbered steps first.
 - Check: The build's "Signing key" step is green before the build is called started.
 
-### L-027 · 2026-12-15 · Go-live clean-up · [testing] · REPEATED x6 (Top Rule "NEVER assume") · REPEATED x3
+### L-027 · 2026-12-15 · Go-live clean-up · [testing] · REPEATED x6 (Top Rule "NEVER assume") · REPEATED x4
 - What happened: My clean-up test needed 3 tries: test rows missed a required column, and one comparison counted rows at the wrong moment. Two look-up queries also failed on a system column type. The clean-up itself was right; nothing reached the real database until the test passed.
 - Root cause: I wrote test rows and look-up queries from memory instead of reading the table's columns first.
 - Rule: ALWAYS read a table's required columns (information_schema) before writing rows for it, and ALWAYS cast system "char" columns to text before joining them into text.
@@ -161,6 +162,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Guard (already in place, it caught this): every script for the real database runs on a local copy first; remove_test_data_check.sh stops at "test logins did not load".
 - Repeat 2, 2026-12-15 (t31 staff forms): the test wrote to "app.materials"; the table is app.packaging_materials. My column check for it came back EMPTY and I read that as "no required columns". Stricter rule: ALWAYS treat an empty answer from a table look-up as "table not found" and stop; copy table names from the screen's own save code. Guard (in the repo): t31 reads the table names from the app's save code paths it tests, and the test stops on any database error.
 - Repeat 3, 2026-12-15 (restart Bong Aguilar's sign-up on the real system): a live step set signup_requests.user_id to empty (it must stay filled) and a check line named audit_log.row_id (it is record_id); both refused, nothing changed. Stricter rule: ALWAYS read the columns and "required" flags (information_schema) of every table a live step writes or reads, in a call of its own, before writing the step; ALWAYS send a live change alone, then read it back in a separate call (a wrong extra line undoes the whole change). Guard: every live change is one all-or-nothing block that checks the state it expects first.
+- Repeat 4, 2026-12-17 (resigned agents, 0.9.7): a look-up on the real database named the table app.settings (it is app.app_settings); refused, nothing changed. I typed the name from the word in the code ("setting") instead of reading it. Stricter rule: ALWAYS run a look-up query on the local copy first, and send it to the real database only after it passes there. Guard added (in the repo): scripts/try-sql.sh (read-only; ends with "TRY-SQL OK" or "TRY-SQL FAILED"). Top Rule added.
 
 ### L-028 · 2026-12-15 · HR part · [database]
 - What happened: An Admin with Master Control could not save any access change ("record new has no field user_id"). An old fault from the first build, found by the new HR tests.
@@ -231,6 +233,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: t29 passes after t27 on the same copy and expects AG-TEST-2 there.
 - Repeat 2026-12-15: ran t36 before t25 on one copy; t25 refused at its start (it needs a copy with no HR rows). ALWAYS run the tests in number order (t25, t26, …).
 - Repeat 3, 2026-12-16 (Chinese word change): ran t37 and t38 alone on a fresh copy; t38 stopped ("a customer with a change history exists (made by t30)"). The app was right. Stricter rule: NEVER run a browser test alone on a fresh copy; run the whole set with scripts/e2e/run-all.sh. Guard added (in the repo): scripts/e2e/run-all.sh runs t25 and up in number order and lists every failed test. Top Rule added.
+- Note 2026-12-17 (0.9.7): the same holds for the database tests. I ran smoke.sql a second time on a copy that had already run it, to watch a new test fail on the old rules; it stopped at its first line with an unclear "duplicate key". ALWAYS run ./supabase/tests/load.sh right before smoke.sql. Guard added (in the repo): smoke.sql starts with a check and says "This test database was already used".
 
 ### L-041 · 2026-12-15 · Staff forms check · [server]
 - What happened: Settings > General could not be saved while "Free delivery over" was empty ("Something went wrong"). An old fault since v0.4.0, found by the new staff-forms click-through.
@@ -238,11 +241,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS wrap a JSON value that can be empty in coalesce(x::jsonb, 'null'::jsonb) before saving it, and ALWAYS click each save once with its optional boxes empty.
 - Check: scripts/e2e/t31_staff_forms.cjs "General settings saved" (fails on the old code: the screen said "Something went wrong").
 
-### L-042 · 2026-12-15 · Staff forms check · [testing] · REPEATED x14 (Top Rule "NEVER assume")
+### L-042 · 2026-12-15 · Staff forms check · [testing] · REPEATED x14 (Top Rule "NEVER assume") · REPEATED x2
 - What happened: The new staff-forms test stopped 3 times on forms that were not on the screen yet: a fold, the "+ Record payment" button and the "+ Add staff" button. The app was right.
 - Root cause: I assumed every "add" form is open when its page opens, instead of reading how the screen shows it.
 - Rule: ALWAYS read the screen's code for how a form opens (fold, button, already open) before a test fills it, and open it the way a person would (data-open-* marker).
 - Check: t31 opens each form from its own button or fold and passes on a fresh copy after t30.
+- Repeat 2026-12-17 (t45, resigned agents): the new test changed the agent's language AFTER he had logged in and expected the next page in Chinese; the app takes the language at login (NEXT_LOCALE cookie), so the page stayed English. The app was right. Stricter rule: ALWAYS read how the app decides what a test relies on (language, login, time) before writing the check, not only how a form opens. Guard added (in the repo): loginInLanguage() in scripts/e2e/lib.cjs sets the language, logs in on a new screen, and stops the test if the page language is another one.
 
 ### L-043 · 2026-12-15 · Agent logins · [login]
 - What happened: Agent Johanna could not log in all afternoon ("wrong email or password"), and the boss had no way to give her a new password. Reported by Earvin.

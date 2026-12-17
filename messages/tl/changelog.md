@@ -1,3 +1,7 @@
+## 0.9.7 — 2026-12-17
+- Mga nag-resign na agent: pagkalipas ng huling araw ng trabaho, sarado na agad ang agent app para sa agent na iyon. Pagka-log in, "Sarado na ang agent portal" lang ang makikita sa bawat page. Dati, 60 araw pang nakikita ng nag-resign na agent ang mga statement at payout. Walang pagbabago sa mismong huling araw ng trabaho.
+- Staff app: sinasabi na ito sa kahon ng pag-resign ng agent. Sa Settings → General, tinanggal ang kahon para sa ilang araw na read-only ang nag-resign na agent dahil hindi na ito ginagamit.
+
 ## 0.9.6 — 2026-12-16
 - Agent app: napag-usapang presyo. Kapag nagdadagdag ng customer, puwedeng i-type ng agent ang presyong napagkasunduan nila ng customer para sa bawat produkto. Para sa mga customer na mayroon na siya, ganoon din ang bagong button na "Napag-usapang presyo" sa Mga customer ko. Naghihintay ng apruba ang bawat presyo; hanggang doon, ang presyong nakikita ang gagamitin.
 - Staff app: inaaprubahan ng boss ang mga napag-usapang presyo sa page ng customer: aprubahan ang bawat isa, mag-type ng ibang presyo, tanggihan, o aprubahan lahat. Ang aprubadong presyo ang magiging special na presyo ng customer. Nakikita ng ibang staff ang mga naghihintay na presyo pero hindi nila ito mapagpapasyahan, at ang bagong customer na may napag-usapang presyo ay boss lang ang makakapag-apruba. Ipinapakita ng Home at ng listahan ng Customers kapag may presyong naghihintay.

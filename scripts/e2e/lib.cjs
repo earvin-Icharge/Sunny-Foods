@@ -69,6 +69,18 @@ async function clickSave(page, locator, timeout = 20000) {
   ]);
 }
 
+/** Guard (L-042 repeat, 2026-12-17): the app takes a person's language at LOGIN (the NEXT_LOCALE cookie), not on
+ *  each page. So: set the language first (setLang), then log in on a NEW context. Stops the test if the page
+ *  language is not the one asked for. Returns the logged-in page. */
+async function loginInLanguage(browser, role, area, lang, setLang) {
+  setLang(role, lang);
+  const page = await (await newContext(browser)).newPage();
+  await login(page, role, area);
+  const got = (await page.context().cookies()).find((c) => c.name === "NEXT_LOCALE")?.value;
+  if (got !== lang) throw new Error(`Logged in as ${role}, but the page language is "${got}", not "${lang}"`);
+  return page;
+}
+
 const fits360 = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 /** Guard (L-033): "this form cannot be changed" = every box in it is switched off AND it has no Save button.
@@ -82,4 +94,4 @@ let fails = 0;
 const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"} ${msg}`); if (!cond) fails++; };
 const failures = () => fails;
 
-module.exports = { chromium, BASE, OUT, testAccount, newContext, login, openExact, clickTo, clickSave, fits360, formLocked, ok, failures };
+module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, clickTo, clickSave, fits360, formLocked, ok, failures };

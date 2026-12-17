@@ -65,7 +65,6 @@ export function GeneralForm({ s, canEdit }: { s: Record<string, unknown>; canEdi
         <section className="card grid gap-4 sm:grid-cols-3">
           <h2 className="text-lg font-bold sm:col-span-3">{t("otherTitle")}</h2>
           <Field label={t("expiryAlertDays")}><Input name="expiry_alert_days" type="number" min="1" defaultValue={n("expiry_alert_days")} /></Field>
-          <Field label={t("agentReadonlyDays")}><Input name="agent_portal_readonly_days" type="number" min="0" defaultValue={n("agent_portal_readonly_days")} /></Field>
           <Field label={t("voucherAttemptLimit")}><Input name="voucher_attempt_limit" type="number" min="1" defaultValue={n("voucher_attempt_limit")} /></Field>
         </section>
       </fieldset>

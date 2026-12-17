@@ -34,7 +34,7 @@
   "transferredIn": "transferred from another agent", "cancelCommissions": "Cancel commission",
   "cancelHelp": "{count} line(s) selected. Paid lines cannot be cancelled — use an adjustment instead.",
   "cancelAllFuture": "Also stop ALL future commission on customer:", "close": "Close",
-  "resignTitle": "Mark agent as resigned", "resignHelp": "The referral code stops now. Next you decide what happens to each customer and the unpaid commission.",
+  "resignTitle": "Mark agent as resigned", "resignHelp": "The referral code stops now. After the last working day the agent app is closed for this agent: no page opens any more. Next you decide what happens to each customer and the unpaid commission.",
   "settlementTitle": "Resignation settlement", "printSummary": "Summary for signature (English + 中文)",
   "customerDecisions": "Customers", "noCustomers": "No linked customers.", "decision_keep": "Keep paying this agent",
   "decision_transfer": "Transfer to another agent", "decision_house": "House account (no agent)", "keepUntilHint": "Until (empty = no end date)",

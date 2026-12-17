@@ -13,7 +13,6 @@ const db = (sql) => execFileSync("psql", ["-h", "/var/lib/postgresql/sf", "-p", 
 const NAME = "TEST Price Bistro";
 if (db(`select count(*) from app.customers where name = '${NAME}'`) !== "0") throw new Error("This local copy already has the t44 customer. Start a fresh local copy first.");
 
-const TEST_AGENT = "a0000000-0000-0000-0000-0000000000a8";
 const AGENT_LOGIN = "00000000-0000-0000-0000-0000000000a8";
 const TEST_CAFE = "c0000000-0000-0000-0000-0000000000a7";   // a customer the test agent is NOT linked to
 const product = (sku) => db(`select id from app.products where sku = '${sku}'`);
@@ -22,6 +21,13 @@ db(`update app.products set default_price = 500 where id = '${RIB}'; update app.
     update app.products set default_price = 200 where id = '${BBQ}';`);
 const toast = (page) => page.locator("div.fixed.inset-x-0 div.bg-st-problem:visible").first();   // the app's own red message
 const CJK = /[一-鿿]/;
+/** A picture for the preview page Earvin asked for: the phone screen with `target` just under the app's top bar. */
+async function preview(page, target, file, height = 780) {
+  await page.setViewportSize({ width: 360, height });
+  await target.evaluate((el) => window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 96)));
+  await page.screenshot({ path: path.join(OUT, file), fullPage: false });
+  await page.setViewportSize({ width: 360, height: 780 });
+}
 /** Wait until the database shows the result of a save (the save itself is awaited with clickSave). */
 async function until(sql, want, what) {
   let got = "";
@@ -38,7 +44,7 @@ const special = (id) => `select coalesce(string_agg(p.sku || '=' || cp.price, ',
   const errors = [];
   const setLang = (role, lang) => db(`update app.profiles set language = '${lang}' where email like 'test+${role}@%'`);
   try {
-    const agent = await (await newContext(browser)).newPage();
+    const agent = await (await newContext(browser, { deviceScaleFactor: 2 })).newPage();
     agent.on("pageerror", (e) => errors.push(`agent: ${e}`));
     await login(agent, "agent", "/agent");
 
@@ -61,6 +67,7 @@ const special = (id) => `select coalesce(string_agg(p.sku || '=' || cp.price, ',
     await box(form, BBQ).fill("180");
     ok(await fits360(agent), "Add customer with discussed prices fits 360 px");
     await agent.screenshot({ path: path.join(OUT, "t44_add_customer_prices.png"), fullPage: true });
+    await preview(agent, form.locator("[data-discussed-prices]"), "t44_p1_add_customer.png", 640);
     await clickSave(agent, form.locator("button.btn-primary"));
     await toast(agent).waitFor({ timeout: 20000 });
     ok(db(`select count(*) from app.customers where name = '${NAME}'`) === "0" && db("select count(*) from app.customer_price_requests") === "0",
@@ -92,11 +99,12 @@ const special = (id) => `select coalesce(string_agg(p.sku || '=' || cp.price, ',
     ok(await box(agent.locator("form[data-agent-prices-form]"), RIB).inputValue() === "455", "The page shows the new waiting price after the save");
     ok(await fits360(agent), "Discussed prices page fits 360 px");
     await agent.screenshot({ path: path.join(OUT, "t44_agent_prices_waiting.png"), fullPage: true });
+    await preview(agent, agent.locator("main h1:visible").first(), "t44_p2_agent_waiting.png", 760);
     await agent.goto(`${BASE}/agent/customers/${TEST_CAFE}/prices`);
     ok(await agent.locator("main form[data-agent-prices-form]").count() === 0, "Another business's customer cannot be opened for discussed prices");
 
     // ---------------- C. the office sees them, but only the boss decides ----------------
-    const office = await (await newContext(browser)).newPage();
+    const office = await (await newContext(browser, { deviceScaleFactor: 2 })).newPage();
     office.on("pageerror", (e) => errors.push(`office: ${e}`));
     await login(office, "office", "/staff");
     await openExact(office, `/staff/customers/${id}`);
@@ -109,9 +117,10 @@ const special = (id) => `select coalesce(string_agg(p.sku || '=' || cp.price, ',
       "Office staff: cannot approve this new customer (it waits for the boss)");
     ok(await fits360(office), "Customer page (office) fits 360 px");
     await office.screenshot({ path: path.join(OUT, "t44_office_waits_for_boss.png"), fullPage: false });
+    await preview(office, opanel, "t44_p3_office.png", 640);
 
     // ---------------- D. the boss: changes one price, rejects one, then approves the customer ----------------
-    const boss = await (await newContext(browser)).newPage();
+    const boss = await (await newContext(browser, { deviceScaleFactor: 2 })).newPage();
     boss.on("pageerror", (e) => errors.push(`boss: ${e}`));
     await login(boss, "owner", "/staff");
     await openExact(boss, "/staff");
@@ -129,6 +138,7 @@ const special = (id) => `select coalesce(string_agg(p.sku || '=' || cp.price, ',
       "Boss: 'Approve customer' waits until each price is decided");
     ok(await fits360(boss), "Customer page (boss) fits 360 px");
     await boss.screenshot({ path: path.join(OUT, "t44_boss_prices.png"), fullPage: false });
+    await preview(boss, panel, "t44_p4_boss.png", 900);
     const reqId = (productId) => db(`select id from app.customer_price_requests where customer_id = '${id}' and product_id = '${productId}' and status = 'pending'`);
     const ribRow = panel.locator(`[data-price-request="${reqId(RIB)}"]`);
     const chuckRow = panel.locator(`[data-price-request="${reqId(CHUCK)}"]`);
@@ -156,6 +166,7 @@ const special = (id) => `select coalesce(string_agg(p.sku || '=' || cp.price, ',
     ok((await pf.locator(`[data-price-row="${RIB}"]`).innerText()).includes("460.00") && await pf.locator(`[data-price-row="${CHUCK}"] [data-price-state="rejected"]:visible`).count() === 1,
       "Agent: sees 'approved 460' and 'not approved' on the two products");
     await agent.screenshot({ path: path.join(OUT, "t44_agent_prices_decided.png"), fullPage: true });
+    await preview(agent, agent.locator("main h1:visible").first(), "t44_p5_agent_decided.png", 760);
     await openExact(agent, `/agent/new-order/${id}`);
     await agent.locator("main button.card:visible").filter({ hasText: "460.00" }).first().waitFor({ timeout: 20000 });
     ok(true, "Ordering page: the approved price is the customer's price");

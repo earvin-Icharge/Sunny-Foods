@@ -16,7 +16,7 @@
   "weekday_0": "星期日", "weekday_1": "星期一", "weekday_2": "星期二", "weekday_3": "星期三", "weekday_4": "星期四", "weekday_5": "星期五", "weekday_6": "星期六",
   "pickupAddress": "自提地址", "companyTitle": "公司资料（显示在单据上）", "companyName": "公司名称", "companyTin": "TIN",
   "companyAddress": "地址", "receiptFooter": "单据底部文字", "receiptFooterHint": "必须注明送货单不是 BIR 发票。",
-  "otherTitle": "其他", "expiryAlertDays": "到期提醒（提前天数）", "agentReadonlyDays": "离职代理只读天数",
+  "otherTitle": "其他", "expiryAlertDays": "到期提醒（提前天数）",
   "voucherAttemptLimit": "每 10 分钟优惠券尝试次数",
   "blockedDates": "不送货日期", "blockedDatesHelp": "节假日及其他不送货的日子。客户不能选择这些日期。",
   "blockedReason": "原因（例如 圣诞节）",

@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-16 · build v0.9.6 · branch `build/v1`
+Last updated: 2026-12-17 · build v0.9.7 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -327,6 +327,22 @@ Open questions / later:
 - Put live 2026-12-17: migration 0035 applied to the real database and read back (table with its read rule, 5 functions, 0 rows); commit 80f9609 is READY on Vercel; no new errors in the Vercel and database logs after the release.
 - Not yet checked on a real phone by a real agent and the boss (steps given to Earvin).
 - Lessons review done: 2026-12-16 (0.9.6), 0 new lessons; one note added to L-051 (read a function's latest version from the database).
+
+## Resigned agents: the agent app is closed, 2026-12-17 (v0.9.7)
+- Platforms: agent app + staff app (Android app + web). Website only, the app updates by itself. One database change: migration 0036.
+- Asked by Earvin (his answer to my open question about resigned agents and the Products page): "Resigned agents will no longer see any page as the account is stop."
+- Before: after the last working day a resigned agent kept the agent app read-only (statements and payouts) for 60 days, then it was locked. Now: the agent app is closed as soon as the last working day is over. He can log in, but every address shows "Agent portal closed" with a Sign out button, and the database gives him no rows.
+- Not changed: on the last working day itself the pages still open (as before, without ordering or adding customers). An agent set to Inactive (not resigned) keeps the read-only pages; Earvin answered for resigned agents only.
+- Database: app.agent_stopped() is the one place that says "stopped"; app.agent_me() gives a stopped agent back as locked and app.my_agent_id() gives nothing, so every existing rule refuses him at once. The nightly job writes the lock into the record the night after the last working day (was: 60 days later).
+- Staff app: the "Mark resigned" box says what happens. Settings → General: the box "Resigned agent read-only days" is removed (nothing reads that setting any more; its row stays in the database, unused).
+- Spec: the three lines about the 60 read-only days are changed in place (01-SPEC.md).
+- Tests: smoke.sql "resigned agent stopped OK" (fails without 0036); t45_resigned_agent.cjs (boss marks resigned, last day still open, the day after all 10 agent addresses closed, Chinese, 360 px); full run-all.sh t25–t45.
+- Also: a preview page of the discussed prices screens for Earvin (t44 now takes sharp pictures for it).
+- Real system when released: 4 agents, all active, none resigned, so nobody loses a page today.
+- Guards added: scripts/try-sql.sh (try a look-up query on the local copy before the real database, L-027 repeat 4); smoke.sql says "This test database was already used" (L-040 note).
+- Put live 2026-12-17: migration 0036 applied to the real database and read back (the 4 functions are the same as on the tested copy; 4 agents, all active, none locked).
+- Test note: the full run passed t25–t44; t45 had one failed step (a fault in the new test: it changed the language after login). Fixed and re-run on the same copy, all 17 checks pass; t45 fails on the old rules. No second full run.
+- Lessons review done: 2026-12-17 (0.9.7), 0 new lesson numbers; repeats recorded on L-027 (x4, now a Top Rule with the try-sql.sh guard) and L-042 (x2, guard loginInLanguage), and a note on L-040 (guard in smoke.sql). 50 active.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

@@ -194,17 +194,17 @@ export function ResignForm({ agentId, agentName }: { agentId: string; agentName:
   const [confirm, setConfirm] = useState("");
   return (
     <>
-      <button className="btn-secondary btn-sm text-st-problem" onClick={() => setOpen(true)}>{t("resign")}</button>
+      <button data-resign-open className="btn-secondary btn-sm text-st-problem" onClick={() => setOpen(true)}>{t("resign")}</button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onClick={() => setOpen(false)}>
-          <div className="card grid w-full max-w-md gap-3" onClick={(e) => e.stopPropagation()}>
+          <div data-resign-box className="card grid w-full max-w-md gap-3" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-bold">{t("resignTitle")}</h3>
-            <p className="text-sm text-brown/70">{t("resignHelp")}</p>
+            <p data-resign-help className="text-sm text-brown/70">{t("resignHelp")}</p>
             <Field label={t("lastDay")}><Input type="date" value={day} onChange={(e) => setDay(e.target.value)} /></Field>
             <Field label={t("typeToConfirm", { name: agentName })}><Input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={agentName} /></Field>
             <div className="flex justify-end gap-2">
               <button className="btn-ghost" onClick={() => setOpen(false)}>{t("close")}</button>
-              <button className="btn-danger" disabled={pending || confirm.trim() !== agentName}
+              <button data-resign-go className="btn-danger" disabled={pending || confirm.trim() !== agentName}
                 onClick={() => run(() => resignAgent(agentId, day, confirm), { onDone: (sid) => router.push(`/staff/agents/${agentId}/settlement/${sid}`) })}>{t("resign")}</button>
             </div>
           </div>

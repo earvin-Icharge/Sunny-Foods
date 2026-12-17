@@ -404,6 +404,7 @@ Open questions / later:
 - Seen in the real product list and told to Earvin (not changed): Beef YAKINIKU SLAB is saved as 3,000 g at ₱490 while Yakiniku sliced is 1,000 g at ₱510; Mushroom Gravy has no weight and price 0; two product codes are typed as names.
 - Spec: not changed.
 - Tests: new browser test t49 (weights on the Products page, New order form, stock list, Stock in picker, agent price boxes, customer's shop; none when no weight; 360 px); the whole browser set passes on a fresh copy; build, lint and types pass.
+- Put live 2026-12-17: website commit 182732e, Vercel READY; no app errors and no database errors after the release. No database change (the picture change above is data only).
 - Not checked: a real phone.
 - Lessons review done: 2026-12-17 (0.10.1), no new lessons. 50 active.
 

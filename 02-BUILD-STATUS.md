@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-17 · build v0.10.3 · branch `build/v1`
+Last updated: 2026-12-17 · build v0.11.0 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -469,6 +469,28 @@ Open questions / later:
 - Put live 2026-12-17: migration 0041 on the real system (the 7 functions read back the same as the tested ones); website commit b080a61, Vercel READY; no app errors and no database errors after the release.
 - Not checked: a real phone.
 - Lessons review done: 2026-12-17 (0.10.3), 0 new lesson numbers; recorded: L-051 repeat 3 (weight shown only on the places I remembered; reported by Earvin; 2 guards, new Top Rule, Cross-app) with a note (a test that read a changed text was not listed), L-047 repeat (test ran a report as a login without the right), L-044 fault found (quantities shown as dates in one notification; guard t51). Top Rule "NEVER assume" count 30. 50 active.
+
+## Several photos per product, choose one, 2026-12-17 (v0.11.0)
+
+Works on: Android app + web. Website only, the apps update by themselves (no new APK).
+
+Asked by Earvin (two cooked Yakiniku pictures sent): "Use these pictures instead but don't delete the old one just save it cause the boss might want to use the raw one instead. There should be options in the product page to choose pictures."
+
+- Built: a product keeps every photo it has shown (new table `app.product_photos`, migration 0042). The photo that is shown stays in `products.photo_path`, so nothing that shows a photo had to change. The database itself saves a photo whenever a product starts to show it (trigger `products_keep_photo`); nobody writes the saved-photos table directly, and nothing is ever removed.
+- Staff app, a product's page: new part "Product photos" above the form. Every saved photo is shown; one says "In use"; each other one has "Use this photo"; "+ Add a photo" saves a new photo and uses it at once. Each change is in the product's change history and has the 10-second Undo. The single photo box is gone from the edit form (it is still on the new-product form).
+- Who: Owner and Office (products level 3) add and choose; Warehouse (level 1) sees the photos, no buttons; customers and agents see only the photo in use.
+- A new photo goes from the browser straight to file storage with a one-time upload link (lesson L-031), into the product's own folder; the server then reads storage's own list (size, kind) and removes a file that breaks the rules (JPG, PNG or WebP, up to 10 MB). No camera-only box: a phone offers its gallery.
+- Where the product photo is shown (all read `photo_path`, checked, none needed a change): staff product list, product page, materials page, order page, New order / Edit order product cards, packing screen; order app and agent app: shop tiles and the open product, checkout, order page, the public product list. Database: `portal_catalog`, views `v_products`, `v_order_items`.
+- Not built (not asked): removing a saved photo; making a large photo smaller before it is saved; several photos for packaging materials or the packing reference photo.
+- The two cooked pictures: this computer has no key to the real file storage and no login of a real person (as intended), so they could not be put in from here. Earvin adds each one on its product page with "+ Add a photo" (numbered steps given in the chat). The raw photo is already saved for both products by the migration.
+- Old fault found and fixed in the same release (migration 0043): an order whose paid lines add up to ₱0 could stop with "division by zero" (shown as "Something went wrong"). Since the first build. A CASE was meant to protect a division inside a window sum; the database works out the sum first. It passed on a connection's first runs and failed after about five, so t51 stopped once in the first full run and passed when run again. Fix: the division itself is safe (`nullif`), 3 places in `app.quote_order`; nothing else in the function changed; every order that worked before gets the same answer (the new test compares both ways of planning).
+- Checks: `npx tsc --noEmit`, `npm run lint` (all guards; new rule 10), `npm run build` (142 routes); `bash supabase/tests/smoke.sh` "SMOKE OK (both ways)" with the new blocks "product pictures OK" (fails with the trigger dropped) and "order of zero OK" (fails on the old function: division by zero); `product_photos_check.sh` "PRODUCT PICTURES CHECK OK" (set up like the real system: two products sharing one file, one in Trash, one without a photo); "CLEAN-UP CHECK OK"; "AGENT SAMPLE CHECK OK"; full browser run on a fresh local copy, t25–t52: 625 PASS, 0 FAIL, t37 "No English left on any screen in zh-Hans (0 phrases)". New test `t52_product_photos.cjs` (29 checks: add two photos, the earlier one stays, list and shop show the one in use, choose, Undo, 4 kinds of refused file, Office, Warehouse, Chinese, 360 px, "no save sent more than 1 MB through the app server": biggest 922 bytes with a 6 MB photo); it fails with the trigger dropped. 360 px picture of the new part looked at.
+- First full run: 2 older tests failed. t37: the word "WebP" in the new help text was not in its list of words that stay the same in every language (test list fixed). t51: the ₱0 fault above (app fixed). One weak check of my own in t52 (history lines "of the last 10 minutes") replaced by a count before and after; lint rule 10 now refuses that pattern.
+- Small change for the local test copy only: `next.config.ts` takes the photo address's protocol from the setting (https on the real system, http for the local stand-in storage), so a product with a photo does not stop a staff page there. On the real system the value is the same as before.
+- Seen, not changed (outside this task): the HR signed-copy upload shows its "upload could not start" reason in English only.
+- Not checked: a real phone; the first upload on the real file storage (the one-time upload link has never run there, also not for HR, which has no files yet): Earvin's first "+ Add a photo" is the first real try. A very large phone photo on the staff product list (the list makes small versions through Vercel) is not tried.
+PUT_LIVE_LINE
+- Lessons review done: 2026-12-17 (0.11.0), 1 new lesson (L-053, division protected by a CASE; guard smoke.sh, Top Rule, Cross-app); recorded: L-047 repeat 4 (time-window count; lint rule 10, Top Rule), notes on L-027 (column typed from memory on the local copy), L-033 (a check line that could not fail), L-048 (t37 word list). L-050 archived (caught automatically by t37). Top Rule "NEVER assume" count 31. 50 active.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

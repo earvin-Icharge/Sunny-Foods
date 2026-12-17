@@ -60,5 +60,8 @@
   "inStock": "May stock",
   "productCount": "{n} produkto",
   "categorySauce": "Libreng sauce", "categorySauceHint": "Puwedeng ibigay ng staff nang libre kasama ng order ang mga produkto ng kategoryang ito. Ang Owner lang ang puwedeng magbago nito.",
+  "photosTitle": "Mga litrato ng produkto", "photosHelp": "Ang litratong may markang \"Ginagamit\" ang nakikita ng mga customer at staff. Nakatabi rito ang mga naunang litrato, kaya puwede kang bumalik sa isa anumang oras.",
+  "photoInUse": "Ginagamit", "photoUse": "Gamitin ang litratong ito", "photoAdd": "Magdagdag ng litrato", "photoAddHelp": "JPG, PNG o WebP, hanggang {mb} MB. Agad na gagamitin ang bagong litrato; nakatabi pa rin ang mga nauna.",
+  "photoSending": "Ipinapadala ang litrato…", "photoAdded": "Naidagdag ang litrato. Ito na ang ginagamit.", "photoChanged": "Napalitan ang litrato.", "photoSendFailed": "Hindi naipadala ang litrato. Tingnan ang koneksyon at subukan ulit.", "photosNone": "Wala pang naka-save na litrato.",
   "categoryVatHint": "Default na uri ng VAT para sa mga bagong produkto sa kategoryang ito. Kanya-kanyang VAT type ang bawat produkto."
 }

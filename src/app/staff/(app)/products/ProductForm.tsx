@@ -84,7 +84,8 @@ export function ProductForm({ product, categories, showPrice, showCost, canEdit,
           <label className="flex items-center gap-2 font-semibold"><input type="checkbox" name="active" defaultChecked={product ? Boolean(product.active) : true} className="h-5 w-5" /> {t("active")}</label>
         </div>
         <div className="card grid gap-4 sm:grid-cols-2">
-          <PhotoInput name="photo" label={t("photo")} currentUrl={photoUrl} />
+          {/* a product that exists chooses and adds its photos in "Product photos" above the form (ProductPhotos) */}
+          {!product && <PhotoInput name="photo" label={t("photo")} currentUrl={photoUrl} />}
           <PhotoInput name="packing_photo" label={t("packingPhoto")} currentUrl={packingPhotoUrl} />
           <Field label={t("packingInstruction") + " (EN)"}><Textarea name="packing_instruction" defaultValue={v("packing_instruction")} /></Field>
           <Field label={t("packingInstruction") + " (简体)"}><Textarea name="packing_instruction_zh_hans" defaultValue={v("packing_instruction_zh_hans")} /></Field>

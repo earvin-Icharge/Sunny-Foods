@@ -10,6 +10,7 @@ import { AuditHistory } from "@/components/ui/AuditHistory";
 import { ConfirmDelete } from "@/components/ui/ConfirmDelete";
 import { ProductForm } from "../ProductForm";
 import { RecipeEditor } from "./RecipeEditor";
+import { ProductPhotos } from "./ProductPhotos";
 import { ArchiveButton } from "./ArchiveButton";
 
 export default async function ProductPage({ params }: PageProps<"/staff/products/[id]">) {
@@ -26,7 +27,9 @@ export default async function ProductPage({ params }: PageProps<"/staff/products
       where pp.product_id = ${id} and pp.deleted_at is null order by m.name`;
     const materials = await tx`select id, name, unit from app.packaging_materials where deleted_at is null and active order by name`;
     const [s] = await tx`select app.setting_num('vat_rate', 0.12) as rate, app.setting_bool('prices_include_vat', true) as incl`;
-    return { p, cats, recipe, materials, vat: { rate: Number(s.rate), included: s.incl !== false } };
+    // the saved photos of this product, oldest first (the list keeps its order when another one is chosen)
+    const photos = await tx`select id, path from app.product_photos where product_id = ${id} and deleted_at is null order by created_at, id`;
+    return { p, cats, recipe, materials, photos, vat: { rate: Number(s.rate), included: s.incl !== false } };
   });
   if (!data) notFound();
   const { p } = data;
@@ -37,9 +40,14 @@ export default async function ProductPage({ params }: PageProps<"/staff/products
         <ArchiveButton id={id} archived={Boolean(p.archived_at)} />
         {can(user.perms, "products", 4) && <ConfirmDelete table="products" id={id} name={String(p.name)} />}
       </>} />
+      <h2 className="mb-1 text-xl font-bold">{t("photosTitle")}</h2>
+      <p className="mb-3 text-sm text-brown/70">{t("photosHelp")}</p>
+      <ProductPhotos productId={id} canEdit={canEdit}
+        photos={data.photos.map((f) => ({ id: String(f.id), url: publicUrl(String(f.path)) ?? "", inUse: f.path === p.photo_path }))} />
+      <div className="mt-6" />
       <ProductForm product={p} categories={data.cats.map((c) => ({ id: String(c.id), name: String(c.name) }))}
         showPrice={fieldOn(user.perms, "price")} showCost={fieldOn(user.perms, "cost")} canEdit={canEdit} vat={data.vat}
-        photoUrl={publicUrl(p.photo_path as string)} packingPhotoUrl={publicUrl(p.packing_photo_path as string)} />
+        packingPhotoUrl={publicUrl(p.packing_photo_path as string)} />
       <h2 className="mb-3 mt-8 text-xl font-bold">{t("recipe")}</h2>
       <p className="mb-3 text-sm text-brown/70">{t("recipeHelp")}</p>
       <RecipeEditor productId={id} canEdit={canEdit}

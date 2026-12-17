@@ -17,7 +17,7 @@ const HOME = { customer: "/portal", agent: "/agent" };
 const MAX_PAGES = Number(process.env.T37_MAX || 120);
 
 // words that stay as they are in every language: the brand, payment and government names, file and unit marks
-const KEEP = new Set(("Sunny Foods SunnyFoods GCash Maya SSS PhilHealth Pag-IBIG PhilHealth BIR TIN HR PDF JPG PNG WEBP APK " +
+const KEEP = new Set(("Sunny Foods SunnyFoods GCash Maya SSS PhilHealth Pag-IBIG PhilHealth BIR TIN HR PDF JPG PNG WEBP WebP APK " +
   "OK ID QR VAT kg g pcs PHP Android iPhone Google Facebook Chrome Edge Wi-Fi GPS SMS OTP Owner " +
   // the language names in the switcher, short marks used in the Philippines (cash on delivery, stock code, leave and HR form names),
   // delivery companies, the program name Excel, and the language marks on the product form

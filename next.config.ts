@@ -3,9 +3,10 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
-const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
-  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
-  : "localhost";
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
+const supabaseHost = supabaseUrl ? supabaseUrl.hostname : "localhost";
+// https on the real system; the local test copy's stand-in storage answers on http (a product photo must not stop a page there)
+const supabaseProtocol: "http" | "https" = supabaseUrl?.protocol === "http:" ? "http" : "https";
 
 const nextConfig: NextConfig = {
   // Every screen depends on who is logged in, so pages are rendered per request.
@@ -17,7 +18,7 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    remotePatterns: [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }],
+    remotePatterns: [{ protocol: supabaseProtocol, hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }],
   },
   outputFileTracingIncludes: { "/**": ["./messages/**/*.json", "./messages/**/changelog.md", "./CHANGELOG.md"] },
   serverExternalPackages: ["postgres", "exceljs", "web-push"],

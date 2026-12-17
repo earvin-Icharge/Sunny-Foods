@@ -50,6 +50,22 @@ export async function signedUploadUrl(path: string): Promise<string> {
   return data.signedUrl;
 }
 
+/**
+ * One-time ticket the browser uses to send ONE picture straight into the public picture storage (not through the
+ * app server, which takes 4.5 MB at most per save; lesson L-031). The server checks the stored file afterwards.
+ */
+export async function signedPublicUpload(path: string): Promise<{ bucket: string; path: string; token: string }> {
+  const { data, error } = await supabaseAdmin().storage.from(PUBLIC_BUCKET).createSignedUploadUrl(path);
+  if (error || !data?.token) throw new Error("Upload could not start: " + (error?.message ?? "no link"));
+  return { bucket: PUBLIC_BUCKET, path, token: data.token };
+}
+
+/** Removes public pictures (used when a picture that arrived breaks the rules). Errors are logged, not hidden. */
+export async function removePublicFiles(paths: string[]): Promise<void> {
+  const { error } = await supabaseAdmin().storage.from(PUBLIC_BUCKET).remove(paths);
+  if (error) console.error("removePublicFiles failed", paths, error.message);
+}
+
 /** Removes private files (used when a file that arrived breaks the rules). Errors are logged, not hidden. */
 export async function removePrivateFiles(paths: string[]): Promise<void> {
   const { error } = await supabaseAdmin().storage.from(PRIVATE_BUCKET).remove(paths);

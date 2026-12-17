@@ -60,5 +60,8 @@
   "inStock": "有货",
   "productCount": "{n} 个产品",
   "categorySauce": "免费酱料包", "categorySauceHint": "职员可以随订单免费赠送此类别的产品。只有老板可以更改。",
+  "photosTitle": "产品照片", "photosHelp": "标有“使用中”的照片就是客户和职员看到的照片。以前的照片都保存在这里，随时可以换回。",
+  "photoInUse": "使用中", "photoUse": "使用这张照片", "photoAdd": "添加照片", "photoAddHelp": "JPG、PNG 或 WebP，最大 {mb} MB。新照片会立即使用，以前的照片继续保存。",
+  "photoSending": "正在上传照片…", "photoAdded": "照片已添加，现在使用这张照片。", "photoChanged": "照片已更换。", "photoSendFailed": "照片未能上传。请检查网络后重试。", "photosNone": "尚未保存照片。",
   "categoryVatHint": "此类别新产品的默认增值税类型。每个产品保留自己的增值税类型。"
 }

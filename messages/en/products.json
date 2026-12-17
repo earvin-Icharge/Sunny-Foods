@@ -60,5 +60,8 @@
   "inStock": "In stock",
   "productCount": "{n} products",
   "categorySauce": "Free sauce packs", "categorySauceHint": "Staff can give products of this category free with an order. Only the Owner can change this.",
+  "photosTitle": "Product photos", "photosHelp": "The photo marked \"In use\" is the one customers and staff see. Earlier photos stay saved here, so you can go back to one at any time.",
+  "photoInUse": "In use", "photoUse": "Use this photo", "photoAdd": "Add a photo", "photoAddHelp": "JPG, PNG or WebP, up to {mb} MB. The new photo is used at once; the earlier ones stay saved.",
+  "photoSending": "Sending the photo…", "photoAdded": "Photo added. It is now the one in use.", "photoChanged": "Photo changed.", "photoSendFailed": "The photo could not be sent. Check the connection and try again.", "photosNone": "No photo saved yet.",
   "categoryVatHint": "Default VAT type for new products in this category. Each product keeps its own VAT type."
 }

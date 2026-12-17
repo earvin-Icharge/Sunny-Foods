@@ -60,5 +60,8 @@
   "inStock": "有庫存",
   "productCount": "{n} 項產品",
   "categorySauce": "免費醬料包", "categorySauceHint": "職員可以隨訂單免費贈送此類別的產品。只有老闆可以更改。",
+  "photosTitle": "產品照片", "photosHelp": "標有「使用中」的照片就是客戶和職員看到的照片。以前的照片都保存在這裡，隨時可以換回。",
+  "photoInUse": "使用中", "photoUse": "使用這張照片", "photoAdd": "新增照片", "photoAddHelp": "JPG、PNG 或 WebP，最大 {mb} MB。新照片會立即使用，以前的照片繼續保存。",
+  "photoSending": "正在上傳照片…", "photoAdded": "照片已新增，現在使用這張照片。", "photoChanged": "照片已更換。", "photoSendFailed": "照片未能上傳。請檢查網路後重試。", "photosNone": "尚未保存照片。",
   "categoryVatHint": "此類別新產品的預設增值稅類型。每項產品保留各自的增值稅類型。"
 }

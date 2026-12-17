@@ -2485,6 +2485,175 @@ do $$ declare r record; begin
 end $$;
 select 'weight everywhere OK' as result;
 
+-- =====================================================================
+-- 0042 Saved pictures of a product (0.11.0).
+--   Users: 01 Owner, 02 Office (products level 3), 03 Warehouse (products level 1), 30 customer login.
+--   Rule: a product keeps every picture it has shown; products.photo_path is the one that is shown.
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+do $$ begin
+  assert (select count(*) = 2 from app.products where sku in ('ST-RIBEYE','ST-CHUCK') and deleted_at is null),
+    'set-up: the two products this block uses must exist';
+  assert (select level = 3 from app.role_permissions where role_key = 'office' and module = 'products'),
+    'set-up: Office must be able to change products (level 3)';
+  assert (select level = 1 from app.role_permissions where role_key = 'warehouse' and module = 'products'),
+    'set-up: Warehouse must only read products (level 1)';
+end $$;
+update app.products set photo_path = null where sku in ('ST-RIBEYE','ST-CHUCK');
+update app.product_photos set deleted_at = now()
+  where product_id in (select id from app.products where sku in ('ST-RIBEYE','ST-CHUCK')) and deleted_at is null;
+
+-- Office changes the picture three times: raw, cooked, raw again
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+update app.products set photo_path = 'public:products/t42-raw.jpg' where sku = 'ST-RIBEYE';
+do $$ declare v uuid := (select id from app.products where sku = 'ST-RIBEYE'); begin
+  assert (select count(*) = 1 from app.product_photos where product_id = v and deleted_at is null and path = 'public:products/t42-raw.jpg'),
+    'the first picture of a product is saved';
+end $$;
+update app.products set photo_path = 'public:products/t42/cooked.webp' where sku = 'ST-RIBEYE';
+do $$ declare v uuid := (select id from app.products where sku = 'ST-RIBEYE'); begin
+  assert (select count(*) = 2 from app.product_photos where product_id = v and deleted_at is null),
+    'a new picture is saved and the old one is kept';
+  assert (select count(*) = 1 from app.product_photos where product_id = v and deleted_at is null and path = 'public:products/t42-raw.jpg'),
+    'the old (raw) picture is still saved after the product shows the new one';
+end $$;
+update app.products set photo_path = 'public:products/t42-raw.jpg' where sku = 'ST-RIBEYE';
+update app.products set name = name where sku = 'ST-RIBEYE';
+do $$ declare v uuid := (select id from app.products where sku = 'ST-RIBEYE'); begin
+  assert (select photo_path = 'public:products/t42-raw.jpg' from app.products where id = v), 'the product shows the raw picture again';
+  assert (select count(*) = 2 from app.product_photos where product_id = v and deleted_at is null),
+    'going back to a saved picture adds no second line for it';
+  assert (select count(*) = 0 from app.product_photos p join app.products x on x.id = p.product_id where x.sku = 'ST-CHUCK' and p.deleted_at is null),
+    'another product got no picture from this';
+end $$;
+-- nobody writes the saved pictures directly, not even a person who may change products
+do $$ declare v uuid := (select id from app.products where sku = 'ST-CHUCK'); n int; ok boolean := false; begin
+  begin
+    insert into app.product_photos (product_id, path) values (v, 'public:products/t42-direct.jpg');
+  exception when insufficient_privilege then ok := true;
+  end;
+  assert ok, 'a direct insert into the saved pictures must be refused';
+  update app.product_photos set deleted_at = now() where path like 'public:products/t42%';
+  get diagnostics n = row_count;
+  assert n = 0, 'a direct change of the saved pictures must change nothing';
+end $$;
+
+-- Warehouse reads the saved pictures and cannot change the picture
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$ declare v uuid := (select id from app.products where sku = 'ST-RIBEYE'); n int; begin
+  assert (select count(*) = 2 from app.product_photos where product_id = v and deleted_at is null), 'Warehouse reads the saved pictures';
+  update app.products set photo_path = 'public:products/t42/cooked.webp' where id = v;
+  get diagnostics n = row_count;
+  assert n = 0, 'Warehouse must not change the picture of a product';
+end $$;
+
+-- a customer reads no saved pictures (the shop shows only the chosen one, from the product itself)
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000030"}',false);
+do $$ begin
+  assert (select count(*) = 0 from app.product_photos), 'a customer login reads no saved pictures';
+  assert (select photo_path = 'public:products/t42-raw.jpg' from app.products where sku = 'ST-RIBEYE'), 'the shop still reads the chosen picture';
+end $$;
+
+-- the boss: a new product with a picture, a product without one, a picture taken away
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+insert into app.products (sku, name, category_id, photo_path)
+  select 'T42-NEW', 'T42 New product', category_id, 'public:products/t42-new.png' from app.products where sku = 'ST-RIBEYE';
+insert into app.products (sku, name, category_id)
+  select 'T42-NONE', 'T42 No picture', category_id from app.products where sku = 'ST-RIBEYE';
+update app.products set photo_path = null where sku = 'ST-RIBEYE';
+do $$ begin
+  assert (select count(*) = 1 from app.product_photos p join app.products x on x.id = p.product_id where x.sku = 'T42-NEW' and p.path = 'public:products/t42-new.png'),
+    'a new product saves its first picture';
+  assert (select count(*) = 0 from app.product_photos p join app.products x on x.id = p.product_id where x.sku = 'T42-NONE'),
+    'a product without a picture has no saved picture';
+  assert (select count(*) = 2 from app.product_photos p join app.products x on x.id = p.product_id where x.sku = 'ST-RIBEYE' and p.deleted_at is null),
+    'taking the picture away from a product keeps its saved pictures';
+end $$;
+
+-- nothing is ever removed for good, and the first-pictures step of the migration can run twice
+reset role;
+select set_config('request.jwt.claims','',false);
+do $$ declare ok boolean := false; n int; begin
+  begin
+    delete from app.product_photos where path like 'public:products/t42%';
+  exception when others then ok := true;
+  end;
+  assert ok, 'a saved picture cannot be deleted for good';
+  insert into app.product_photos (product_id, path)
+    select p.id, p.photo_path from app.products p where p.photo_path is not null
+    on conflict (product_id, path) where deleted_at is null do nothing;
+  get diagnostics n = row_count;
+  assert n = 0, 'the first-pictures step adds nothing when every shown picture is already saved (added: ' || n || ')';
+end $$;
+rollback;
+select 'product pictures OK' as result;
+
+-- =====================================================================
+-- 0043 Order price: an order whose paid lines add up to ₱0 (0.11.0).
+--   Users: 01 Owner, 30 customer of Flow Cafe.
+--   Fault since the first build: the discount share divided by the lines' total inside a window sum, which a CASE
+--   does not protect. It passed while the database planned each run with the real values (the first runs on a
+--   connection) and stopped with "division by zero" once it kept one plan for all values. This block runs with
+--   that kept plan (plan_cache_mode = force_generic_plan), so it fails on the old function at its first call.
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+update app.app_settings set value = '0' where key = 'min_order_amount';
+update app.products set default_price = 0 where sku = 'ST-CHUCK';
+do $$ begin
+  assert (select status = 'approved' and deleted_at is null from app.customers where id = 'c0000000-0000-0000-0000-000000000030'),
+    'set-up: the test customer must be approved';
+  assert (select pp.unit_price = 0 from app.products pr cross join lateral app.price_for('c0000000-0000-0000-0000-000000000030', pr.id) pp where pr.sku = 'ST-CHUCK' and pr.active and pr.deleted_at is null),
+    'set-up: ST-CHUCK must cost 0 for the test customer';
+  assert (select pp.unit_price > 100 from app.products pr cross join lateral app.price_for('c0000000-0000-0000-0000-000000000030', pr.id) pp where pr.sku = 'ST-RIBEYE' and pr.active and pr.deleted_at is null),
+    'set-up: ST-RIBEYE must have a price above 100 for the test customer';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$
+declare q jsonb; kept jsonb; fresh jsonb; x jsonb;
+  v_rib uuid := (select id from app.products where sku='ST-RIBEYE'); v_chuck uuid := (select id from app.products where sku='ST-CHUCK');
+  v_zero jsonb; v_normal jsonb;
+begin
+  v_zero := jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup','payment_method','cod',
+    'items', jsonb_build_array(jsonb_build_object('product_id', v_chuck, 'qty', 2)));
+  v_normal := jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup','payment_method','cod',
+    'manual_discount', jsonb_build_object('amount', 50, 'reason', 'TEST 0043'),
+    'items', jsonb_build_array(jsonb_build_object('product_id', v_rib, 'qty', 2), jsonb_build_object('product_id', v_chuck, 'qty', 1)));
+
+  -- the kept plan (what a connection uses after its first runs)
+  set local plan_cache_mode = force_generic_plan;
+  q := app.quote_order(v_zero);     -- the old function stops here: division by zero
+  assert jsonb_array_length(q -> 'lines') = 1, 'order of ₱0: one line: ' || (q -> 'lines')::text;
+  x := q -> 'lines' -> 0;
+  assert (x ->> 'line_total')::numeric = 0 and (x ->> 'order_disc')::numeric = 0 and (x ->> 'net')::numeric = 0,
+    'order of ₱0: the line has no discount share and a net of 0: ' || x::text;
+  assert (q ->> 'subtotal')::numeric = 0 and (q ->> 'total')::numeric = 0, 'order of ₱0 for pickup: total 0, got ' || (q ->> 'total');
+  assert not exists (select 1 from jsonb_array_elements(q -> 'errors') e), 'order of ₱0: no error: ' || (q -> 'errors')::text;
+  kept := app.quote_order(v_normal);
+  assert not exists (select 1 from jsonb_array_elements(kept -> 'errors') e), 'normal order: no error: ' || (kept -> 'errors')::text;
+  select e into x from jsonb_array_elements(kept -> 'lines') e where e ->> 'product_id' = v_rib::text;
+  assert (x ->> 'order_disc')::numeric = 50, 'normal order: the paid line carries the whole discount of 50, got ' || (x ->> 'order_disc');
+  select e into x from jsonb_array_elements(kept -> 'lines') e where e ->> 'product_id' = v_chuck::text;
+  assert (x ->> 'order_disc')::numeric = 0 and (x ->> 'net')::numeric = 0, 'normal order: the ₱0 line carries none of it: ' || x::text;
+
+  -- the same orders planned with the real values (the first runs): the same answers
+  set local plan_cache_mode = force_custom_plan;
+  fresh := app.quote_order(v_normal);
+  assert fresh = kept, 'normal order: both ways of planning give the same answer';
+  assert app.quote_order(v_zero) = q, 'order of ₱0: both ways of planning give the same answer';
+end $$;
+rollback;
+select 'order of zero OK' as result;
+
 -- 0031 guard: every database function that makes a notification gives each call a text key ('tk')
 do $$ declare r record; begin
   for r in select p.proname, (length(p.prosrc) - length(replace(p.prosrc, 'app.notify', ''))) / 10 as calls,

@@ -15,13 +15,15 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS take browser pictures and checks with the scripts in scripts/e2e (they use lib.cjs); NEVER write a one-off browser script outside the repo, and wait only for things a person can see (":visible") (L-021, repeated).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 30 times: L-005, L-011, L-020, L-022, L-024, L-027 (x5), L-029, L-031, L-032, L-035, L-036, L-038, L-039, L-042 (x5), L-047 (x3), L-048, L-049, L-051 (x3).
+- NEVER assume how the system works (addresses, roles, status rules, running jobs, what a page, a phone or a browser answers); look it up in the code, database, dashboard or the feature's own documentation first, and look at one real answer before building on it; for a phone feature (location, camera, notifications) ALWAYS test the answers a real phone gives (rough first, exact later, none), not one perfect test answer. Assumed instead of checked 31 times: L-005, L-011, L-020, L-022, L-024, L-027 (x5), L-029, L-031, L-032, L-035, L-036, L-038, L-039, L-042 (x5), L-047 (x4), L-048, L-049, L-051 (x3).
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; ALWAYS open each screen (screenshot or its code) and write its boxes as they are when it opens (already ticked, already filled) before sending the steps (L-035); and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - ALWAYS try a look-up query for the real database on the local copy first (bash scripts/try-sql.sh "..." must end with "TRY-SQL OK"), and a change for the real database the same way with --change (it runs, then is undone); NEVER type a table or column name from memory (L-027, repeated x5).
 - ALWAYS make a script check every file it creates and every program it starts before its next step; NEVER report success from the last step alone (L-030, repeated).
 - NEVER send a file through the app server (Vercel refuses any request above 4.5 MB); ALWAYS send it from the browser straight to file storage with a one-time upload link, then check the stored file on the server (L-031).
 - NEVER write words a person reads outside messages/<language>: screens, tab titles, error messages, notifications, history labels, time formats; ALWAYS run t37 in Chinese before saying done (L-044, L-048, repeated).
 - ALWAYS list every place a thing is shown or used (screens, reports, Excel files, notifications, messages; search the code AND the database functions) before changing how it is shown, and write the whole list in the build notes ("has it / added / not needed, why"); NEVER add it only to the places you remember. For the pack weight, npm run lint (check-product-weight.mjs) and smoke.sql ("0041 guard") fail on a product named without it (L-051, repeated x3).
+- ALWAYS prove "this step made N rows" in a test by counting the same rows before and after the step; NEVER count rows "of the last minutes" and NEVER type a fixed number for rows other tests also make. npm run lint (check-app-guards.mjs rule 10) fails on a browser test that counts by a time window (L-047, repeated x4).
+- ALWAYS make a division safe in itself (nullif(x, 0)), NEVER with a CASE around it; ALWAYS run the database tests with bash supabase/tests/smoke.sh (both ways of planning; must end with "SMOKE OK (both ways)") and test "total 0" for every money calculation (L-053).
 - NEVER run a browser test alone on a fresh test copy; ALWAYS run the whole set in number order with scripts/e2e/run-all.sh (later tests use what earlier ones made) (L-040, repeated x3).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
 
@@ -166,6 +168,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Repeat 4, 2026-12-17 (resigned agents, 0.9.7): a look-up on the real database named the table app.settings (it is app.app_settings); refused, nothing changed. I typed the name from the word in the code ("setting") instead of reading it. Stricter rule: ALWAYS run a look-up query on the local copy first, and send it to the real database only after it passes there. Guard added (in the repo): scripts/try-sql.sh (read-only; ends with "TRY-SQL OK" or "TRY-SQL FAILED"). Top Rule added.
 - Repeat 5, 2026-12-17 (a screen-name change on the real system): two check lines for the change history were typed from memory (a time column named created_at, it is "at"; record_id compared as an id, it is text). Both stopped on the local copy, as the guard intends; nothing wrong was sent. Stricter rule: ALWAYS list a table's columns and types (information_schema) before writing any line that names them, also for a local try; ALWAYS try a change for the real database with try-sql.sh --change. Guard added (in the repo): the --change mode of scripts/try-sql.sh (runs the change on the local copy, then undoes it).
 - Note 2026-12-17 (0.9.9): a look-up that also read Supabase's own migration list stopped on the local copy (that table exists only on the real system); nothing was sent. ALWAYS read Supabase's own tables (migration list, logs) with the Supabase tools, and keep them out of a query that must pass try-sql.sh (noted in the script's header). Same day: a log look-up named a column that does not exist (the message column is event_message); it was refused, nothing was changed. ALWAYS copy a log query from one that already ran.
+- Note 2026-12-17 (0.11.0): a look-up on the local copy named a column of app.role_permissions from memory (role_id; it is role_key). It stopped on the local copy, as the guard intends; nothing was sent anywhere. The rule above already says it: list the columns first, also for a local try.
 
 ### L-028 · 2026-12-15 · HR part · [database]
 - What happened: An Admin with Master Control could not save any access change ("record new has no field user_id"). An old fault from the first build, found by the new HR tests.
@@ -203,6 +206,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS check "cannot be changed" with formLocked() (asks each box itself and looks for a Save button), and ALWAYS run the same check on an account that CAN change it, to prove the check is real.
 - Check: t25_hr.cjs: own record locked for HR, the same record not locked for the boss.
 - Guard added 2026-12-15 (in the repo): formLocked() in scripts/e2e/lib.cjs. Cross-app.
+- Note 2026-12-17 (0.11.0): one line of the new check script product_photos_check.sh compared a list with itself, so it could never fail. Found on re-reading, before the script was trusted; replaced by a fingerprint of the shown photos taken before and after the migration. ALWAYS ask of each new check line "which wrong result would make this fail?" and break the thing once to see it fail.
 
 ### L-035 · 2026-12-15 · Boss apps + check-in · [other] · REPEATED x10 (Top Rule "NEVER assume")
 - What happened: A demo step for Earvin said "Tick Create agent-portal login"; that box is already ticked when Add agent opens. No harm done, but the step was not written from the screen.
@@ -281,7 +285,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS read the real counts just before a live clean-up, and ALWAYS set up its local check the way the real system is that day (jobs that ran, real rows added since).
 - Check: sample_agent_demo_check.sh runs the stock job and keeps a real agent's pending customer whole (failed on the old script).
 
-### L-047 · 2026-12-15 · Salary approval · [testing] · REPEATED x16 (Top Rule "NEVER assume")
+### L-047 · 2026-12-15 · Salary approval · [testing] · REPEATED x17 (Top Rule "NEVER assume") · REPEATED x4
 - What happened: The new salary-approval database test failed twice on its own counts (it expected 1 boss alert; the test data has 2 Owners, and 2 approvals were made). The app was right.
 - Root cause: I wrote fixed numbers from memory instead of counting them from the test data.
 - Rule: ALWAYS compute an expected count from the test data itself (e.g. the number of active Owners), NEVER type a fixed number for rows other blocks also make.
@@ -289,6 +293,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Repeat 2026-12-15 (full run): t27 expected exactly 8 logins; t26 had added one before it. Fixed: t27 compares with the count read just before its save.
 - Repeat 2026-12-17 (0.10.3): the new database test asked for the sales report as the office login and stopped ("Not allowed."); reports are for the boss. The app was right. I had not read the report function's permission line before calling it in the test. ALWAYS read the permission line of every function a test calls and run that call as a login that has the right. Guard (already in place, it caught this): the block stops at its own line with the database's refusal, and nothing is committed until smoke.sql passes.
 - Repeat 2026-12-17 (0.10.0, free sauce packs): the new database test used the first test customer as an approved customer; an earlier block removes that customer's personal data and suspends it, so the test stopped at its own set-up. The app was right. Stricter rule: ALWAYS start a database test block with a check of the state its set-up relies on (customer approved, agent linked), read from the loaded test copy, not from the top of the file. Guard added (in the repo): the 0039 block in smoke.sql starts with that check and stops with a clear message.
+- Repeat 4, 2026-12-17 (0.11.0, t52 product photos): the new test proved "each photo change is in the change history" by counting the product's history lines of the last 10 minutes and asking for 3 or more; the test before it had changed the same product, so the count was 18 and the check could not fail. The same fault as in t51 earlier the same day (L-051 note). Seen in the first full run's output; the app was right. Stricter rule: ALWAYS count the same rows before and after the step and ask for the exact number; NEVER count by a time window. Guard added (in the repo): check-app-guards.mjs rule 10 (npm run lint) fails on a browser test that counts rows by "now() - interval". Top Rule added.
 
 ### L-048 · 2026-12-15 · Language · [language] · REPEATED (L-044 x2)
 - What happened: With Chinese chosen, much was still English (reported by Earvin): 84 browser tab titles, 266 refused-save messages from the database, field names and "System" in the change history, "← Back", the "Language" label, times ("2:05 PM"), storage places.
@@ -297,6 +302,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: t37 ends with "No English left"; npm run lint runs check-error-texts.mjs and check-app-guards.mjs rule 5 (both fail on the old code). Cross-app.
 - Test fault, same day (repeat of the Top Rule "NEVER assume"): t38 expected Chinese times with 上午/下午; Simplified Chinese writes 18:05 (only Traditional Chinese writes 下午6:05). I wrote the expectation without looking at one real answer. Fixed after checking each language's real answer. Its tab-title check also left out the allowed word "HR" (t37 allows it); fixed.
 - Test fault, same day: on the full run t37 flagged "MAT" from the test code T31-MAT (data), because it split data words and screen words differently. Fixed: both are split the same ways.
+- Test fault 2026-12-17 (0.11.0): the first full run failed at t37 on the word "WebP" (a kind of photo file, named in the new photo help text); t37's list of words that stay the same in every language had it only in capitals. The app was right. Fixed: "WebP" added to the list. ALWAYS search t37's list (KEEP) for a new name or unit before putting it on a screen.
 
 ### L-049 · 2026-12-16 · Remove Admin role · [database] · REPEATED x18 (Top Rule "NEVER assume")
 - What happened: The first local load of migration 0033 stopped ("Built-in roles cannot be deleted"); nothing reached the real database.
@@ -304,12 +310,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS list the triggers of every table a migration changes (grep "on app.<table>" in supabase/migrations) and read each before writing the change.
 - Check: ./supabase/tests/load.sh loads 0033 and smoke.sql ends with "roles cleanup OK".
 - Guard (already in place, it caught this): every migration loads on a fresh local copy (load.sh) and passes smoke.sql before it is applied live.
-
-### L-050 · 2026-12-16 · English word for role · [language]
-- What happened: The full test run failed at t37 (Chinese check): my Chinese "What's new" note for 0.9.4 quoted the English tab name "Access levels". The app was right.
-- Root cause: I quoted English screen words inside a Chinese text to explain an English-only change, and forgot that t37 also reads the What's new page.
-- Rule: NEVER quote English screen words inside a Chinese text; describe them in Chinese (e.g. "英文界面也改名").
-- Check: t37 ends with "No English left" (it caught this; guard already in place).
 
 ### L-051 · 2026-12-16 · Review of 0.9.2 · [database] · REPEATED x19 (Top Rule "NEVER assume") · REPEATED x3
 - What happened: Since 0.9.2 the boss could not save his language or finish "set a new password" inside the agent app and the order app (no message; found by the code review Earvin asked for, before anyone reported it).
@@ -327,6 +327,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: The page joined the live connection before the person's login was loaded into it, so it joined as an anonymous visitor, which the database refuses. The 30-second check hid it, and nobody read the error logs after a release.
 - Rule: ALWAYS load the login into the live connection before joining (liveClient), let a live message only trigger the normal read (texts stay in the reader's language), and ALWAYS read the database and server error logs after each release.
 - Check: scripts/e2e/t43_live_bell.cjs (fails on the old code: "it carried no login: anonymous"); the real database log shows no new "invalid column for filter" after the release. Cross-app.
+
+### L-053 · 2026-12-17 · Order price · [database]
+- What happened: An order whose paid lines add up to ₱0 (for example only a product priced ₱0) could stop with "division by zero", shown as "Something went wrong". An old fault from the first build; found when t51 stopped once in a full run and passed when run again.
+- Root cause: A CASE was meant to protect a division inside a window sum, but the database works out the sum before it looks at the CASE. It passed on a connection's first runs (planned with the real values) and failed after about five (kept plan); every test ran the first way, and none priced an order of ₱0.
+- Rule: ALWAYS make a division safe in itself (nullif(x, 0)), NEVER with a CASE around it; ALWAYS run the database tests both ways (bash supabase/tests/smoke.sh) and test "total 0" for every money calculation; NEVER accept "it passed on the second run": find why the first one stopped.
+- Check: smoke.sql "order of zero OK" (fails on the old function with "division by zero"); smoke.sh ends with "SMOKE OK (both ways)".
+- Guard added 2026-12-17 (in the repo): supabase/tests/smoke.sh; migration 0043. Top Rule added. Cross-app.
 
 ## Lessons from Office Hub (imported 2026-11-27)
 
@@ -619,3 +626,9 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS search supabase/sample and supabase/tests for every caller of a database function when its rules change, and run them.
 - Check: supabase/tests/remove_test_data_check.sh runs the loader on a local copy and ends with "CLEAN-UP CHECK OK".
 - Archived 2026-12-16: covered by L-039 (read the rules of every function a script calls, run it on a local copy set up like the real system) and its guard sample_agent_demo_check.sh.
+### L-050 · 2026-12-16 · English word for role · [language]
+- What happened: The full test run failed at t37 (Chinese check): my Chinese "What's new" note for 0.9.4 quoted the English tab name "Access levels". The app was right.
+- Root cause: I quoted English screen words inside a Chinese text to explain an English-only change, and forgot that t37 also reads the What's new page.
+- Rule: NEVER quote English screen words inside a Chinese text; describe them in Chinese (e.g. "英文界面也改名").
+- Check: t37 ends with "No English left" (it caught this; guard already in place).
+- Archived 2026-12-17: caught automatically (t37 reads every page and the What's new notes in Chinese and fails on an English word; scripts/e2e/run-all.sh runs it on every release).

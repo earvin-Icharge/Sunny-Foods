@@ -1,6 +1,9 @@
 "use server";
+import { randomUUID } from "node:crypto";
 import { runAction, UserError } from "@/lib/actions";
-import { uploadFile } from "@/lib/storage";
+import { asSystem } from "@/lib/db";
+import { PUBLIC_BUCKET, removePublicFiles, signedPublicUpload, uploadFile } from "@/lib/storage";
+import { MAX_PHOTO_MB, PHOTO_TYPES } from "./photos";
 
 function str(fd: FormData, k: string) { const v = fd.get(k); return v === null || v === "" ? null : String(v); }
 function num(fd: FormData, k: string) { const v = str(fd, k); return v === null ? null : Number(v); }
@@ -31,6 +34,65 @@ export async function saveProduct(id: string | null, fd: FormData) {
     }
     const [r] = await tx`insert into app.products ${tx(row)} returning id`;
     return String(r.id);
+  });
+}
+
+// ---------------------------------------------------------------- saved pictures of a product (migration 0042)
+// A product keeps every picture it has shown (app.product_photos, filled by the database itself whenever
+// products.photo_path changes); the picture that is shown is products.photo_path. A new picture goes from the
+// browser straight to the picture storage with a one-time ticket; step 2 checks what arrived (lessons L-031, OH-009).
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_PHOTO_BYTES = MAX_PHOTO_MB * 1024 * 1024;
+const PHOTO_FILE = /^products\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
+
+/** Step 1: checks the right to change this product, then gives a one-time ticket into the product's own picture folder. */
+export async function startProductPhoto(productId: string, file: { type: string; size: number }) {
+  return runAction({ area: "internal", module: "products", level: 3 }, async (tx) => {
+    const ext = PHOTO_TYPES[String(file?.type)];
+    if (!ext) throw new UserError("Use a JPG, PNG or WebP photo.");
+    if (!(Number(file.size) > 0) || Number(file.size) > MAX_PHOTO_BYTES) throw new UserError(`The file is too big (max ${MAX_PHOTO_MB} MB).`);
+    if (!UUID.test(String(productId))) throw new UserError("Product not found.");
+    const [p] = await tx`select id from app.products where id = ${productId} and deleted_at is null`;
+    if (!p) throw new UserError("Product not found.");
+    try {
+      return await signedPublicUpload(`products/${productId}/${randomUUID()}.${ext}`);
+    } catch (e) {
+      console.error("Product photo: the upload could not start", e);
+      throw new UserError("The upload could not start. Please try again.");
+    }
+  });
+}
+
+/** Step 2: the picture named by the browser must be in this product's folder, must have arrived and must keep the rules. Then the product shows it. */
+export async function addProductPhoto(productId: string, path: string) {
+  return runAction({ area: "internal", module: "products", level: 3, revalidate: ["/staff/products", `/staff/products/${productId}`], audit: { table: "products", id: () => productId } }, async (tx) => {
+    if (!UUID.test(String(productId)) || !PHOTO_FILE.test(String(path)) || !path.startsWith(`products/${productId}/`)) {
+      throw new UserError("This photo does not belong to this product. Please choose the file again.");
+    }
+    // read from the storage's own list of files (never trust what the browser says about the file)
+    const [o] = await asSystem((sys) => sys`select (metadata->>'size')::bigint as size, metadata->>'mimetype' as type
+      from storage.objects where bucket_id = ${PUBLIC_BUCKET} and name = ${path}`);
+    if (!o) throw new UserError("The file did not arrive. Please try again.");
+    if (!(Number(o.size) > 0) || Number(o.size) > MAX_PHOTO_BYTES || !PHOTO_TYPES[String(o.type)]) {
+      await removePublicFiles([path]);
+      throw new UserError(`The photo must be a JPG, PNG or WebP file, up to ${MAX_PHOTO_MB} MB.`);
+    }
+    // the database saves the picture in the product's saved pictures by itself (trigger products_keep_photo)
+    const done = await tx`update app.products set photo_path = ${"public:" + path} where id = ${productId} and deleted_at is null returning id`;
+    if (done.length !== 1) throw new UserError("Product not found.");
+    return productId;
+  });
+}
+
+/** Shows one of the product's saved pictures (the others stay saved). */
+export async function chooseProductPhoto(productId: string, photoId: string) {
+  return runAction({ area: "internal", module: "products", level: 3, revalidate: ["/staff/products", `/staff/products/${productId}`], audit: { table: "products", id: () => productId } }, async (tx) => {
+    if (!UUID.test(String(productId)) || !UUID.test(String(photoId))) throw new UserError("This photo is not saved for this product.");
+    const [ph] = await tx`select path from app.product_photos where id = ${photoId} and product_id = ${productId} and deleted_at is null`;
+    if (!ph) throw new UserError("This photo is not saved for this product.");
+    const done = await tx`update app.products set photo_path = ${String(ph.path)} where id = ${productId} and deleted_at is null returning id`;
+    if (done.length !== 1) throw new UserError("Product not found.");
+    return productId;
   });
 }
 

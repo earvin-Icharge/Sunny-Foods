@@ -2,6 +2,12 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.11.0 — 2026-12-17
+- Product photos: a product can now keep several photos. On a product's page (staff app, Products), the new part "Product photos" shows every photo saved for the product. The one marked "In use" is the photo customers and staff see.
+- "Add a photo" saves a new photo and uses it at once. The earlier photos are not deleted: they stay saved, and "Use this photo" goes back to any of them. Every change is in the product's change history and can be undone.
+- Photos can be JPG, PNG or WebP, up to 10 MB, and can be chosen from the phone's gallery. Owner and Office can add and choose photos; Warehouse can look.
+- Fixed: an order whose paid products add up to ₱0 (for example only a product priced ₱0) could sometimes be refused with "Something went wrong". It is now priced like any other order.
+
 ## 0.10.3 — 2026-12-17
 - Pack weight everywhere: every place that names a product now shows its pack weight after the name (for example "Rib Eye Steak · 1 kg"). Added in this version, staff app: the home page ("Low stock" and "Batches expiring soon"), Stock (changes waiting for approval, Batches, Movements, Stock count), the title of a product's page, the free sauce packs, Reports (By product, Stock value, Spoilage / waste) and their Excel file, Trash and Delete requests, Commission rules, an employee's monthly purchase limits, and the message when a product cannot be ordered. Notifications: low stock, batch about to expire, packed quantity changed. Order app and agent app: the "added to cart" message.
 - Report "By product": a product sold in two pack weights now has one row for each weight.

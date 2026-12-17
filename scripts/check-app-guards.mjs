@@ -21,6 +21,8 @@
 //    (messages/en, CHANGELOG.md) says "role"; database messages that say it are re-worded in messages/en/errors/server.json.
 // 9. L-042 (repeat 5, 2026-12-17): the packing screen of one order opens in three ways (start button, items,
 //    "already packed"). A browser test opens it with openPacking() from scripts/e2e/lib.cjs, never by its address alone.
+// 10. L-047 (repeated 2026-12-17): a browser test proves "this step made N rows" by counting the same rows before
+//    and after the step, never by counting rows of the last minutes (other tests make rows in the same minutes).
 import fs from "node:fs";
 import path from "node:path";
 
@@ -124,6 +126,13 @@ const blindPacking = fs.readdirSync(e2e).filter((f) => /^t\d+.*\.cjs$/.test(f))
 if (blindPacking.length) {
   bad = true;
   console.error("A browser test opens the packing screen of an order by its address; use openPacking(page, orderId) from lib.cjs, the screen opens in three ways (rule 9):\n  " + blindPacking.join("\n  "));
+}
+// rule 10 (L-047, repeated 2026-12-17 in t51 and again in t52): rows "of the last minutes" also hold what other tests made
+const timeWindows = fs.readdirSync(e2e).filter((f) => /^t\d+.*\.cjs$/.test(f))
+  .filter((f) => /now\(\)\s*-\s*interval/i.test(fs.readFileSync(path.join(e2e, f), "utf8")));
+if (timeWindows.length) {
+  bad = true;
+  console.error("A browser test counts rows of the last minutes (now() - interval); other tests make rows in the same minutes. Count the same rows before and after the step (rule 10):\n  " + timeWindows.join("\n  "));
 }
 if (bad) process.exit(1);
 console.log("check-app-guards: OK");

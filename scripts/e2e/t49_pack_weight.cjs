@@ -6,8 +6,7 @@
 // The test sets three pack weights and puts them back at the end.
 // LOCAL TEST COPY ONLY (scripts/e2e/local/start.sh).
 // Usage: SF_E2E_DIR=<work folder> SF_E2E_BASE=http://localhost:3100 node scripts/e2e/t49_pack_weight.cjs
-const path = require("path");
-const { chromium, BASE, OUT, newContext, login, openExact, fits360, localDb, preview, ok, failures } = require("./lib.cjs");
+const { chromium, BASE, newContext, login, openExact, fits360, localDb, preview, ok, failures } = require("./lib.cjs");
 if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(BASE)) throw new Error("t49 changes product weights: run it on the local test copy only.");
 const { sql: db } = localDb();
 
@@ -56,11 +55,13 @@ const count = (page, sel) => page.locator(sel).count();
     await openExact(boss, "/staff/inventory");
     const stockLink = boss.locator(`a[href="/staff/inventory/batches?product=${id["CP-PATTY"]}"]:visible`);
     await stockLink.waitFor({ timeout: 20000 });
-    ok((await stockLink.innerText()).trim().endsWith("· 1.5 kg"), `Stock list: the weight follows the name ("${(await stockLink.innerText()).trim()}")`);
+    const stockText = (await stockLink.innerText()).replace(/\s+/g, " ").trim();   // the number and its unit are joined by a no-break space
+    ok(stockText.endsWith("· 1.5 kg"), `Stock list: the weight follows the name ("${stockText}")`);
     await openExact(boss, "/staff/inventory/stock-in");
     const option = boss.locator(`option[value="${id["ST-RIBEYE"]}"]`).first();
     await option.waitFor({ state: "attached", timeout: 20000 });
-    ok((await option.textContent()).includes("· 1 kg (ST-RIBEYE)"), `Stock in: the picker shows the weight ("${(await option.textContent()).trim()}")`);
+    const optionText = (await option.textContent()).replace(/\s+/g, " ").trim();
+    ok(optionText.includes("· 1 kg (ST-RIBEYE)"), `Stock in: the picker shows the weight ("${optionText}")`);
 
     // ---------------- D. agent app: discussed-price boxes ----------------
     const agent = await (await newContext(browser)).newPage();
@@ -69,7 +70,7 @@ const count = (page, sel) => page.locator(sel).count();
     await openExact(agent, "/agent/customers/new");
     const box = agent.locator(`[data-price-row="${id["CP-WAGYU"]}"] b`).first();
     await box.waitFor({ state: "attached", timeout: 20000 });
-    ok((await box.textContent()).trim().endsWith("· 500 g")
+    ok((await box.textContent()).replace(/\s+/g, " ").trim().endsWith("· 500 g")
       && !/ (g|kg)$/.test((await agent.locator(`[data-price-row="${id["ST-CHUCK"]}"] b`).first().textContent()).trim()),
       "Agent app: the discussed-price boxes show the weight after the name, and none when no weight is saved");
 

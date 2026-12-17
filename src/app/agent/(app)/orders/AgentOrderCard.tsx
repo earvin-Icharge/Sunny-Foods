@@ -1,11 +1,11 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { date, peso, qty } from "@/lib/format";
+import { date, nameWithWeight, packWeight, peso, qty } from "@/lib/format";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StatusTracker } from "@/components/portal/shared";
 
 export type AgentOrder = { id: string; order_no: string; customer_id: string; customer_name: string; status: string; source: string;
   delivery_date: string | null; created_at: string; payment_status: string; total?: number | null;
-  items?: { product_name: string; qty: number; unit: string; line_total: number; is_free: boolean }[] | null };
+  items?: { product_name: string; qty: number; unit: string; line_total: number; is_free: boolean; pack_weight_g?: number | string | null }[] | null };
 
 export async function AgentOrderCard({ o, open }: { o: AgentOrder; open?: boolean }) {
   const t = await getTranslations("agentPortal");
@@ -23,7 +23,7 @@ export async function AgentOrderCard({ o, open }: { o: AgentOrder; open?: boolea
       <div className="mt-4"><StatusTracker status={o.status} /></div>
       {o.items && (
         <ul className="mt-3 grid gap-1 text-sm">
-          {o.items.map((i, k) => <li key={k} className="flex justify-between"><span>{i.product_name} × {qty(i.qty)} {i.unit}{i.is_free ? " 🎁" : ""}</span><span>{peso(i.line_total)}</span></li>)}
+          {o.items.map((i, k) => <li key={k} data-line-weight={packWeight(i.pack_weight_g) ?? ""} className="flex justify-between"><span>{nameWithWeight(i.product_name, i.pack_weight_g)} × {qty(i.qty)} {i.unit}{i.is_free ? " 🎁" : ""}</span><span>{peso(i.line_total)}</span></li>)}
         </ul>
       )}
     </details>

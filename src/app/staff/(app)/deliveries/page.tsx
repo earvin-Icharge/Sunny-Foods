@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { can, fieldOn } from "@/lib/perms";
-import { date, localName, todayManila } from "@/lib/format";
+import { date, localName, nameWithWeight, todayManila } from "@/lib/format";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { driverChoices, driverDetails } from "@/lib/drivers";
 import { DeliveryCard, type DeliveryRow } from "./DeliveryCard";
@@ -35,7 +35,7 @@ export default async function DeliveriesPage({ searchParams }: PageProps<"/staff
             or (status in ('confirmed','packing','packed','out_for_delivery') and (coalesce(scheduled_date, delivery_date) is null or coalesce(scheduled_date, delivery_date) <= ${day}::date))
             or (status in ('delivered','completed') and (delivered_at at time zone 'Asia/Manila')::date = ${day}::date))`;
     const ids = rows.map((r) => String(r.id));
-    const items = ids.length ? await tx`select order_id, product_name, name_zh_hans, name_zh_hant, name_tl, coalesce(packed_qty, qty) as qty, unit
+    const items = ids.length ? await tx`select order_id, product_name, name_zh_hans, name_zh_hant, name_tl, coalesce(packed_qty, qty) as qty, unit, pack_weight_g
       from app.v_order_items where order_id = any(${ids}::uuid[]) and deleted_at is null order by sort` : [];
     const drivers = !isDriver && can(user.perms, "deliveries", 3) ? await driverChoices(tx) : [];
     return { rows, items, drivers };
@@ -53,7 +53,7 @@ export default async function DeliveriesPage({ searchParams }: PageProps<"/staff
       balance: showMoney && o.total !== null ? Math.max(0, Number(o.total) - Number(o.paid_amount ?? 0)) : null,
       driver: driverDetails(o), notes: (o.notes as string) ?? null,
       scheduled: o.scheduled_date ? new Date(o.scheduled_date as string).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }) : day,
-      items: items.filter((i) => i.order_id === o.id).map((i) => `${localName(i, locale) || String(i.product_name)} × ${Number(i.qty)} ${String(i.unit)}`),
+      items: items.filter((i) => i.order_id === o.id).map((i) => `${nameWithWeight(localName(i, locale) || String(i.product_name), i.pack_weight_g as number | null)} × ${Number(i.qty)} ${String(i.unit)}`),
       focus: String(o.id) === focus, payFirst: Boolean(o.payment_first),
     }))
     .sort((a, b) => Number(b.focus) - Number(a.focus) || (order[a.status] ?? 9) - (order[b.status] ?? 9) || windowStart(a.timeWindow) - windowStart(b.timeWindow));

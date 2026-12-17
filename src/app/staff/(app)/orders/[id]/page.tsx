@@ -5,7 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { can, fieldOn } from "@/lib/perms";
-import { date, dateTime, localName, peso, qty } from "@/lib/format";
+import { date, dateTime, localName, nameWithWeight, packWeight, peso, qty } from "@/lib/format";
 import { fileUrl, publicUrl } from "@/lib/storage";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -109,12 +109,12 @@ export default async function OrderPage({ params }: PageProps<"/staff/orders/[id
               {items.map((i) => {
                 const photo = publicUrl(i.photo_path as string | null);
                 return (
-                  <li key={String(i.id)} data-order-line={String(i.price_source)} className="flex items-center gap-3 rounded-xl bg-cream-light p-2">
+                  <li key={String(i.id)} data-order-line={String(i.price_source)} data-line-weight={packWeight(i.pack_weight_g as number | null) ?? ""} className="flex items-center gap-3 rounded-xl bg-cream-light p-2">
                     <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-cream">
                       {photo ? <Image src={photo} alt="" fill sizes="48px" className="object-cover" /> : <span className="flex h-full items-center justify-center">🥩</span>}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="font-semibold">{localName(i, locale) || String(i.product_name)} {i.is_free ? <b className="text-st-ok">({tb("freeItem")})</b> : null}</div>
+                      <div className="font-semibold">{nameWithWeight(localName(i, locale) || String(i.product_name), i.pack_weight_g as number | null)} {i.is_free ? <b className="text-st-ok">({tb("freeItem")})</b> : null}</div>
                       <div className="text-xs text-brown/60">{String(i.sku ?? "")}{i.packed_qty !== null && Number(i.packed_qty) !== Number(i.qty) ? ` · ${t("orderedQty")}: ${qty(i.qty as number)}` : ""}</div>
                     </div>
                     <div className="text-right">

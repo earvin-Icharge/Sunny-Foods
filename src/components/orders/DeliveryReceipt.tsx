@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { locationLabels } from "@/lib/location-label";
 import type { SessionUser } from "@/lib/auth";
 import { asUser } from "@/lib/db";
-import { date, localName, peso, qty } from "@/lib/format";
+import { date, localName, nameWithWeight, packWeight, peso, qty } from "@/lib/format";
 import { OrderBreakdown, type Discount } from "./OrderBreakdown";
 import { PrintButton } from "./PrintButton";
 
@@ -74,8 +74,8 @@ export async function DeliveryReceipt({ user, orderId, kind }: { user: SessionUs
           {items.map((i) => {
             const itemPicks = picks.filter((p) => p.order_item_id === i.id);
             return (
-              <tr key={String(i.id)} className="border-b border-gray-300 align-top">
-                <td className="py-1.5">{localName({ ...i, name: i.product_name }, locale)} {i.is_free ? <b>({t("freeItem")})</b> : null}<div className="text-xs text-gray-500">{String(i.sku ?? "")}</div></td>
+              <tr key={String(i.id)} data-line-weight={packWeight(i.pack_weight_g as number | null) ?? ""} className="border-b border-gray-300 align-top">
+                <td className="py-1.5">{nameWithWeight(localName({ ...i, name: i.product_name }, locale), i.pack_weight_g as number | null)} {i.is_free ? <b>({t("freeItem")})</b> : null}<div className="text-xs text-gray-500">{String(i.sku ?? "")}</div></td>
                 <td className="py-1.5 text-right">{qty((kind === "picking" ? i.qty : i.packed_qty ?? i.qty) as number)} {String(i.unit)}
                   {kind !== "picking" && i.packed_qty !== null && Number(i.packed_qty) !== Number(i.qty) ? <div className="text-xs text-gray-500">{t("orderedQty")}: {qty(i.qty as number)}</div> : null}</td>
                 {kind === "picking" && <td className="py-1.5 text-xs">{itemPicks.map((p, k) => <div key={k}>{p.batch_no ? `${p.batch_no} · ${loc(p.location)} · ${qty(p.required_qty as number)}` : `— ${qty(p.required_qty as number)}`}</div>)}</td>}

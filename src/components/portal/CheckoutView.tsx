@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { api, postJson } from "@/lib/portal-client";
-import { date as fmtDate, peso } from "@/lib/format";
+import { date as fmtDate, nameWithWeight, packWeight, peso } from "@/lib/format";
 import { OrderBreakdownClient } from "@/components/orders/OrderBreakdownClient";
 import type { Discount } from "@/components/orders/OrderBreakdown";
 import { useToast } from "@/components/ui/Toast";
@@ -198,10 +198,10 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
               const p = catalog[l.product_id];
               const q = priceOf(l.product_id);
               return (
-                <li key={l.product_id} className="flex items-center gap-3">
+                <li key={l.product_id} data-cart-line={packWeight(p?.pack_weight_g) ?? ""} className="flex items-center gap-3">
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl"><ProductPhoto url={p?.photo_url} /></div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold leading-tight">{p ? name(p) : "…"}</div>
+                    <div className="font-semibold leading-tight">{p ? nameWithWeight(name(p), p.pack_weight_g) : "…"}</div>
                     <div className="text-sm text-brown/60">
                       {q ? <>{peso(q.unit_price)} · {q.price_source === "employee" ? <b className="text-st-ok">{t("employeeRate")}</b> : null} {peso(q.line_total)}</> : null}
                     </div>
@@ -212,7 +212,7 @@ export function CheckoutView({ mode, customerId, catalogHref, ordersHref, allowV
             })}
             {quote?.lines.filter((l) => l.is_free).map((l, i) => (
               <li key={"free" + i} className="flex items-center gap-3 rounded-xl bg-st-ok/10 p-2 text-sm">
-                🎁 <b>{catalog[l.product_id] ? name(catalog[l.product_id]) : ""}</b> × {l.qty} — {tb("freeItem")} ({l.free_reason})
+                🎁 <b>{catalog[l.product_id] ? nameWithWeight(name(catalog[l.product_id]), catalog[l.product_id].pack_weight_g) : ""}</b> × {l.qty} — {tb("freeItem")} ({l.free_reason})
               </li>
             ))}
           </ul>

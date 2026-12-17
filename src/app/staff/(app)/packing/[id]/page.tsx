@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { can } from "@/lib/perms";
-import { date, localName } from "@/lib/format";
+import { date, localName, nameWithWeight, packWeight } from "@/lib/format";
 import { publicUrl } from "@/lib/storage";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -24,7 +24,7 @@ export default async function PackingOrderPage({ params }: PageProps<"/staff/pac
     const [o] = await tx`select id, order_no, customer_name, status, delivery_date, time_window, delivery_method, notes
       from app.v_orders where id = ${id} and deleted_at is null`;
     if (!o) return null;
-    const items = await tx`select i.id, i.product_id, i.product_name, i.sku, i.qty, i.unit, i.is_free, i.packed_qty, i.photo_path, i.storage,
+    const items = await tx`select i.id, i.product_id, i.product_name, i.sku, i.qty, i.unit, i.is_free, i.packed_qty, i.photo_path, i.storage, i.pack_weight_g,
         i.name_zh_hans, i.name_zh_hant, i.name_tl,
         p.packing_instruction, p.packing_instruction_zh_hans, p.packing_instruction_zh_hant, p.packing_instruction_tl, p.packing_photo_path
       from app.v_order_items i left join app.v_products p on p.id = i.product_id
@@ -39,7 +39,7 @@ export default async function PackingOrderPage({ params }: PageProps<"/staff/pac
   if (!data) notFound();
   const { o, items, checks } = data;
   const packItems: PackItem[] = items.map((i) => ({
-    id: String(i.id), name: localName(i, locale) || String(i.product_name), sku: String(i.sku ?? ""), qty: Number(i.qty), unit: String(i.unit),
+    id: String(i.id), name: nameWithWeight(localName(i, locale) || String(i.product_name), i.pack_weight_g as number | null), weight: packWeight(i.pack_weight_g as number | null), sku: String(i.sku ?? ""), qty: Number(i.qty), unit: String(i.unit),
     isFree: Boolean(i.is_free), storage: String(i.storage ?? ""), photo: publicUrl(i.photo_path as string | null),
     instruction: localName(i, locale, "packing_instruction") || null, packingPhoto: publicUrl(i.packing_photo_path as string | null),
     checks: checks.filter((c) => c.order_item_id === i.id).map((c) => ({

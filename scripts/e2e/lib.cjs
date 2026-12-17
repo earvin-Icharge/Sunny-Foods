@@ -90,6 +90,21 @@ async function pageOpens(page, pathname) {
   return new URL(page.url()).pathname === pathname;
 }
 
+/** Guard (L-042, repeat 5): open the packing screen of one order the way the warehouse does. The screen opens in
+ *  three ways: a Confirmed order shows only a "start packing" button, an order being packed shows its items, any
+ *  other order shows "already packed". This clicks the start button when it is there and waits for the items;
+ *  it stops with a clear message when the order shows neither. */
+async function openPacking(page, orderId) {
+  await openExact(page, `/staff/packing/${orderId}`);
+  const items = page.locator("main section.card h2:visible").first();
+  const begin = page.locator("main div.card.text-center button.btn-primary:visible").first();
+  await items.or(begin).first().waitFor({ timeout: 20000 }).catch(() => {
+    throw new Error(`openPacking: the packing screen of order ${orderId} shows no items and no start button (the order is not Confirmed or Packing, or this login may not pack)`);
+  });
+  if (await items.count() === 0) { await begin.click(); await items.waitFor({ timeout: 20000 }); }
+  return items;
+}
+
 const fits360 = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 /** Guard (L-033): "this form cannot be changed" = every box in it is switched off AND it has no Save button.
@@ -135,4 +150,4 @@ let fails = 0;
 const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"} ${msg}`); if (!cond) fails++; };
 const failures = () => fails;
 
-module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, pageOpens, clickTo, clickSave, fits360, formLocked, localDb, preview, ok, failures };
+module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, pageOpens, openPacking, clickTo, clickSave, fits360, formLocked, localDb, preview, ok, failures };

@@ -2241,6 +2241,111 @@ select set_config('request.jwt.claims','',false);
 rollback;
 select 'free sauce packs OK' as result;
 
+-- =====================================================================
+-- 0040 The pack weight on every order line (0.10.2).
+--   Users: 01 Owner, 02 Office, 30 customer login of Flow Cafe, 07 agent Maria (Flow Cafe is her customer).
+--   An order line keeps the product's pack weight as it was when the line was made (like its name and price).
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+update app.app_settings set value = '0' where key = 'min_order_amount';
+update app.agents set status = 'active', referral_active = true, portal_locked_at = null where id = 'a0000000-0000-0000-0000-000000000002';
+do $$ begin
+  assert (select status = 'approved' and deleted_at is null from app.customers where id = 'c0000000-0000-0000-0000-000000000030')
+     and exists (select 1 from app.agent_customers where customer_id = 'c0000000-0000-0000-0000-000000000030' and agent_id = 'a0000000-0000-0000-0000-000000000002' and end_date is null),
+    'set-up: the test customer must be approved and belong to agent Maria';
+  assert (select count(*) = 3 from app.products where sku in ('ST-RIBEYE','ST-CHUCK','SA-BPEP') and deleted_at is null and active),
+    'set-up: the three products this block orders must exist';
+end $$;
+update app.products set pack_weight_g = 180 where sku = 'ST-RIBEYE';
+update app.products set pack_weight_g = null where sku = 'ST-CHUCK';
+update app.products set pack_weight_g = 20 where sku = 'SA-BPEP';
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);   -- the owner stocks in (office may not)
+select app.stock_in('product', (select id from app.products where sku='ST-RIBEYE'), 'B40', current_date, current_date+10, 'freezer_1', 30) is not null as stocked_0040,
+       app.stock_in('product', (select id from app.products where sku='ST-CHUCK'), 'B40', current_date, current_date+10, 'freezer_1', 30) is not null as stocked_0040b,
+       app.stock_in('product', (select id from app.products where sku='SA-BPEP'), 'S40', current_date, current_date+90, 'freezer_1', 10) is not null as sauce_0040;
+
+-- ---- the office places an order: a product with a weight, one without, and a free sauce pack
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare r jsonb;
+  v_rib uuid := (select id from app.products where sku='ST-RIBEYE'); v_chuck uuid := (select id from app.products where sku='ST-CHUCK');
+  v_bp uuid := (select id from app.products where sku='SA-BPEP');
+begin
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'delivery_date', app.earliest_delivery_date()::text, 'payment_method','cod', 'confirm_now', true,
+    'items', jsonb_build_array(jsonb_build_object('product_id', v_rib, 'qty', 2), jsonb_build_object('product_id', v_chuck, 'qty', 1)),
+    'free_sauce', jsonb_build_array(jsonb_build_object('product_id', v_bp, 'qty', 1))));
+  assert (r ->> 'ok')::boolean, 'order with three lines: ' || r::text;
+  perform set_config('sf.weight_order', r ->> 'order_id', false);
+  assert (select count(*) = 3 from app.order_items where order_id = (r ->> 'order_id')::uuid and deleted_at is null), 'three lines are saved';
+  assert (select pack_weight_g from app.order_items where order_id = (r ->> 'order_id')::uuid and deleted_at is null and product_id = v_rib) = 180,
+    'a new line keeps the product''s pack weight';
+  assert (select pack_weight_g is null from app.order_items where order_id = (r ->> 'order_id')::uuid and deleted_at is null and product_id = v_chuck),
+    'a product without a weight gives an empty weight, not 0';
+  assert (select pack_weight_g from app.order_items where order_id = (r ->> 'order_id')::uuid and deleted_at is null and product_id = v_bp and price_source = 'sauce') = 20,
+    'a free sauce line keeps its weight too';
+end $$;
+
+-- ---- the product's weight is changed later: the order keeps what was sold
+reset role;
+select set_config('request.jwt.claims','',false);
+update app.products set pack_weight_g = 1000 where sku = 'ST-RIBEYE';
+update app.products set pack_weight_g = 150 where sku = 'ST-CHUCK';
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare v uuid := current_setting('sf.weight_order')::uuid;
+begin
+  assert (select string_agg(coalesce(pack_weight_g::text, 'none'), ',' order by sort) from app.v_order_items where order_id = v and deleted_at is null) = '180.00,none,20.00',
+    'the office reads the saved weights on the order lines, not the product''s weight of today: '
+      || (select string_agg(coalesce(pack_weight_g::text, 'none'), ',' order by sort) from app.v_order_items where order_id = v and deleted_at is null);
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000030"}',false);
+do $$
+declare v uuid := current_setting('sf.weight_order')::uuid;
+begin
+  assert (select count(*) = 3 and count(pack_weight_g) = 2 and max(pack_weight_g) = 180 from app.v_order_items where order_id = v and deleted_at is null),
+    'the customer reads the same weights on his order';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000007"}',false);
+do $$
+declare v uuid := current_setting('sf.weight_order')::uuid; w text;
+begin
+  select string_agg(coalesce(i ->> 'pack_weight_g', 'none'), ',' order by i ->> 'product_name') into w
+  from jsonb_array_elements(app.agent_orders(date_trunc('month', app.today())::date)) x, jsonb_array_elements(x -> 'items') i
+  where x ->> 'id' = v::text;
+  assert w = '20.00,none,180.00', 'the agent''s order list carries each line''s weight: ' || coalesce(w, 'no lines');
+end $$;
+
+-- ---- an edited order is written again, so it takes the weights of that day (like its prices)
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare r jsonb; v uuid := current_setting('sf.weight_order')::uuid;
+  v_rib uuid := (select id from app.products where sku='ST-RIBEYE'); v_bp uuid := (select id from app.products where sku='SA-BPEP');
+begin
+  r := app.edit_order(v, jsonb_build_object('items', jsonb_build_array(jsonb_build_object('product_id', v_rib, 'qty', 3)),
+        'free_sauce', jsonb_build_array(jsonb_build_object('product_id', v_bp, 'qty', 1))));
+  assert (r ->> 'ok')::boolean, 'the office edits the order: ' || r::text;
+  assert (select pack_weight_g from app.order_items where order_id = v and deleted_at is null and product_id = v_rib) = 1000,
+    'the edited line has the product''s weight of the day it was edited';
+  assert (select pack_weight_g from app.order_items where order_id = v and deleted_at is null and product_id = v_bp) = 20, 'the sauce line that stayed keeps its weight';
+  assert (select count(*) from app.order_items where order_id = v and product_id = v_rib and deleted_at is not null and pack_weight_g = 180) = 1,
+    'the replaced line stays in the history with the weight it had';
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+do $$ begin
+  assert (select count(*) = 1 from pg_trigger where tgrelid = 'app.order_items'::regclass and tgname = 'order_items_pack_weight' and tgenabled = 'O'),
+    'the trigger that fills the weight is on';
+end $$;
+rollback;
+select 'order line weight OK' as result;
+
 -- 0031 guard: every database function that makes a notification gives each call a text key ('tk')
 do $$ declare r record; begin
   for r in select p.proname, (length(p.prosrc) - length(replace(p.prosrc, 'app.notify', ''))) / 10 as calls,

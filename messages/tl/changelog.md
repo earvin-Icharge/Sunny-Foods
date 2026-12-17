@@ -1,3 +1,8 @@
+## 0.10.2 — 2026-12-17
+- Mga order: makikita na ngayon ang timbang ng pack pagkatapos ng pangalan ng produkto sa bawat linya ng order (halimbawa "Wagyu-Style Cubes · 1 kg"). Staff app: page ng order, listahan ng kukunin, resibo ng delivery, listahan at screen ng packing, listahan ng delivery at ang buod sa Bagong order. Order app: cart, page ng order at resibo. Agent app: cart at page ng order.
+- Itinatabi ng order ang timbang ng produkto noong ginawa ang order, gaya ng pangalan at presyo. Kapag binago ang timbang ng produkto sa susunod, hindi nagbabago ang mga lumang order, listahan ng packing o resibo.
+- Walang ipinapakitang timbang kapag walang naka-save.
+
 ## 0.10.1 — 2026-12-17
 - Mga produkto: makikita na ngayon ang timbang ng pack sa tabi ng presyo ng bawat produkto (halimbawa "500 g" o "1 kg"), kaya madaling makilala ang parehong produkto na magkaiba ang laki ng pack at maikumpara ang presyo sa timbang. Staff app: Produkto, Bagong order at I-edit ang order, Stock, Stock in at I-adjust, Presyo, special na presyo at napag-usapang presyo ng customer, Voucher at Patakaran sa komisyon. Agent app: mga kahon ng napag-usapang presyo.
 - Dati nang ipinapakita ang timbang sa shop ng customer at ng agent; kapag 1,000 gramo o higit pa ang pack, kilo na ang nakasulat ("1 kg" sa halip na "1000 g").

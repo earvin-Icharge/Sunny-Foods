@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { api, postJson } from "@/lib/portal-client";
-import { date, peso, qty } from "@/lib/format";
+import { date, nameWithWeight, packWeight, peso, qty } from "@/lib/format";
 import { OrderBreakdownClient } from "@/components/orders/OrderBreakdownClient";
 import type { Discount } from "@/components/orders/OrderBreakdown";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -13,7 +13,7 @@ import { ProductPhoto, StatusTracker, useName } from "./shared";
 
 type Data = {
   order: Record<string, unknown> & { id: string; order_no: string; status: string; payment_status: string; delivery_method: string; total: number; paid_amount: number };
-  items: { id: string; product_name: string; unit: string; qty: number; packed_qty: number | null; is_free: boolean; free_reason: string | null; unit_price: number; line_total: number; photo_url: string | null }[];
+  items: { id: string; product_name: string; unit: string; qty: number; packed_qty: number | null; is_free: boolean; free_reason: string | null; unit_price: number; line_total: number; photo_url: string | null; pack_weight_g: number | string | null }[];
   discounts: Discount[]; payments: { amount: number; method: string; paid_at: string; reference: string | null }[]; prices_include_vat: boolean;
   driver: { name: string; phone: string; vehicle: string; plate: string } | null;
 };
@@ -88,10 +88,10 @@ export function OrderDetailView({ id, placed }: { id: string; placed?: boolean }
       <section className="card">
         <ul className="grid gap-3">
           {d.items.map((i) => (
-            <li key={i.id} data-order-line={i.is_free ? "free" : "paid"} className="flex items-center gap-3">
+            <li key={i.id} data-order-line={i.is_free ? "free" : "paid"} data-line-weight={packWeight(i.pack_weight_g) ?? ""} className="flex items-center gap-3">
               <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl"><ProductPhoto url={i.photo_url} /></div>
               <div className="min-w-0 flex-1">
-                <div className="font-semibold">{name(i, "product_name") || i.product_name} {i.is_free && <span className="rounded bg-st-ok/15 px-1.5 text-xs text-st-ok">{tb("freeItem")}</span>}</div>
+                <div className="font-semibold">{nameWithWeight(name(i, "product_name") || i.product_name, i.pack_weight_g)} {i.is_free && <span className="rounded bg-st-ok/15 px-1.5 text-xs text-st-ok">{tb("freeItem")}</span>}</div>
                 <div className="text-sm text-brown/60">{qty(i.packed_qty ?? i.qty)} {i.unit} × {peso(i.unit_price)}
                   {i.packed_qty !== null && Number(i.packed_qty) !== Number(i.qty) ? <span className="ml-1 rounded bg-gold/30 px-1.5 text-xs text-brown">{t("orderedQty", { qty: qty(i.qty) })}</span> : null}</div>
               </div>

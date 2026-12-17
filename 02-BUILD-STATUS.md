@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-17 · build v0.10.1 · branch `build/v1`
+Last updated: 2026-12-17 · build v0.10.2 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -407,6 +407,22 @@ Open questions / later:
 - Put live 2026-12-17: website commit 182732e, Vercel READY; no app errors and no database errors after the release. No database change (the picture change above is data only).
 - Not checked: a real phone.
 - Lessons review done: 2026-12-17 (0.10.1), no new lessons. 50 active.
+
+## Pack weight on orders, packing lists and receipts, 2026-12-17 (v0.10.2)
+- Platforms: staff app, agent app and order app (Android app + web). Website only, the app updates by itself. One database change (migration 0040).
+- Asked by Earvin: "show the weight on orders, packing lists and receipts too" (the next step offered after 0.10.1).
+- How it is stored: an order line already keeps its own copy of the product's name, code, unit and price. It now keeps the pack weight the same way (app.order_items.pack_weight_g, grams; empty = the product had none). One trigger fills it for every way a line is made (customer, agent and staff orders, an edited order, free sauce packs); no order function was changed. Changing a product's weight later does not change old orders; an edited order is written again, so it takes the weight of that day, like its prices.
+- Where it shows, after the product name ("Rib Eye Steak · 1 kg"): staff order page, picking list, delivery receipt, packing list, packing screen, delivery list, the summary on New order / Edit order; order app: cart, order page, receipt; agent app: cart, order page. A product with no weight shows none.
+- Look fix found on the 360 px picture: the number and its unit are joined by a no-break space, so a phone never splits "1 kg" over two lines (also for the 0.10.1 lists).
+- Not changed: the sales report by product and the "packed quantity changed" notification still name the product by name and code only. The sauce panel (which sauces to give) lists names only; the saved sauce lines show their weight.
+- Real system before the change: 0 order lines (no order has been made yet), so no old line needed filling; the fill step was tried on a local copy that holds old orders (7 of 10 lines filled, none wrong).
+- Spec: not changed.
+- Tests: database test block 0040 in smoke.sql (it fails on the old rules: no such column), the two other database checks OK; new browser test t50 (29 checks: order page, picking list, receipt, delivery list, New order summary, packing list, packing screen, customer's order page, receipt and cart, agent's order page; saved weight kept after the product's weight changes; 360 px).
+- Full run on a fresh local copy, 2026-12-17: every browser test passed (558 checks, 0 failed), t37 "No English left on any screen" in Chinese; type check and lint pass (lint now has guard rule 9).
+- Real system, 2026-12-17: migration 0040 applied (in Supabase's list as order_line_pack_weight). Before it, the two changed definitions were compared with the tested ones (equal); after it, read back: the new column and trigger are there, the view and the agent's order list equal the tested versions, the view keeps its access setting, 0 order lines.
+- Mistake during the build (lesson L-042, repeat 5): the first version of t50 waited for the items on the packing screen of a Confirmed order; that screen first shows a start button. The app was right. Guard: openPacking() in scripts/e2e/lib.cjs and lint rule 9.
+- Not checked: a real phone (checked at 360 px on the local copy with the test logins).
+- Lessons review done: 2026-12-17 (0.10.2), 0 new lesson numbers; 1 repeat recorded on L-042 (x5, guard added, Top Rule count 27) and 1 note on OH-010 (number and unit on one line). 50 active.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

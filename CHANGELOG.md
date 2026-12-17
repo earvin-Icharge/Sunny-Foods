@@ -2,6 +2,11 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.10.2 — 2026-12-17
+- Orders: every order line now shows the pack weight after the product name (for example "Wagyu-Style Cubes · 1 kg"). Staff app: the order page, the picking list, the delivery receipt, the packing list and packing screen, the delivery list and the summary on New order. Order app: the cart, the order page and the receipt. Agent app: the cart and the order page.
+- An order keeps the weight its product had when the order was made, like its name and price. Changing a product's weight later does not change old orders, packing lists or receipts.
+- A product with no weight saved shows none.
+
 ## 0.10.1 — 2026-12-17
 - Products: each product now shows its pack weight beside the price (for example "500 g" or "1 kg"), so the same product in two pack sizes can be told apart and the price compared with the weight. Staff app: Products, New order and Edit order, Stock, Stock in and Adjust, Prices, a customer's special prices and discussed prices, Vouchers and Commission rules. Agent app: the discussed-price boxes.
 - The shop for customers and agents already showed the weight; a pack of 1,000 grams or more now reads in kilos ("1 kg" instead of "1000 g").

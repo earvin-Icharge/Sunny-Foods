@@ -19,6 +19,8 @@
 // 7. Earvin, 2026-12-16: in Chinese the word for role is 权限 / 權限 ("access not role anymore"), never 角色.
 // 8. Earvin, 2026-12-16: "in english should be access but still role is showing": no English text a person reads
 //    (messages/en, CHANGELOG.md) says "role"; database messages that say it are re-worded in messages/en/errors/server.json.
+// 9. L-042 (repeat 5, 2026-12-17): the packing screen of one order opens in three ways (start button, items,
+//    "already packed"). A browser test opens it with openPacking() from scripts/e2e/lib.cjs, never by its address alone.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -116,6 +118,12 @@ const quietStops = fs.readdirSync(e2e).filter((f) => /^t\d+.*\.cjs$/.test(f))
 if (quietStops.length) {
   bad = true;
   console.error("A browser test does not count a stop as a failure (it could say \"all passed\" after stopping). Call ok(false, ...) in its catch:\n  " + quietStops.join("\n  "));
+}
+const blindPacking = fs.readdirSync(e2e).filter((f) => /^t\d+.*\.cjs$/.test(f))
+  .filter((f) => /\/staff\/packing\/\$\{/.test(fs.readFileSync(path.join(e2e, f), "utf8")));
+if (blindPacking.length) {
+  bad = true;
+  console.error("A browser test opens the packing screen of an order by its address; use openPacking(page, orderId) from lib.cjs, the screen opens in three ways (rule 9):\n  " + blindPacking.join("\n  "));
 }
 if (bad) process.exit(1);
 console.log("check-app-guards: OK");

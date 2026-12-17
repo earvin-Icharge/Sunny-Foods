@@ -10,7 +10,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
     const [o] = await tx`select * from app.v_portal_orders where id = ${id}`;
     if (!o) throw new UserError("Order not found.");
     const items = await tx`select id, product_id, product_name, name_zh_hans, name_zh_hant, name_tl, sku, unit, qty, packed_qty, is_free, free_reason,
-      regular_price, unit_price, line_total, photo_path from app.v_order_items where order_id = ${id} and deleted_at is null order by sort`;
+      regular_price, unit_price, line_total, photo_path, pack_weight_g from app.v_order_items where order_id = ${id} and deleted_at is null order by sort`;
     const discounts = await tx`select kind, label, code, amount, affects_total from app.order_discounts where order_id = ${id} and deleted_at is null`;
     const payments = await tx`select amount, method, paid_at, reference from app.payments where order_id = ${id} and deleted_at is null order by paid_at`;
     const [s] = await tx`select app.setting_bool('prices_include_vat', true) as incl,

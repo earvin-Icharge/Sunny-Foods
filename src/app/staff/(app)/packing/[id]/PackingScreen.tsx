@@ -9,7 +9,7 @@ import { qty as fmt } from "@/lib/format";
 import { markPacked, startPacking, toggleCheck } from "../actions";
 
 export type PackCheck = { id: string; type: "pick" | "material"; required: number; checked: boolean; label: string; sub: string; photo: string | null };
-export type PackItem = { id: string; name: string; sku: string; qty: number; unit: string; isFree: boolean; storage: string; photo: string | null;
+export type PackItem = { id: string; name: string; weight: string | null; sku: string; qty: number; unit: string; isFree: boolean; storage: string; photo: string | null;
   instruction: string | null; packingPhoto: string | null; checks: PackCheck[] };
 
 export function PackingScreen({ orderId, status, items, canPack }: { orderId: string; status: string; items: PackItem[]; canPack: boolean }) {
@@ -79,7 +79,7 @@ export function PackingScreen({ orderId, status, items, canPack }: { orderId: st
               {i.photo ? <Image src={i.photo} alt="" fill sizes="144px" className="object-cover" /> : <span className="flex h-full items-center justify-center text-5xl">🥩</span>}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-xl font-bold leading-tight sm:text-2xl">{i.name}</h2>
+              <h2 data-line-weight={i.weight ?? ""} className="text-xl font-bold leading-tight sm:text-2xl">{i.name}</h2>
               <div className="text-sm text-brown/60">{i.sku}{i.storage ? ` · ${t(`storage.${i.storage}`)}` : ""}</div>
               <div className="mt-2 text-3xl font-black text-sunny">× {fmt(i.qty)} <span className="text-lg font-semibold">{i.unit}</span></div>
               {i.isFree && <span className="rounded bg-st-ok/15 px-2 text-xs font-bold text-st-ok">{t("freeItem")}</span>}

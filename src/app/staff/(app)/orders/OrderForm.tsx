@@ -8,7 +8,7 @@ import type { Discount } from "@/components/orders/OrderBreakdown";
 import { SaucePicker, sauceList, type SauceOption } from "@/components/orders/SaucePicker";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
-import { peso, qty as fmtQty } from "@/lib/format";
+import { peso, qty as fmtQty, withWeight } from "@/lib/format";
 import { customerOptions, editOrder, placeOrder, quoteOrder, type OrderInput } from "./actions";
 import { ErrorList } from "./ErrorList";
 
@@ -259,7 +259,7 @@ export function OrderForm({ mode, orderId, customers, products, sauces, timeWind
           {hasItems && (
             <ul className="mb-3 grid gap-1 text-sm">
               {(quote?.lines ?? input.items.map((i) => ({ product_id: i.product_id, product_name: products.find((p) => p.id === i.product_id)?.name ?? "", qty: i.qty, is_free: false, free_reason: null, unit: "" }))).map((l, k) => (
-                <li key={k} className="flex justify-between gap-2"><span>{l.product_name}{l.is_free && <b className="ml-1 text-st-ok">({tb("freeItem")})</b>}</span><span>× {fmtQty(l.qty)}</span></li>
+                <li key={k} data-summary-line={products.find((p) => p.id === l.product_id)?.weight ?? ""} className="flex justify-between gap-2"><span>{withWeight(l.product_name, products.find((p) => p.id === l.product_id)?.weight)}{l.is_free && <b className="ml-1 text-st-ok">({tb("freeItem")})</b>}</span><span>× {fmtQty(l.qty)}</span></li>
               ))}
               {(input.free_sauce ?? []).map((l) => (
                 <li key={`sauce-${l.product_id}`} data-summary-sauce className="flex justify-between gap-2"><span>{sauces.find((x) => x.id === l.product_id)?.name ?? ""}<b className="ml-1 text-st-ok">({tb("freeItem")})</b></span><span>× {fmtQty(l.qty)}</span></li>

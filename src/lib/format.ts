@@ -47,8 +47,13 @@ export function packWeight(grams: number | string | null | undefined): string | 
 
 /** A product name with its pack weight, so the same product in two weights can be told apart: "Wagyu-Style Cubes · 1 kg". */
 export function nameWithWeight(name: string, grams: number | string | null | undefined): string {
-  const w = packWeight(grams);
-  return w ? `${name} · ${w}` : name;
+  return withWeight(name, packWeight(grams));
+}
+
+/** A name followed by a weight that is already written out ("1 kg"); the name alone when there is none.
+ *  The number and its unit are joined by a no-break space, so a narrow phone never splits "1 kg" over two lines. */
+export function withWeight(name: string, weight: string | null | undefined): string {
+  return weight ? `${name} · ${weight.replace(" ", "\u00A0")}` : name;
 }
 
 /** Pick the product/category name in the user's language (fallback English). */

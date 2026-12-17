@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { locationLabels } from "@/lib/location-label";
 import { requireArea } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
-import { date, peso, qty } from "@/lib/format";
+import { date, nameWithWeight, peso, qty } from "@/lib/format";
 import { can } from "@/lib/perms";
 import { PageHeader, Stat } from "@/components/ui/PageHeader";
 import { PushOptIn } from "@/components/shell/PushOptIn";
@@ -15,8 +15,8 @@ export async function generateMetadata() {
 
 type Dash = {
   driver: boolean; to_pack: number | null; new_orders: number | null; to_deliver: number | null; unpaid_amount: number | null; today_sales: number | null;
-  low_stock: { type: string; id: string; name: string; qty: number | null; level: number }[] | null;
-  expiring: { batch_id: string; batch_no: string; product: string; expiry_date: string; qty: number | null; location: string }[] | null;
+  low_stock: { type: string; id: string; name: string; pack_weight_g?: number | null; qty: number | null; level: number }[] | null;
+  expiring: { batch_id: string; batch_no: string; product: string; pack_weight_g?: number | null; expiry_date: string; qty: number | null; location: string }[] | null;
   overdue: { order_id: string; order_no: string; customer: string; due_date: string; balance: number | null }[] | null;
   pending_customers: number | null; pending_proofs: number | null; pending_deletes: number | null; flagged_discounts: number | null;
 };
@@ -103,7 +103,7 @@ export default async function Dashboard() {
                 {d.low_stock.map((l) => (
                   <li key={l.type + l.id} className="flex justify-between gap-2">
                     <Link href={l.type === "product" ? `/staff/products/${l.id}` : "/staff/products/materials"} className="font-semibold">
-                      {l.type === "material" ? "📦 " : "🥩 "}{l.name}
+                      {l.type === "material" ? "📦 " : "🥩 "}<span data-low-stock-name>{nameWithWeight(l.name, l.pack_weight_g)}</span>
                     </Link>
                     <span className="text-st-problem">{l.qty !== null ? `${qty(l.qty)} / ${qty(l.level)}` : t("low")}</span>
                   </li>
@@ -119,7 +119,7 @@ export default async function Dashboard() {
               <ul className="grid gap-1 text-sm">
                 {d.expiring.map((b) => (
                   <li key={b.batch_id} className="flex justify-between gap-2">
-                    <span><b>{b.product}</b> · {b.batch_no} · {loc(b.location)}</span>
+                    <span><b data-expiring-name>{nameWithWeight(b.product, b.pack_weight_g)}</b> · {b.batch_no} · {loc(b.location)}</span>
                     <span className="text-st-packing">{date(b.expiry_date, locale)}</span>
                   </li>
                 ))}

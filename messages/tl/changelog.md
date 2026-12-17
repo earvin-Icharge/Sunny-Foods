@@ -1,3 +1,8 @@
+## 0.10.3 — 2026-12-17
+- Timbang ng pack sa lahat ng lugar: kahit saan nakasulat ang pangalan ng produkto, kasunod na nito ang timbang ng pack (halimbawa "Rib Eye Steak · 1 kg"). Idinagdag sa bersyong ito, staff app: home page ("Mababa ang stock" at "Mga batch na malapit nang ma-expire"), Stock (mga pagbabagong naghihintay ng approval, Mga batch, Galaw ng stock, Stock count), pamagat ng page ng produkto, libreng sauce, Mga report (Ayon sa produkto, Halaga ng stock, Sira / sayang) at ang Excel file nito, Trash at Mga request na magbura, Mga patakaran sa komisyon, buwanang limit sa pagbili ng empleyado, at ang mensahe kapag hindi puwedeng i-order ang produkto. Mga notification: mababa ang stock, batch na malapit nang ma-expire, nagbago ang na-pack na dami. Order app at agent app: ang mensaheng "naidagdag sa cart".
+- Report na "Ayon sa produkto": kapag naibenta ang isang produkto sa dalawang timbang ng pack, may sariling hanay ang bawat timbang.
+- Inayos: sa notification na "Nagbago ang na-pack na dami", petsa ang lumalabas sa halip na dami ng in-order at dami ng na-pack. Dalawang numero na ang ipinapakita ngayon.
+
 ## 0.10.2 — 2026-12-17
 - Mga order: makikita na ngayon ang timbang ng pack pagkatapos ng pangalan ng produkto sa bawat linya ng order (halimbawa "Wagyu-Style Cubes · 1 kg"). Staff app: page ng order, listahan ng kukunin, resibo ng delivery, listahan at screen ng packing, listahan ng delivery at ang buod sa Bagong order. Order app: cart, page ng order at resibo. Agent app: cart at page ng order.
 - Itinatabi ng order ang timbang ng produkto noong ginawa ang order, gaya ng pangalan at presyo. Kapag binago ang timbang ng produkto sa susunod, hindi nagbabago ang mga lumang order, listahan ng packing o resibo.

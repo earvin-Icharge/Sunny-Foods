@@ -41,7 +41,7 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
     const users = await tx`select p.id, p.full_name, p.email, p.active, cu.is_primary from app.customer_users cu join app.profiles p on p.id = cu.profile_id
       where cu.customer_id = ${id} and cu.deleted_at is null order by cu.is_primary desc, p.full_name`;
     const addresses = await tx`select * from app.customer_addresses where customer_id = ${id} and deleted_at is null order by is_default desc, label`;
-    const limits = c.is_employee_account ? await tx`select l.id, l.monthly_amount, l.monthly_packs, p.name as product from app.employee_limits l
+    const limits = c.is_employee_account ? await tx`select l.id, l.monthly_amount, l.monthly_packs, p.name as product, p.pack_weight_g from app.employee_limits l
       left join app.products p on p.id = l.product_id where l.customer_id = ${id} and l.deleted_at is null order by p.name nulls first` : [];
     const products = c.is_employee_account ? await tx`select id, name, pack_weight_g from app.products where deleted_at is null and active order by name` : [];
     const orders = can(user.perms, "orders") ? await tx`select id, order_no, status, payment_status, total, created_at from app.v_orders
@@ -117,7 +117,7 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
         <section className="mt-8">
           <h2 className="mb-2 text-xl font-bold">{t("employeeLimits")}</h2>
           <EmployeeLimits customerId={id} canEdit={isBoss}
-            rows={data.limits.map((l) => ({ id: String(l.id), product: (l.product as string) ?? null, amount: l.monthly_amount as number | null, packs: l.monthly_packs as number | null }))}
+            rows={data.limits.map((l) => ({ id: String(l.id), product: l.product ? nameWithWeight(String(l.product), l.pack_weight_g as number | null) : null, amount: l.monthly_amount as number | null, packs: l.monthly_packs as number | null }))}
             products={data.products.map((p) => ({ id: String(p.id), name: nameWithWeight(String(p.name), p.pack_weight_g as number | null) }))} />
         </section>
       )}

@@ -237,7 +237,7 @@ export function EmployeeLimits({ customerId, rows, products, canEdit }: { custom
       {rows.length === 0 && <p className="text-sm text-brown/60">{t("noLimits")}</p>}
       <ul className="grid gap-2">
         {rows.map((l) => (
-          <li key={l.id} className="flex items-center gap-2 rounded-xl bg-cream-light px-3 py-2">
+          <li key={l.id} data-limit-row className="flex items-center gap-2 rounded-xl bg-cream-light px-3 py-2">
             <span className="flex-1">{l.product ? <>{l.product}: <b>{l.packs} {t("packsPerMonth")}</b></> : <>{t("wholeOrder")}: <b>{peso(l.amount)} {t("perMonth")}</b></>}</span>
             {canEdit && <button className="btn-ghost btn-sm text-st-problem" disabled={pending} onClick={() => run(() => removeEmployeeLimit(customerId, l.id))}>{tc("remove")}</button>}
           </li>

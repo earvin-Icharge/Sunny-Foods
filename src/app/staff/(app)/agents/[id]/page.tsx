@@ -53,7 +53,7 @@ export default async function AgentPage({ params, searchParams }: PageProps<"/st
     const otherAgents = boss ? await tx`select id, name from app.agents where deleted_at is null and status = 'active' and id <> ${id} order by name` : [];
     const roles = await tx`select key, name from app.roles where is_agent_role and active and deleted_at is null order by sort`;
     const teams = await tx`select id, name from app.teams where deleted_at is null order by name`;
-    const rules = showRates && tab === "rules" ? await tx`select r.*, p.name as product_name, c.name as category_name from app.commission_rules r
+    const rules = showRates && tab === "rules" ? await tx`select r.*, p.name as product_name, p.pack_weight_g, c.name as category_name from app.commission_rules r
       left join app.products p on p.id = r.product_id left join app.categories c on c.id = r.category_id
       where r.agent_id = ${id} and r.deleted_at is null order by r.scope, r.min_monthly_sales nulls first` : [];
     const products = tab === "rules" ? await tx`select id, name, pack_weight_g from app.products where deleted_at is null order by name` : [];
@@ -190,7 +190,7 @@ export default async function AgentPage({ params, searchParams }: PageProps<"/st
 
       {tab === "rules" && showRates && (
         <RulesEditor agentId={id} canEdit={boss} products={opts(d.products)} categories={opts(d.categories)}
-          rules={d.rules.map((r) => ({ id: String(r.id), scope: String(r.scope), target: String(r.product_name ?? r.category_name ?? ""),
+          rules={d.rules.map((r) => ({ id: String(r.id), scope: String(r.scope), target: r.product_name ? nameWithWeight(String(r.product_name), r.pack_weight_g as number | null) : String(r.category_name ?? ""),
             rateKind: String(r.rate_kind), rate: Number(r.rate), minSales: r.min_monthly_sales === null ? null : Number(r.min_monthly_sales),
             maxMonths: r.max_months === null ? null : Number(r.max_months), active: Boolean(r.active) }))}
           defaultNote={`${t("defaultRate")}: ${a.default_rate_kind === "percent" ? `${a.default_rate}%` : peso(a.default_rate as number) + " / " + t("perOrder")}`} />

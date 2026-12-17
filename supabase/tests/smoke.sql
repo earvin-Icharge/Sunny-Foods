@@ -2346,6 +2346,145 @@ end $$;
 rollback;
 select 'order line weight OK' as result;
 
+-- =====================================================================
+-- 0041 The pack weight wherever a product is named (0.10.3).
+--   Users: 01 Owner, 02 Office, 03 Warehouse, 30 customer login of Flow Cafe.
+--   Rule: a function that gives out a product's name gives its pack weight in grams beside it.
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+update app.app_settings set value = '0' where key = 'min_order_amount';
+do $$ begin
+  assert (select status = 'approved' and deleted_at is null from app.customers where id = 'c0000000-0000-0000-0000-000000000030'),
+    'set-up: the test customer must be approved';
+  assert (select count(*) = 3 from app.products where sku in ('ST-RIBEYE','ST-CHUCK','SA-BPEP') and deleted_at is null and active),
+    'set-up: the three products this block uses must exist';
+end $$;
+update app.products set pack_weight_g = 1000, low_stock_level = 100000 where sku = 'ST-RIBEYE';   -- always "low stock"
+update app.products set pack_weight_g = null where sku = 'ST-CHUCK';
+update app.products set pack_weight_g = 20 where sku = 'SA-BPEP';
+delete from app.notifications where kind in ('low_stock', 'batch_expiring', 'packed_qty_changed');
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+select app.stock_in('product', (select id from app.products where sku='ST-RIBEYE'), 'B41', current_date, current_date+2, 'freezer_1', 30) is not null as stocked_0041,
+       app.stock_in('product', (select id from app.products where sku='ST-CHUCK'), 'B41', current_date, current_date+60, 'freezer_1', 5) is not null as stocked_0041b,
+       app.stock_in('product', (select id from app.products where sku='SA-BPEP'), 'S41', current_date, current_date+90, 'freezer_1', 10) is not null as sauce_0041;
+select app.adjust_stock('product', (select id from app.products where sku='ST-RIBEYE'),
+  (select id from app.batches where batch_no = 'B41' and product_id = (select id from app.products where sku='ST-RIBEYE')), -1, 'spoilage', 'test 0041') is not null as spoiled_0041;
+
+-- ---- the boss: home page, sauce list, reports, Trash
+do $$
+declare d jsonb := app.dashboard(); s jsonb := app.sauce_products(); r jsonb; x jsonb;
+  v_rib uuid := (select id from app.products where sku='ST-RIBEYE'); v_bp uuid := (select id from app.products where sku='SA-BPEP');
+begin
+  select e into x from jsonb_array_elements(d -> 'low_stock') e where e ->> 'id' = v_rib::text;
+  assert (x ->> 'pack_weight_g')::numeric = 1000, 'home page, low stock: the product carries its weight: ' || coalesce(x::text, 'not listed');
+  select e into x from jsonb_array_elements(d -> 'expiring') e where e ->> 'batch_no' = 'B41';
+  assert (x ->> 'pack_weight_g')::numeric = 1000, 'home page, expiring batch: the product carries its weight: ' || coalesce(x::text, 'not listed');
+  select e into x from jsonb_array_elements(s) e where e ->> 'id' = v_bp::text;
+  assert (x ->> 'pack_weight_g')::numeric = 20, 'sauce packs: the sauce carries its weight: ' || coalesce(x::text, 'not listed');
+  assert (select bool_and(e ? 'pack_weight_g') from jsonb_array_elements(s) e), 'every sauce on offer has the weight field';
+  r := app.report('stock', current_date, current_date, 'day');
+  select e into x from jsonb_array_elements(r) e where e ->> 'code' = 'ST-RIBEYE';
+  assert (x ->> 'pack_weight_g')::numeric = 1000, 'stock report: ' || coalesce(x::text, 'not listed');
+  select e into x from jsonb_array_elements(r) e where e ->> 'code' = 'ST-CHUCK';
+  assert x ? 'pack_weight_g' and x ->> 'pack_weight_g' is null, 'stock report: a product without a weight has an empty one, not 0';
+  assert (select bool_and(e ? 'pack_weight_g' and e ->> 'pack_weight_g' is null) from jsonb_array_elements(r) e where e ->> 'type' = 'material'),
+    'stock report: packaging has no weight';
+  r := app.report('spoilage', (app.today() - 1), (app.today() + 1), 'day');
+  select e into x from jsonb_array_elements(r) e where e ->> 'reason' = 'test 0041';
+  assert (x ->> 'pack_weight_g')::numeric = 1000, 'spoilage report: ' || coalesce(x::text, 'not listed');
+  assert app.record_pack_weight('products', v_rib) = 1000, 'Trash: a deleted product''s weight can be read';
+  assert app.record_pack_weight('customers', 'c0000000-0000-0000-0000-000000000030') is null, 'Trash: other records have no weight';
+end $$;
+
+-- ---- the office: order price (lines, warning, error), then an order that is packed short
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare q jsonb; r jsonb; x jsonb;
+  v_rib uuid := (select id from app.products where sku='ST-RIBEYE'); v_chuck uuid := (select id from app.products where sku='ST-CHUCK');
+begin
+  q := app.quote_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup','payment_method','cod',
+    'items', jsonb_build_array(jsonb_build_object('product_id', v_rib, 'qty', 2), jsonb_build_object('product_id', v_chuck, 'qty', 99999))));
+  select e into x from jsonb_array_elements(q -> 'lines') e where e ->> 'product_id' = v_rib::text;
+  assert (x ->> 'pack_weight_g')::numeric = 1000, 'order price: a line carries the weight: ' || coalesce(x::text, 'no line');
+  select e into x from jsonb_array_elements(q -> 'lines') e where e ->> 'product_id' = v_chuck::text;
+  assert x ? 'pack_weight_g' and x ->> 'pack_weight_g' is null, 'order price: a product without a weight has an empty one';
+  select e into x from jsonb_array_elements(q -> 'warnings') e where e ->> 'code' = 'low_stock' and e ->> 'product_id' = v_chuck::text;
+  assert x ? 'pack_weight_g', 'order price: a stock warning has the weight field: ' || coalesce(x::text, 'no warning');
+  r := app.place_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'delivery_date', app.earliest_delivery_date()::text, 'payment_method','cod', 'confirm_now', true,
+    'items', jsonb_build_array(jsonb_build_object('product_id', v_rib, 'qty', 4))));
+  assert (r ->> 'ok')::boolean, 'order of 4 packs: ' || r::text;
+  perform set_config('sf.w41_order', r ->> 'order_id', false);
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);   -- reports are for the boss
+do $$ declare r jsonb; x jsonb; begin
+  r := app.report('sales_by_product', app.today(), app.today(), 'day');
+  select e into x from jsonb_array_elements(r) e where e ->> 'sku' = 'ST-RIBEYE' and (e ->> 'pack_weight_g')::numeric = 1000;
+  assert (x ->> 'qty')::numeric >= 4, 'sales by product: the row of the 1 kg pack: ' || coalesce(x::text, 'not listed') || ' in ' || r::text;
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+update app.products set active = false where sku = 'ST-CHUCK';
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$
+declare q jsonb; x jsonb; v_chuck uuid := (select id from app.products where sku='ST-CHUCK');
+begin
+  q := app.quote_order(jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup','payment_method','cod',
+    'items', jsonb_build_array(jsonb_build_object('product_id', v_chuck, 'qty', 1))));
+  select e into x from jsonb_array_elements(q -> 'errors') e where e ->> 'code' = 'product_unavailable';
+  assert x ? 'pack_weight_g' and x ->> 'name' is not null, 'order price: "cannot be ordered" names the product with its weight field: ' || coalesce(x::text, q::text);
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$ declare v uuid := current_setting('sf.w41_order')::uuid; item uuid; begin
+  perform app.set_order_status(v, 'packing');
+  perform app.toggle_packing_check(id, true) from app.order_packing_checks where order_id = v;
+  select id into item from app.order_items where order_id = v and deleted_at is null;
+  perform app.mark_packed(v, null, jsonb_build_object(item::text, 3), true);
+end $$;
+-- a customer has no use for the Trash helper
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000030"}',false);
+do $$ begin
+  assert app.record_pack_weight('products', (select id from app.products where sku='ST-RIBEYE')) is null, 'the Trash helper answers staff only';
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+select app.job_stock_alerts();
+do $$
+declare n jsonb; v_name text := (select name from app.products where sku='ST-RIBEYE');
+begin
+  select data into n from app.notifications where kind = 'packed_qty_changed' and data -> 'b' @> '[{"k":"packed_line"}]'::jsonb order by created_at desc limit 1;
+  assert (select (p -> 'v' ->> 'pack_weight_g')::numeric = 1000 and (p -> 'v' ->> 'from')::numeric = 4 and (p -> 'v' ->> 'to')::numeric = 3
+          from jsonb_array_elements(n -> 'b') p where p ->> 'k' = 'packed_line'),
+    'packed-quantity notification: the changed line carries the weight and both quantities: ' || coalesce(n::text, 'no notification');
+  select data into n from app.notifications where kind = 'low_stock' and data ->> 'tk' = 'low_stock' and data -> 'v' ->> 'name' = v_name limit 1;
+  assert (n -> 'v' ->> 'pack_weight_g')::numeric = 1000, 'low stock alert carries the weight: ' || coalesce(n::text, 'no alert');
+  select data into n from app.notifications where kind = 'batch_expiring' and data -> 'v' ->> 'batch' = 'B41' limit 1;
+  assert (n -> 'v' ->> 'pack_weight_g')::numeric = 1000, 'expiring batch alert carries the weight: ' || coalesce(n::text, 'no alert');
+end $$;
+rollback;
+
+-- 0041 guard: a function that reads products or order lines and gives out a name also gives the pack weight.
+-- A function may be on the "no weight needed" list only with its reason written here.
+do $$ declare r record; begin
+  for r in select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'app' and p.prokind = 'f'
+             and p.prosrc ~ '(app\.products|app\.v_products|app\.order_items|app\.v_order_items)'
+             and p.prosrc ~ '(''(name|product|product_name|item)'', *[a-z_]+\.(product_)?name|[a-z_]+\.(product_)?name as (product|product_name|item|name)\M|[a-z]+\.sku as code, [a-z]+\.name|coalesce\([a-z]+\.name, [a-z]+\.name\))'
+             and p.prosrc !~ 'pack_weight_g'
+             and p.proname not in (
+               'calc_commissions'      -- saves the product name in the commission's working detail; no screen shows it
+             ) loop
+    raise exception 'app.% gives out a product name without its pack weight (pack_weight_g): add it, lesson L-051', r.proname;
+  end loop;
+end $$;
+select 'weight everywhere OK' as result;
+
 -- 0031 guard: every database function that makes a notification gives each call a text key ('tk')
 do $$ declare r record; begin
   for r in select p.proname, (length(p.prosrc) - length(replace(p.prosrc, 'app.notify', ''))) / 10 as calls,

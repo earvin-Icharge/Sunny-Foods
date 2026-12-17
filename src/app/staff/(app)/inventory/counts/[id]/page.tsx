@@ -4,7 +4,7 @@ import { locationLabels } from "@/lib/location-label";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { can, fieldOn } from "@/lib/perms";
-import { date, dateTime, localName } from "@/lib/format";
+import { date, dateTime, localName, nameWithWeight } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CountSheet } from "./CountSheet";
 
@@ -23,7 +23,7 @@ export default async function CountPage({ params }: PageProps<"/staff/inventory/
     const [c] = await tx`select c.*, p.full_name as who from app.stock_counts c left join app.profiles p on p.id = c.counted_by where c.id = ${id}`;
     if (!c) return null;
     const lines = await tx`select l.id, l.item_type, l.system_qty, l.counted_qty, coalesce(p.name, m.name) as name,
-        p.name_zh_hans, p.name_zh_hant, p.name_tl, coalesce(p.unit, m.unit) as unit, b.batch_no, b.location, b.expiry_date
+        p.name_zh_hans, p.name_zh_hant, p.name_tl, p.pack_weight_g, coalesce(p.unit, m.unit) as unit, b.batch_no, b.location, b.expiry_date
       from app.stock_count_lines l left join app.products p on p.id = l.product_id
       left join app.packaging_materials m on m.id = l.material_id left join app.batches b on b.id = l.batch_id
       where l.count_id = ${id} and l.deleted_at is null order by l.item_type desc, name, b.expiry_date`;
@@ -40,7 +40,7 @@ export default async function CountPage({ params }: PageProps<"/staff/inventory/
       <CountSheet countId={id} status={String(c.status)} showSystem={showSystem}
         canEdit={can(user.perms, "inventory", 2)} canApprove={can(user.perms, "inventory", 5)}
         lines={data.lines.map((l) => ({
-          id: String(l.id), name: l.item_type === "product" ? localName(l, locale) : String(l.name), unit: String(l.unit ?? ""),
+          id: String(l.id), name: l.item_type === "product" ? nameWithWeight(localName(l, locale), l.pack_weight_g as number | null) : String(l.name), unit: String(l.unit ?? ""),
           material: l.item_type === "material",
           batch: l.batch_no ? `${l.batch_no} · ${loc(l.location)} · ${t("exp")} ${date(l.expiry_date as string, locale)}` : "",
           system: Number(l.system_qty), counted: l.counted_qty === null ? null : Number(l.counted_qty),

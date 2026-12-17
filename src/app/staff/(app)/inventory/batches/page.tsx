@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { fieldOn } from "@/lib/perms";
-import { date, localName, qty } from "@/lib/format";
+import { date, localName, nameWithWeight, qty } from "@/lib/format";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { InventoryTabs } from "../InventoryTabs";
 
@@ -21,7 +21,7 @@ export default async function BatchesPage({ searchParams }: PageProps<"/staff/in
   const showQty = fieldOn(user.perms, "stock_qty");
   const rows = await readAs(user, async (tx) => {
     const [s] = await tx`select app.today()::text as today, (app.today() + app.setting_num('expiry_alert_days', 14)::int)::text as soon`;
-    const list = await tx`select s.*, coalesce(p.name, m.name) as item_name, p.name_zh_hans, p.name_zh_hant, p.name_tl,
+    const list = await tx`select s.*, coalesce(p.name, m.name) as item_name, p.name_zh_hans, p.name_zh_hant, p.name_tl, p.pack_weight_g,
         coalesce(p.unit, m.unit) as unit
       from app.v_batch_stock s left join app.products p on p.id = s.product_id left join app.packaging_materials m on m.id = s.material_id
       where (${product} = '' or s.product_id::text = ${product}) and (${showEmpty} or s.qty > 0)
@@ -49,7 +49,7 @@ export default async function BatchesPage({ searchParams }: PageProps<"/staff/in
                 const expSoon = exp !== null && !expired && exp <= soon;
                 return (
                   <tr key={String(b.batch_id)} className={expired ? "bg-st-problem/10" : expSoon ? "bg-st-packing/10" : ""}>
-                    <td className="font-semibold">{b.item_type === "material" ? "📦 " : ""}{b.item_type === "product" ? localName({ ...b, name: b.item_name }, locale) : String(b.item_name)}</td>
+                    <td className="font-semibold">{b.item_type === "material" ? "📦 " : ""}{b.item_type === "product" ? nameWithWeight(localName({ ...b, name: b.item_name }, locale), b.pack_weight_g as number | null) : String(b.item_name)}</td>
                     <td>{String(b.batch_no)}</td>
                     <td>{t.has(`loc_${b.location}`) ? t(`loc_${b.location}`) : String(b.location)}</td>
                     <td>{date(b.production_date as string, locale)}</td>

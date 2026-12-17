@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { api, cachedGet, postJson } from "@/lib/portal-client";
-import { peso, qty as qtyText } from "@/lib/format";
+import { nameWithWeight, peso, qty as qtyText } from "@/lib/format";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
 import { OfflineNote, ProductPhoto, packLabel, useName, type CatalogItem } from "./shared";
@@ -81,7 +81,7 @@ export function CatalogView({ mode, customerId, cartHref, loginHref, orderHref }
     const r = await postJson(`/api/portal/cart`, { customer_id: customerId, product_id: p.id, qty: n, mode: "add" });
     setBusy(false);
     if (!r.ok) return toast.show(r.error, "error");
-    toast.show(t("addedToCart", { name: name(p) }));
+    toast.show(t("addedToCart", { name: nameWithWeight(name(p), p.pack_weight_g) }));
     setOpen(null);
     loadCart();
   }
@@ -113,7 +113,7 @@ export function CatalogView({ mode, customerId, cartHref, loginHref, orderHref }
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {shown.map((p) => (
-            <button key={p.id} onClick={() => { setOpen(p); setQty(1); }} className="card flex flex-col overflow-hidden !p-0 text-left hover:ring-sunny/40">
+            <button key={p.id} data-product-tile={p.sku} onClick={() => { setOpen(p); setQty(1); }} className="card flex flex-col overflow-hidden !p-0 text-left hover:ring-sunny/40">
               <div className="relative aspect-square w-full">
                 <ProductPhoto url={p.photo_url} />
                 {cart[p.id] ? <span className="absolute right-2 top-2 rounded-full bg-sunny px-2 py-0.5 text-xs font-bold text-white">{cart[p.id]}</span> : null}
@@ -154,7 +154,7 @@ export function CatalogView({ mode, customerId, cartHref, loginHref, orderHref }
             {canBuy && openNow.price !== null ? (
               <div className="mt-5 flex items-center gap-3">
                 <QtyStepper value={qty} onChange={setQty} />
-                <button className="btn-primary flex-1" disabled={busy || openNow.stock_badge === "out"} onClick={() => add(openNow, qty)}>
+                <button className="btn-primary flex-1" data-add-to-cart disabled={busy || openNow.stock_badge === "out"} onClick={() => add(openNow, qty)}>
                   {openNow.stock_badge === "out" ? t("outOfStock") : t("addToCart")}
                 </button>
               </div>

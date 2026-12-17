@@ -5,7 +5,7 @@ import { asUser, dbErrorMessage } from "@/lib/db";
 import { myErrorText } from "@/lib/error-text";
 import { can, fieldOn } from "@/lib/perms";
 import { todayManila } from "@/lib/format";
-import { MONEY_COLUMNS, isReportKind } from "@/app/staff/(app)/reports/kinds";
+import { MONEY_COLUMNS, isReportKind, withReportWeights } from "@/app/staff/(app)/reports/kinds";
 
 // Excel export of a report (Spec 7.8). Runs as the user, so the database checks access again.
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/reports/[kind]">) {
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/reports/[kin
   try {
     rows = await asUser(s, async (tx) => {
       const [r] = await tx`select app.report(${kind}, ${from}::date, ${to}::date, ${group}) as rows`;
-      return r.rows as Record<string, unknown>[];
+      return withReportWeights(r.rows as Record<string, unknown>[]);
     });
   } catch (e) {
     return NextResponse.json({ error: await myErrorText(dbErrorMessage(e)) }, { status: 400 });

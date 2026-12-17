@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { fieldOn } from "@/lib/perms";
-import { dateTime, qty } from "@/lib/format";
+import { dateTime, nameWithWeight, qty } from "@/lib/format";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { Input, Select } from "@/components/ui/Field";
 import { InventoryTabs } from "../InventoryTabs";
@@ -24,7 +24,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/staff/
   const to = typeof sp.to === "string" ? sp.to : "";
   const showQty = fieldOn(user.perms, "stock_qty");
   const rows = await readAs(user, (tx) => tx`
-    select m.id, m.created_at, m.kind, m.qty, m.reason, m.status, m.item_type, coalesce(p.name, pm.name) as item, b.batch_no,
+    select m.id, m.created_at, m.kind, m.qty, m.reason, m.status, m.item_type, coalesce(p.name, pm.name) as item, p.pack_weight_g, b.batch_no,
       o.order_no, pr.full_name as who
     from app.stock_movements m
     left join app.products p on p.id = m.product_id left join app.packaging_materials pm on pm.id = m.material_id
@@ -57,7 +57,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/staff/
               {rows.map((m) => (
                 <tr key={String(m.id)} className={m.status !== "posted" ? "opacity-60" : ""}>
                   <td className="whitespace-nowrap">{dateTime(m.created_at as string, locale)}</td>
-                  <td className="font-semibold">{m.item_type === "material" ? "📦 " : ""}{String(m.item ?? "")}{m.batch_no ? <div className="text-xs font-normal text-brown/60">{String(m.batch_no)}</div> : null}</td>
+                  <td className="font-semibold">{m.item_type === "material" ? "📦 " : ""}{nameWithWeight(String(m.item ?? ""), m.pack_weight_g as number | null)}{m.batch_no ? <div className="text-xs font-normal text-brown/60">{String(m.batch_no)}</div> : null}</td>
                   <td>{t(`kind_${m.kind}`)}{m.status !== "posted" && <div className="text-xs text-st-packing">{t(`st_${m.status}`)}</div>}</td>
                   {showQty && <td className={`text-right font-bold ${Number(m.qty) < 0 ? "text-st-problem" : "text-st-ok"}`}>{Number(m.qty) > 0 ? "+" : ""}{qty(m.qty as number)}</td>}
                   <td className="text-sm text-brown/70">{m.order_no ? `${m.order_no} · ` : ""}{String(m.reason ?? "")}{m.who ? ` — ${m.who}` : ""}</td>

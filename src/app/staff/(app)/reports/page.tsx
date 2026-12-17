@@ -4,7 +4,7 @@ import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { fieldOn } from "@/lib/perms";
 import { peso, qty, todayManila } from "@/lib/format";
-import { MONEY_COLUMNS, REPORT_KINDS, isReportKind } from "./kinds";
+import { MONEY_COLUMNS, REPORT_KINDS, isReportKind, withReportWeights } from "./kinds";
 import { PageHeader, Empty } from "@/components/ui/PageHeader";
 import { Input, Select } from "@/components/ui/Field";
 
@@ -25,10 +25,10 @@ export default async function ReportsPage({ searchParams }: PageProps<"/staff/re
   if (!fieldOn(user.perms, "sales_totals")) {
     return <><PageHeader title={t("title")} /><Empty>{t("noAccess")}</Empty></>;
   }
-  const rows = (await readAs(user, async (tx) => {
+  const rows = withReportWeights((await readAs(user, async (tx) => {
     const [r] = await tx`select app.report(${kind}, ${from}::date, ${to}::date, ${group}) as rows`;
     return r.rows;
-  })) as Record<string, unknown>[];
+  })) as Record<string, unknown>[]);
   const cols = rows.length ? Object.keys(rows[0]) : [];
   const noDates = kind === "unpaid" || kind === "stock";
   const qs = new URLSearchParams({ from, to, group }).toString();

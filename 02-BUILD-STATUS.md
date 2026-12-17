@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-17 · build v0.10.2 · branch `build/v1`
+Last updated: 2026-12-17 · build v0.10.3 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -414,7 +414,7 @@ Open questions / later:
 - How it is stored: an order line already keeps its own copy of the product's name, code, unit and price. It now keeps the pack weight the same way (app.order_items.pack_weight_g, grams; empty = the product had none). One trigger fills it for every way a line is made (customer, agent and staff orders, an edited order, free sauce packs); no order function was changed. Changing a product's weight later does not change old orders; an edited order is written again, so it takes the weight of that day, like its prices.
 - Where it shows, after the product name ("Rib Eye Steak · 1 kg"): staff order page, picking list, delivery receipt, packing list, packing screen, delivery list, the summary on New order / Edit order; order app: cart, order page, receipt; agent app: cart, order page. A product with no weight shows none.
 - Look fix found on the 360 px picture: the number and its unit are joined by a no-break space, so a phone never splits "1 kg" over two lines (also for the 0.10.1 lists).
-- Not changed: the sales report by product and the "packed quantity changed" notification still name the product by name and code only. The sauce panel (which sauces to give) lists names only; the saved sauce lines show their weight.
+- (Done in 0.10.3, see the next section.) Not changed in 0.10.2: the sales report by product and the "packed quantity changed" notification still name the product by name and code only. The sauce panel (which sauces to give) lists names only; the saved sauce lines show their weight.
 - Real system before the change: 0 order lines (no order has been made yet), so no old line needed filling; the fill step was tried on a local copy that holds old orders (7 of 10 lines filled, none wrong).
 - Spec: not changed.
 - Tests: database test block 0040 in smoke.sql (it fails on the old rules: no such column), the two other database checks OK; new browser test t50 (29 checks: order page, picking list, receipt, delivery list, New order summary, packing list, packing screen, customer's order page, receipt and cart, agent's order page; saved weight kept after the product's weight changes; 360 px).
@@ -424,6 +424,50 @@ Open questions / later:
 - Mistake during the build (lesson L-042, repeat 5): the first version of t50 waited for the items on the packing screen of a Confirmed order; that screen first shows a start button. The app was right. Guard: openPacking() in scripts/e2e/lib.cjs and lint rule 9.
 - Not checked: a real phone (checked at 360 px on the local copy with the test logins).
 - Lessons review done: 2026-12-17 (0.10.2), 0 new lesson numbers; 1 repeat recorded on L-042 (x5, guard added, Top Rule count 27) and 1 note on OH-010 (number and unit on one line). 50 active.
+
+## Pack weight wherever a product is named, 2026-12-17 (v0.10.3)
+- Platforms: staff app, agent app and order app (Android app + web). Website only, the app updates by itself. One database change (migration 0041).
+- Asked by Earvin: "Show the weight wherever it should be seen, check the app properly and don't miss it any more."
+- What went wrong before: 0.10.1 and 0.10.2 added the weight to the places I thought of. This time every place that names a product was listed first (63 app files and 25 database functions that read products), then each one was marked.
+- The whole list, after the product name ("Rib Eye Steak · 1 kg"):
+
+| Where a product is named | App | Weight |
+|---|---|---|
+| Products list, product form | Staff | had it (0.10.1) |
+| New order / Edit order: product cards, summary | Staff | had it (0.10.1, 0.10.2) |
+| Stock list, Stock in, Adjust | Staff | had it (0.10.1) |
+| Prices, a customer's special prices and discussed prices, Vouchers | Staff | had it (0.10.1) |
+| Commission rules: the choice list | Staff | had it (0.10.1) |
+| Order page, picking list, receipt, packing list, packing screen, delivery list | Staff | had it (0.10.2) |
+| Shop tiles and product sheet, cart, order page, receipt | Order + Agent | had it (0.10.1, 0.10.2) |
+| Agent's orders, discussed-price boxes | Agent | had it (0.10.1, 0.10.2) |
+| Home page: Low stock, Batches expiring soon | Staff | added |
+| Stock: changes waiting for approval, Batches, Movements, Stock count sheet | Staff | added |
+| Product page: the title | Staff | added |
+| Free sauce packs (New order, Edit order, order page) and their summary line | Staff | added |
+| Message "cannot be ordered right now" | Staff | added |
+| Reports: By product, Stock value, Spoilage / waste, and the Excel file of each | Staff | added |
+| Trash, Delete requests | Staff | added |
+| Commission rules: the saved rules (all agents, one agent) | Staff | added |
+| An employee's monthly purchase limits: the saved limits | Staff | added |
+| Notifications (bell and phone): low stock, batch about to expire, packed quantity changed | Staff | added |
+| Message "added to cart" | Order + Agent | added |
+| "Type the name to confirm" boxes (delete, empty from Trash) | Staff | not needed: the plain name is the text to type; the weight is in the title above |
+| Change history of a record | Staff | not needed: it lists changed fields, and "Pack weight" is one of them |
+| Commission working detail saved with each commission | none | not needed: no screen shows it |
+| Packaging materials, recipes | Staff | not products: no pack weight |
+
+- Database (migration 0041): six functions now give the weight in grams beside every product name: the home page data, the sauce list, the stock alerts, the packed-quantity notification, the reports and the order price (lines, warnings, errors). One small new function reads the weight of a product shown in Trash or Delete requests (staff only). The words "1 kg" are still made only in the app (one formatter).
+- Report "By product": one row per pack weight sold (a product sold as 500 g and as 1 kg shows two rows).
+- Old fault found and fixed while reading the notification code (lesson L-044): since 0.9.0 the "Packed quantity changed" notification showed the two quantities as dates ("4 → 3" read "Apr 1, 2001 → Mar 1, 2001"). It now shows the numbers.
+- So it is not missed again (guards in the repo, both run before every release): npm run lint runs scripts/check-product-weight.mjs (a query or file that reads a product without its weight fails unless its reason is written there); smoke.sql "0041 guard" fails when a database function gives out a product name without the weight. The lint guard found one more list that my reading had missed (Stock: changes waiting for approval).
+- Seen while reading, not changed (not asked): app.record_label can be called by any logged-in person and answers a record's name. The app's own pages call it for staff only. To look at before go-live.
+- Spec: not changed.
+- Checks, 2026-12-17: the new database test and the new browser test (t51, 38 checks) were watched to fail on the old code first. Then: build, lint (with the new guard) and type check pass; database tests pass on a fresh copy ("weight everywhere OK", clean-up check, agent sample check); the whole browser set (t25 to t51, run-all.sh) on a fresh copy: 613 checks pass, 0 fail, t37 "No English left"; phone-size pictures (360 px) of the home page, a report and the sauce packs looked at.
+- First full run: 594 pass, 2 fail, both faults of the tests, the app was right (t49 read the shop tile with an ordinary space; t51 counted orders of the last minute). Fixed and run again in full. Lessons: L-051 note.
+- Before the change on the real system: the 6 functions were compared with the tested old ones. 4 were the same to the letter; the home page data and the order price function were the same code with the comments cut out (proved: cutting the comments from the tested ones gives the real system's fingerprint).
+- Not checked: a real phone.
+- Lessons review done: 2026-12-17 (0.10.3), 0 new lesson numbers; recorded: L-051 repeat 3 (weight shown only on the places I remembered; reported by Earvin; 2 guards, new Top Rule, Cross-app) with a note (a test that read a changed text was not listed), L-047 repeat (test ran a report as a login without the right), L-044 fault found (quantities shown as dates in one notification; guard t51). Top Rule "NEVER assume" count 30. 50 active.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

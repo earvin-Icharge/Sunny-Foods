@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { can, fieldOn } from "@/lib/perms";
-import { localName } from "@/lib/format";
+import { localName, nameWithWeight } from "@/lib/format";
 import { publicUrl } from "@/lib/storage";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AuditHistory } from "@/components/ui/AuditHistory";
@@ -33,7 +33,7 @@ export default async function ProductPage({ params }: PageProps<"/staff/products
   const canEdit = can(user.perms, "products", 3);
   return (
     <>
-      <PageHeader title={localName(p, locale)} subtitle={String(p.sku)} back="/staff/products" actions={canEdit && <>
+      <PageHeader title={nameWithWeight(localName(p, locale), p.pack_weight_g as number | null)} subtitle={String(p.sku)} back="/staff/products" actions={canEdit && <>
         <ArchiveButton id={id} archived={Boolean(p.archived_at)} />
         {can(user.perms, "products", 4) && <ConfirmDelete table="products" id={id} name={String(p.name)} />}
       </>} />

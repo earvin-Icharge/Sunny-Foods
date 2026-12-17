@@ -2,6 +2,11 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.10.3 — 2026-12-17
+- Pack weight everywhere: every place that names a product now shows its pack weight after the name (for example "Rib Eye Steak · 1 kg"). Added in this version, staff app: the home page ("Low stock" and "Batches expiring soon"), Stock (changes waiting for approval, Batches, Movements, Stock count), the title of a product's page, the free sauce packs, Reports (By product, Stock value, Spoilage / waste) and their Excel file, Trash and Delete requests, Commission rules, an employee's monthly purchase limits, and the message when a product cannot be ordered. Notifications: low stock, batch about to expire, packed quantity changed. Order app and agent app: the "added to cart" message.
+- Report "By product": a product sold in two pack weights now has one row for each weight.
+- Fixed: the notification "Packed quantity changed" showed the ordered and the packed quantity as dates. It now shows the two numbers.
+
 ## 0.10.2 — 2026-12-17
 - Orders: every order line now shows the pack weight after the product name (for example "Wagyu-Style Cubes · 1 kg"). Staff app: the order page, the picking list, the delivery receipt, the packing list and packing screen, the delivery list and the summary on New order. Order app: the cart, the order page and the receipt. Agent app: the cart and the order page.
 - An order keeps the weight its product had when the order was made, like its name and price. Changing a product's weight later does not change old orders, packing lists or receipts.

@@ -3,7 +3,7 @@ import type { SessionUser } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import type { Tx } from "@/lib/db";
 import { fieldOn } from "@/lib/perms";
-import { localName, packWeight } from "@/lib/format";
+import { localName, nameWithWeight, packWeight } from "@/lib/format";
 import { publicUrl } from "@/lib/storage";
 import type { ProductOption } from "./OrderForm";
 import type { SauceOption } from "@/components/orders/SaucePicker";
@@ -12,7 +12,7 @@ import type { SauceOption } from "@/components/orders/SaucePicker";
 export async function sauceOptions(tx: Tx, locale: string): Promise<SauceOption[]> {
   const [r] = await tx`select app.sauce_products() as s`;
   return ((r.s as Record<string, unknown>[]) ?? []).map((p) => ({
-    id: String(p.id), name: localName(p, locale), available: p.available === null || p.available === undefined ? null : Number(p.available),
+    id: String(p.id), name: nameWithWeight(localName(p, locale), p.pack_weight_g as number | null), available: p.available === null || p.available === undefined ? null : Number(p.available),
   }));
 }
 

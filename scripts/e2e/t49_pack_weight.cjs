@@ -81,7 +81,8 @@ const count = (page, sel) => page.locator(sel).count();
     await openExact(customer, "/portal");
     await customer.locator("main button.card:visible").first().waitFor({ timeout: 20000 });
     const tiles = await customer.locator("main button.card:visible").allInnerTexts();
-    ok(tiles.some((x) => /· 1 kg(\n|$)/.test(x)) && tiles.some((x) => /· 1\.5 kg(\n|$)/.test(x)) && tiles.some((x) => /· 500 g(\n|$)/.test(x)) && !tiles.some((x) => /1000 g|1500 g/.test(x)),
+    // [ \u00a0]: since 0.10.3 the shop joins the number and its unit with a no-break space, like every other list
+    ok(tiles.some((x) => /· 1[ \u00a0]kg(\n|$)/.test(x)) && tiles.some((x) => /· 1\.5[ \u00a0]kg(\n|$)/.test(x)) && tiles.some((x) => /· 500[ \u00a0]g(\n|$)/.test(x)) && !tiles.some((x) => /1000[ \u00a0]g|1500[ \u00a0]g/.test(x)),
       "Customer's shop: weights read 500 g, 1 kg and 1.5 kg (not 1000 g)");
     ok(await fits360(customer), "Customer's shop fits 360 px");
   } catch (e) {

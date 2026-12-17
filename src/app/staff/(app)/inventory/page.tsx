@@ -27,7 +27,7 @@ export default async function InventoryPage() {
     const materials = await tx`select id, code, name, name_zh_hans, name_zh_hant, name_tl, unit, low_stock_level,
         case when ${showQty} then app.material_stock(id) end as stock, app.material_stock(id) <= low_stock_level and low_stock_level > 0 as low
       from app.packaging_materials where deleted_at is null and active order by name`;
-    const pending = isBoss ? await tx`select m.id, m.qty, m.kind, m.reason, m.created_at, coalesce(p.name, pm.name) as item, pr.full_name as who
+    const pending = isBoss ? await tx`select m.id, m.qty, m.kind, m.reason, m.created_at, coalesce(p.name, pm.name) as item, p.pack_weight_g, pr.full_name as who
       from app.stock_movements m left join app.products p on p.id = m.product_id left join app.packaging_materials pm on pm.id = m.material_id
       left join app.profiles pr on pr.id = m.created_by
       where m.status = 'pending_approval' and m.deleted_at is null order by m.created_at` : [];
@@ -48,7 +48,7 @@ export default async function InventoryPage() {
             {data.pending.map((m) => (
               <li key={String(m.id)} className="flex flex-wrap items-center gap-3 rounded-xl bg-cream-light p-3">
                 <div className="flex-1">
-                  <b>{String(m.item)}</b> · {t(`kind_${m.kind}`)} <b className={Number(m.qty) < 0 ? "text-st-problem" : "text-st-ok"}>{Number(m.qty) > 0 ? "+" : ""}{qty(m.qty as number)}</b>
+                  <b data-pending-item>{nameWithWeight(String(m.item), m.pack_weight_g as number | null)}</b> · {t(`kind_${m.kind}`)} <b className={Number(m.qty) < 0 ? "text-st-problem" : "text-st-ok"}>{Number(m.qty) > 0 ? "+" : ""}{qty(m.qty as number)}</b>
                   <div className="text-sm text-brown/70">{String(m.reason)} — {String(m.who ?? "")} · {dateTime(m.created_at as string, locale)}</div>
                 </div>
                 <DecideButtons id={String(m.id)} />

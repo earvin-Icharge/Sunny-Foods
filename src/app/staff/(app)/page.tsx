@@ -16,7 +16,7 @@ export async function generateMetadata() {
 type Dash = {
   driver: boolean; to_pack: number | null; new_orders: number | null; to_deliver: number | null; unpaid_amount: number | null; today_sales: number | null;
   low_stock: { type: string; id: string; name: string; pack_weight_g?: number | null; qty: number | null; level: number }[] | null;
-  expiring: { batch_id: string; batch_no: string; product: string; pack_weight_g?: number | null; expiry_date: string; qty: number | null; location: string }[] | null;
+  expiring: { batch_id: string; batch_no: string; product: string; pack_weight_g?: number | null; expiry_date: string; qty: number | null; location: string; raw?: boolean }[] | null;
   overdue: { order_id: string; order_no: string; customer: string; due_date: string; balance: number | null }[] | null;
   pending_customers: number | null; pending_proofs: number | null; pending_deletes: number | null; flagged_discounts: number | null;
 };
@@ -33,6 +33,7 @@ export default async function Dashboard() {
   });
   // HR part: shown only to people with HR access (HR and the boss); the database checks again
   const th = await getTranslations("hr");
+  const ti = await getTranslations("inventory");
   const hr = can(user.perms, "hr") ? await readAs(user, async (tx) => {
     const [r] = await tx`select
       (select count(*)::int from app.hr_employees where deleted_at is null and status <> 'resigned') as employees,
@@ -107,10 +108,10 @@ export default async function Dashboard() {
               <ul className="grid gap-1 text-sm">
                 {d.low_stock.map((l) => (
                   <li key={l.type + l.id} className="flex justify-between gap-2">
-                    <Link href={l.type === "product" ? `/staff/products/${l.id}` : "/staff/products/materials"} className="font-semibold">
-                      {l.type === "material" ? "📦 " : "🥩 "}<span data-low-stock-name>{nameWithWeight(l.name, l.pack_weight_g)}</span>
+                    <Link href={l.type === "product" ? `/staff/products/${l.id}` : l.type === "raw" ? "/staff/products/raw" : "/staff/products/materials"} className="font-semibold">
+                      {l.type === "material" ? "📦 " : l.type === "raw" ? "🔪 " : "🥩 "}<span data-low-stock-name>{nameWithWeight(l.name, l.pack_weight_g)}</span>
                     </Link>
-                    <span className="text-st-problem">{l.qty !== null ? `${qty(l.qty)} / ${qty(l.level)}` : t("low")}</span>
+                    <span className="text-st-problem">{l.qty !== null ? (l.type === "raw" ? ti("kgPacked", { kg: `${qty(l.qty)} / ${qty(l.level)}` }) : `${qty(l.qty)} / ${qty(l.level)}`) : t("low")}</span>
                   </li>
                 ))}
               </ul>
@@ -124,7 +125,7 @@ export default async function Dashboard() {
               <ul className="grid gap-1 text-sm">
                 {d.expiring.map((b) => (
                   <li key={b.batch_id} className="flex justify-between gap-2">
-                    <span><b data-expiring-name>{nameWithWeight(b.product, b.pack_weight_g)}</b> · {b.batch_no} · {loc(b.location)}</span>
+                    <span><b data-expiring-name>{b.raw ? "🔪 " : ""}{nameWithWeight(b.product, b.pack_weight_g)}</b> · {b.batch_no} · {loc(b.location)}</span>
                     <span className="text-st-packing">{date(b.expiry_date, locale)}</span>
                   </li>
                 ))}

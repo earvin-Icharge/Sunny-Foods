@@ -11,8 +11,8 @@ import { send } from "@/lib/send";
 
 type P = Record<string, unknown> | null;
 
-export function ProductForm({ product, categories, showPrice, showCost, canEdit, photoUrl, packingPhotoUrl, vat }: {
-  product: P; categories: { id: string; name: string; vatType?: string }[]; showPrice: boolean; showCost: boolean; canEdit: boolean;
+export function ProductForm({ product, categories, rawItems, showPrice, showCost, canEdit, photoUrl, packingPhotoUrl, vat }: {
+  product: P; categories: { id: string; name: string; vatType?: string }[]; rawItems: { id: string; name: string }[]; showPrice: boolean; showCost: boolean; canEdit: boolean;
   photoUrl?: string | null; packingPhotoUrl?: string | null; vat: { rate: number; included: boolean };
 }) {
   const t = useTranslations("products");
@@ -54,6 +54,12 @@ export function ProductForm({ product, categories, showPrice, showCost, canEdit,
             </Select>
           </Field>
           <Field label={t("packWeight")}><Input name="pack_weight_g" type="number" step="0.01" min="0" defaultValue={v("pack_weight_g")} /></Field>
+          <Field label={t("cutFrom")} hint={t("cutFromHint")}>
+            <Select name="raw_item_id" defaultValue={v("raw_item_id")} data-cut-from>
+              <option value="">{t("cutFromNone")}</option>
+              {rawItems.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </Select>
+          </Field>
           <Field label={t("storage")}>
             <Select name="storage" defaultValue={v("storage") || "frozen"}>
               <option value="frozen">{t("frozen")}</option><option value="chilled">{t("chilled")}</option><option value="room">{t("room")}</option>

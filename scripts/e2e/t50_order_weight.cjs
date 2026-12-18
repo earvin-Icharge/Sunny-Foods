@@ -57,7 +57,7 @@ async function shows(page, row, what, expectNames = true) {
   try {
     // ---------------- set-up: weights, stock, two confirmed orders; then the product's weight changes ----------------
     setWeights(0);
-    for (const s of SKUS) as(OWNER, `select app.stock_in('product', '${id[s]}', 'T50', current_date, current_date + 10, 'freezer_1', 20)`);
+    for (const s of SKUS) as(OWNER, `select test_support.stock_packs('${id[s]}', 'T50', current_date, current_date + 10, 'freezer_1', 20)`);
     const order = place(CUSTOMER, [["ST-RIBEYE", 2], ["CP-PATTY", 1], ["ST-CHUCK", 1]]);
     const agentOrder = place(AGENT_CUSTOMER, [["ST-RIBEYE", 1], ["CP-PATTY", 1], ["ST-CHUCK", 1]]);
     ok(lineWeights(order) === "500.00,none,1000.00" && lineWeights(agentOrder) === "500.00,none,1000.00",

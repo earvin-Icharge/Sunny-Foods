@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-18 · build v0.12.0 · branch `build/v1`
+Last updated: 2026-12-18 · build v0.13.0 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -694,6 +694,71 @@ All other places were already switched off while they save. The browser run on t
 - A real phone and the Android app (the pages are the website, so the apps show them by themselves).
 - The first real packaging change on the real system (no test changes are made there).
 - With a custom packaging, the product's own "How to pack" text is still shown below the customer's note on the packing screen (as before). Told to Earvin; not changed (not asked).
+
+## Pack meat: raw meat in kg, packs made with their packaging, 2026-12-18 (v0.13.0, migration 0046; asked by Earvin: "capture how many meats are packed using certain packaging … monitor the use of packaging")
+
+**Works on: Android app + web. Website only plus one database change; the apps update by themselves, no new APK.**
+
+**Answers from Earvin (preview page https://claude.ai/artifact/5bCBGbSrDwR7V8CNDHLEpg)**
+- Raw meat is stocked in by weight (kg). Vacuum bag, label and sticker are used when the meat is packed. The left-over goes back to raw stock. Sauces follow the same flow.
+- "Meat and packing should always go hand in hand": the warehouse, the office and the boss pack; Sunny always does the packing itself (no stock in of finished packs); the warehouse types the expiry of the packs; only the boss types and knows the price of raw meat.
+- The office gets Pack meat + Stock in + Adjust (inventory access 1 → 3; large adjustments still wait for the boss).
+
+**What it does (plain words)**
+- New stock kind "raw meat & sauce" in kg (new page Products → Raw meat & sauce). A product says which raw item it is "Cut from".
+- Stock in takes raw meat/sauce (kg) and packaging only. Packs cannot be stocked in any more (the database refuses it too).
+- New tab Stock → Pack meat: raw batch → weight taken → product (pack weight from the product) → packs → waste → back to raw stock (worked out) → the packaging of each pack with what is in stock (Save stays off while any is short) → new batch no. (made automatically when empty, e.g. P-ST-RIBEYE-261218-1), packing date, expiry (required, no default), place. One save does everything in one step and gets a run no. (PK-261218-1).
+- The packaging recipe of a product has two parts: "When the meat is packed" (used by Pack meat; all existing recipes moved here) and "When an order is packed" (used at Mark Packed, e.g. carton, ice pack; empty until the boss fills it). A material is in one part only. Customer custom packaging (0.12.0) stays at order packing.
+- Stock page: raw meat & sauce (kg), packed meat & sauces (packs and kg), packaging with "Used today". Batches page: raw batches; the boss sees and sets the price per kg. Movements: kind "Packed", the run no., packing waste. Stock counts include raw batches.
+- Price of raw meat: a table of its own that only the boss can read (database rule), set at Stock in or on the Batches page; the reports show the value of raw stock and of packing waste to the boss only.
+- Packing runs need no approval (a choice; can be changed if the boss wants).
+
+**Every place stock, products' packaging or batches are used (listed from the code and the database functions, not remembered)**
+| Where | Change |
+|---|---|
+| DB stock_in | changed: raw + packaging only; packs refused |
+| DB pack_meat (new), raw_stock (new), set_raw_cost (new) | added |
+| DB adjust_stock, create_stock_count, approve_stock_count | changed: raw items |
+| DB packaging_for (Mark Packed's standard list) | changed: only the part "When an order is packed" |
+| DB job_stock_alerts | changed: raw low stock (new text low_stock_raw), raw batches expiring |
+| DB dashboard | changed: raw low stock and raw expiring |
+| DB report (stock, spoilage) | changed: raw rows in kg, value for the boss only; unit column |
+| DB trash_module, trash_list | changed: raw items under Products |
+| DB v_batch_stock, stock_movements_immutable | changed: raw item, run no. kept |
+| DB mark_packed, cancel_order_effects, decide_stock_movement, fefo_pick, material_stock, product_stock | not needed: they read product and material batches as before |
+| Staff: stock-in, adjust, batches, movements, counts/[id], stock page, home page, reports page | changed (raw items, kg, price for the boss) |
+| Staff: new pages /staff/inventory/pack, /staff/products/raw | added |
+| Staff: product page (Cut from, two recipe parts), new product page | changed |
+| Staff: customer page (custom packaging starts from the order part) | changed |
+| Staff: packing screen, delivery receipt | not needed: they read order packing as before |
+| Reports Excel | not needed: same rows as the screen (column names in English as before) |
+| Order app, agent app | not needed: they see products and stock of packs as before |
+| Clean-up scripts supabase/sample (remove_sample_data.sql) | changed: the two new tables first |
+| Sample loaders (sample_data.sql, sample_agent_demo.sql) | changed: they write pack stock directly (they run as the database owner) |
+| Tests: smoke.sql (0045 block: order part), t27, t30, t40, t48, t50, t51, t53, t54 (stock of packs through test_support.stock_packs, test copies only), t31, t54 (Stock in of packaging), t49 (picker check moved to Adjust), t24 (two new pages), t37 (run nos.), t55 (order part) | changed |
+
+**Database (migration 0046)**
+- New tables app.raw_items, app.pack_runs, app.raw_batch_costs: access rules in the same migration. Nobody writes stock rows directly any more (batches and stock movements only through the functions).
+- No word a person reads is written by the database (L-044); 16 new refusal texts in 4 languages.
+
+**Guards and tests (in the repo)**
+- smoke.sql "pack meat OK": packs refused at Stock in and by direct insert; a run of 10 kg, 52 packs, 0.3 kg waste makes exactly 7 movements and takes 52 of each material; 11 refusals with their exact texts; the warehouse cannot set or read the price; office packs; driver and customer read nothing; stock and spoilage reports; alerts; stock count of a raw batch.
+- scripts/e2e/t56_pack_meat.cjs (new): the whole flow in the browser as boss, warehouse, office and driver; pictures at 360 px; part in Chinese.
+- scripts/add-message-keys.py (new guard, X-006 repeat).
+- supabase/tests/test_support.sql (test copies only): stock of packs for older tests.
+
+**Watched to fail**
+- smoke.sql 0046 block on 0045: stops at its first line (no raw_items); the old stock_in takes packs.
+- t56 failed on the first version of the Pack meat page ("Recent packing lists the run with its packaging": codes, not names), passed after the fix.
+
+**Checks, 2026-12-18**
+- Full browser run on a fresh copy (`scripts/e2e/run-all.sh`, strict save-key mode): "RUN-ALL: every test passed", 743 checks pass, 0 fail; t37 "No English left" (0 phrases); t56 ALL PASS.
+- t37 run again after t56 with the page list on: Pack meat, Raw meat & sauce, Stock, Batches, Movements, Stock in, Adjust and Reports read in Chinese with packing data present; the only flags were 6 batch numbers typed by tests (T56-PACKS, T40-A-…): test data, not screen text.
+- 360 px pictures looked at: Pack meat with a short bag (Save off), ready to save with the summary, Stock page (raw kg; storage moved under the name on phones so the kg on hand is on screen), Pack meat in Chinese.
+- `npx tsc --noEmit`; `npm run lint` (double-tap guard 173 places, was 170; save-key guard 127 actions, was 124; error texts 303; notify texts 67 keys); `bash supabase/tests/smoke.sh` "SMOKE OK (both ways)"; `remove_test_data_check.sh` "CLEAN-UP CHECK OK"; `sample_agent_demo_check.sh` "AGENT SAMPLE CHECK OK"; `npm run build` passes (its one warning is the old What's new one).
+- Roles: boss (stock in with price, sets price, packs), warehouse (packs, stocks in packaging, sees no price), office (packs, Stock in without the price box), driver (cannot open Pack meat), customer (reads no raw items or runs: smoke.sql).
+- No secret in the changes (scanned).
+- Before going live, the real database was read: 0 batches, 0 stock movements, office inventory access 1, 33 recipe lines; the 11 functions that 0046 replaces had the same fingerprint as on the tested copy loaded up to 0045.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

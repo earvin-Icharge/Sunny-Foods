@@ -32,8 +32,8 @@ select id as ribeye from app.products where sku='ST-RIBEYE' \gset
 -- owner stocks in
 set role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
-select app.stock_in('product', :'ribeye', 'B1', current_date, current_date+10, 'freezer_1', 50) is not null as stocked;
-select app.stock_in('product', :'ribeye', 'B0', current_date, current_date+5, 'freezer_2', 3) is not null as stocked2;
+select test_support.stock_packs(:'ribeye', 'B1', current_date, current_date+10, 'freezer_1', 50) is not null as stocked;
+select test_support.stock_packs(:'ribeye', 'B0', current_date, current_date+5, 'freezer_2', 3) is not null as stocked2;
 
 -- customer: quote below minimum, then place order with voucher
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000005"}',false);
@@ -1244,7 +1244,7 @@ update app.agents set status = 'active', referral_active = true, portal_locked_a
   where id in ('a0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000002');
 set role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);   -- the owner stocks in (office may not)
-select app.stock_in('product', (select id from app.products where sku='ST-RIBEYE'), 'B30', current_date, current_date+10, 'freezer_1', 20) is not null as stocked_0030;
+select test_support.stock_packs((select id from app.products where sku='ST-RIBEYE'), 'B30', current_date, current_date+10, 'freezer_1', 20) is not null as stocked_0030;
 
 -- ---- Juan adds a customer: it waits as pending, is linked to him, and the office is told
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000006"}',false);
@@ -2018,9 +2018,9 @@ do $$ begin
 end $$;
 set role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);   -- the owner stocks in (office may not)
-select app.stock_in('product', (select id from app.products where sku='ST-RIBEYE'), 'B39', current_date, current_date+10, 'freezer_1', 30) is not null as stocked_0039,
-       app.stock_in('product', (select id from app.products where sku='SA-BPEP'), 'S39', current_date, current_date+90, 'freezer_1', 10) is not null as sauce_1,
-       app.stock_in('product', (select id from app.products where sku='SA-MUSH'), 'S39', current_date, current_date+90, 'freezer_1', 5) is not null as sauce_2;
+select test_support.stock_packs((select id from app.products where sku='ST-RIBEYE'), 'B39', current_date, current_date+10, 'freezer_1', 30) is not null as stocked_0039,
+       test_support.stock_packs((select id from app.products where sku='SA-BPEP'), 'S39', current_date, current_date+90, 'freezer_1', 10) is not null as sauce_1,
+       test_support.stock_packs((select id from app.products where sku='SA-MUSH'), 'S39', current_date, current_date+90, 'freezer_1', 5) is not null as sauce_2;
 
 -- ---- the office places an order with sauce packs, and a twin order without
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
@@ -2265,9 +2265,9 @@ update app.products set pack_weight_g = null where sku = 'ST-CHUCK';
 update app.products set pack_weight_g = 20 where sku = 'SA-BPEP';
 set role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);   -- the owner stocks in (office may not)
-select app.stock_in('product', (select id from app.products where sku='ST-RIBEYE'), 'B40', current_date, current_date+10, 'freezer_1', 30) is not null as stocked_0040,
-       app.stock_in('product', (select id from app.products where sku='ST-CHUCK'), 'B40', current_date, current_date+10, 'freezer_1', 30) is not null as stocked_0040b,
-       app.stock_in('product', (select id from app.products where sku='SA-BPEP'), 'S40', current_date, current_date+90, 'freezer_1', 10) is not null as sauce_0040;
+select test_support.stock_packs((select id from app.products where sku='ST-RIBEYE'), 'B40', current_date, current_date+10, 'freezer_1', 30) is not null as stocked_0040,
+       test_support.stock_packs((select id from app.products where sku='ST-CHUCK'), 'B40', current_date, current_date+10, 'freezer_1', 30) is not null as stocked_0040b,
+       test_support.stock_packs((select id from app.products where sku='SA-BPEP'), 'S40', current_date, current_date+90, 'freezer_1', 10) is not null as sauce_0040;
 
 -- ---- the office places an order: a product with a weight, one without, and a free sauce pack
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
@@ -2369,9 +2369,9 @@ update app.products set pack_weight_g = 20 where sku = 'SA-BPEP';
 delete from app.notifications where kind in ('low_stock', 'batch_expiring', 'packed_qty_changed');
 set role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
-select app.stock_in('product', (select id from app.products where sku='ST-RIBEYE'), 'B41', current_date, current_date+2, 'freezer_1', 30) is not null as stocked_0041,
-       app.stock_in('product', (select id from app.products where sku='ST-CHUCK'), 'B41', current_date, current_date+60, 'freezer_1', 5) is not null as stocked_0041b,
-       app.stock_in('product', (select id from app.products where sku='SA-BPEP'), 'S41', current_date, current_date+90, 'freezer_1', 10) is not null as sauce_0041;
+select test_support.stock_packs((select id from app.products where sku='ST-RIBEYE'), 'B41', current_date, current_date+2, 'freezer_1', 30) is not null as stocked_0041,
+       test_support.stock_packs((select id from app.products where sku='ST-CHUCK'), 'B41', current_date, current_date+60, 'freezer_1', 5) is not null as stocked_0041b,
+       test_support.stock_packs((select id from app.products where sku='SA-BPEP'), 'S41', current_date, current_date+90, 'freezer_1', 10) is not null as sauce_0041;
 select app.adjust_stock('product', (select id from app.products where sku='ST-RIBEYE'),
   (select id from app.batches where batch_no = 'B41' and product_id = (select id from app.products where sku='ST-RIBEYE')), -1, 'spoilage', 'test 0041') is not null as spoiled_0041;
 
@@ -2733,6 +2733,9 @@ select set_config('request.jwt.claims','',false);
 select set_config('sf.acting_area','',false);
 do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
 update app.app_settings set value = '0' where key = 'min_order_amount';
+-- since 0046 the usual packaging of an order line is the product's "when an order is packed" part: this block
+-- tests that part, so the 3 materials of Rib Eye and Chuck are put there (the 0046 block tests the "when the meat is packed" part)
+update app.product_packaging set stage = 'order' where product_id in (select id from app.products where sku in ('ST-RIBEYE', 'ST-CHUCK'));
 do $$ begin
   assert (select status = 'approved' and deleted_at is null from app.customers where id = 'c0000000-0000-0000-0000-000000000030'),
     'set-up: the test customer must be approved';
@@ -2981,6 +2984,176 @@ do $$ declare r record; begin
   end loop;
 end $$;
 select 'notify texts OK' as result;
+
+-- =====================================================================
+-- 0046 Pack meat (0.13.0): raw kg in, packs made with their packaging in one step, boss-only raw price
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+-- set-up: a raw item; Rib Eye is cut from it, weighs 180 g, and its 3 materials (+ one new bag nobody has yet) are used at packing
+insert into app.raw_items (id, code, name, kind, low_stock_level) values ('e0000000-0000-0000-0000-000000000046', 'T46-RIB', 'Rib Eye (raw)', 'meat', 0);
+update app.products set raw_item_id = 'e0000000-0000-0000-0000-000000000046', pack_weight_g = 180 where sku = 'ST-RIBEYE';
+update app.products set raw_item_id = 'e0000000-0000-0000-0000-000000000046', pack_weight_g = null where sku = 'ST-STRIP';
+update app.products set raw_item_id = 'e0000000-0000-0000-0000-000000000046', pack_weight_g = 150 where sku = 'ST-TOPBL';
+update app.product_packaging set stage = 'order' where product_id = (select id from app.products where sku = 'ST-TOPBL');
+insert into app.packaging_materials (id, code, name) values ('e1000000-0000-0000-0000-000000000046', 'T46-BAG', 'Outer bag');
+insert into app.product_packaging (product_id, material_id, qty_per_unit) values ((select id from app.products where sku = 'ST-RIBEYE'), 'e1000000-0000-0000-0000-000000000046', 1);
+do $$ begin
+  assert (select count(*) = 4 from app.product_packaging pp join app.products p on p.id = pp.product_id
+          where p.sku = 'ST-RIBEYE' and pp.stage = 'pack' and pp.deleted_at is null), 'set-up: Rib Eye has 4 materials used at packing';
+  assert (select level = 3 from app.role_permissions where role_key = 'office' and module = 'inventory' and deleted_at is null), 'office inventory is 3 (same as the warehouse)';
+  assert not has_table_privilege('authenticated', 'app.stock_movements', 'insert') and not has_table_privilege('authenticated', 'app.batches', 'insert'),
+    'nobody writes stock directly';
+  assert not has_table_privilege('authenticated', 'app.pack_runs', 'insert') and not has_table_privilege('authenticated', 'app.raw_batch_costs', 'insert'),
+    'pack runs and raw prices are written only by their functions';
+  -- packing-time items are no longer taken when an order is packed: the packs are sealed already
+  assert (app.packaging_for('c0000000-0000-0000-0000-000000000001', (select id from app.products where sku = 'ST-RIBEYE'), null) -> 'lines') = '[]'::jsonb,
+    'the usual packaging of an order line is the order part only';
+end $$;
+
+set role authenticated;
+-- the warehouse counts its own alerts first
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+select set_config('sf.pm_alerts', (select count(*) from app.notifications where user_id = auth.uid() and data ->> 'tk' in ('low_stock_raw', 'batch_expiring')
+  and (data -> 'v' ->> 'name') = 'Rib Eye (raw)')::text, false) is not null as ware_counted_0046;
+do $$
+declare v_raw uuid := 'e0000000-0000-0000-0000-000000000046'; v_rib uuid := (select id from app.products where sku = 'ST-RIBEYE');
+  v_bag uuid := 'e1000000-0000-0000-0000-000000000046'; v_rb uuid; v_run uuid; r app.pack_runs; v_prod numeric; v_mat jsonb; v_bad text;
+begin
+  -- finished packs cannot be stocked in any more; raw in kg can
+  begin perform app.stock_in('product', v_rib, 'X', current_date, current_date + 10, 'freezer_1', 5); v_bad := 'packs were stocked in';
+  exception when raise_exception then assert sqlerrm = 'Meat and sauce packs are made with Pack meat, not with Stock in.', sqlerrm; end;
+  assert v_bad is null, v_bad;
+  begin insert into app.stock_movements (item_type, product_id, qty, kind) values ('product', v_rib, 5, 'stock_in'); v_bad := 'a direct stock row was saved';
+  exception when insufficient_privilege then null; end;
+  assert v_bad is null, v_bad;
+  v_rb := app.stock_in('raw', v_raw, 'T46-RAW1', current_date, current_date + 5, 'freezer_1', 20.5, 'supplier A');
+  assert app.raw_stock(v_raw) = 20.5, 'raw stock 20.5 kg';
+  perform set_config('sf.pm_rb', v_rb::text, false);
+  perform app.stock_in('material', m.id, 'T46-' || m.code, current_date, null, 'shelf', 200) from app.packaging_materials m where m.code in ('VB-M', 'LBL', 'STK-FRZ');
+  -- the new bag is not in stock: nothing is packed, and the screen is told which material
+  begin perform app.pack_meat(v_rb, v_rib, 10, 52, 0.3, null, current_date, current_date + 90, 'freezer_1'); v_bad := 'packed without the bag';
+  exception when raise_exception then assert sqlerrm = 'Not enough packaging in stock: T46-BAG.', sqlerrm; end;
+  assert v_bad is null, v_bad;
+  assert app.raw_stock(v_raw) = 20.5 and not exists (select 1 from app.pack_runs), 'a refused packing saved nothing';
+  perform app.stock_in('material', v_bag, 'T46-BAG1', current_date, null, 'shelf', 100);
+  -- before: packs of Rib Eye and each material
+  v_prod := app.product_stock(v_rib);
+  select jsonb_object_agg(m.code, app.material_stock(m.id)) into v_mat from app.packaging_materials m where m.code in ('VB-M', 'LBL', 'STK-FRZ', 'T46-BAG');
+  v_run := app.pack_meat(v_rb, v_rib, 10, 52, 0.3, null, current_date, current_date + 90, 'freezer_2', 'first run');
+  select * into r from app.pack_runs where id = v_run;
+  assert r.packed_kg = 9.360 and r.waste_kg = 0.300 and r.back_kg = 0.340 and r.weight_taken_kg = 10 and r.pack_weight_g = 180, row_to_json(r)::text;
+  assert r.run_no = 'PK-' || to_char(app.today(), 'YYMMDD') || '-1', r.run_no;
+  assert (select batch_no = 'P-ST-RIBEYE-' || to_char(current_date, 'YYMMDD') || '-1' and expiry_date = current_date + 90 and location = 'freezer_2'
+          from app.batches where id = r.batch_id), 'the packs batch: number made, expiry and place as typed';
+  assert app.product_stock(v_rib) = v_prod + 52, 'packs in: 52';
+  assert app.raw_stock(v_raw) = 20.5 - 9.36 - 0.3, 'raw out: 9.360 kg packed + 0.300 kg waste; the 0.340 kg left over stays';
+  assert (select bool_and(app.material_stock(m.id) = (v_mat ->> m.code)::numeric - 52) from app.packaging_materials m where m.code in ('VB-M', 'LBL', 'STK-FRZ', 'T46-BAG')),
+    'packaging out: 52 of each of the 4 materials';
+  assert (select count(*) from app.stock_movements where pack_run_id = v_run) = 7, 'one save: raw packed, raw waste, packs, 4 materials';
+  assert (select kind = 'spoilage' and qty = -0.3 from app.stock_movements where pack_run_id = v_run and item_type = 'raw' and kind <> 'packed'), 'the waste is spoilage of the raw item';
+  -- refusals (each one saves nothing)
+  begin perform app.pack_meat(v_rb, v_rib, 5, 28, 0, null, current_date, current_date + 90, 'freezer_1'); v_bad := 'more packs than the weight';
+  exception when raise_exception then assert sqlerrm = 'The packs and the waste weigh more than the weight taken out.', sqlerrm; end;
+  begin perform app.pack_meat(v_rb, v_rib, 11, 1, 0, null, current_date, current_date + 90, 'freezer_1'); v_bad := 'more than the raw batch has';
+  exception when raise_exception then assert sqlerrm = 'Only 10.840 kg is left in this raw batch.', sqlerrm; end;
+  begin perform app.pack_meat(v_rb, v_rib, 1, 1, 0, null, current_date, null, 'freezer_1'); v_bad := 'no expiry';
+  exception when raise_exception then assert sqlerrm = 'Enter the expiry date of the packs.', sqlerrm; end;
+  begin perform app.pack_meat(v_rb, v_rib, 1, 1, 0, null, current_date, current_date - 1, 'freezer_1'); v_bad := 'expiry before packing';
+  exception when raise_exception then assert sqlerrm = 'The expiry date cannot be before the packing date.', sqlerrm; end;
+  begin perform app.pack_meat(v_rb, v_rib, 1, 0, 0, null, current_date, current_date + 9, 'freezer_1'); v_bad := '0 packs';
+  exception when raise_exception then assert sqlerrm = 'Enter the packs made (1 or more).', sqlerrm; end;
+  begin perform app.pack_meat(v_rb, v_rib, 0, 1, 0, null, current_date, current_date + 9, 'freezer_1'); v_bad := '0 kg';
+  exception when raise_exception then assert sqlerrm = 'Enter the weight taken out (more than 0 kg).', sqlerrm; end;
+  begin perform app.pack_meat(v_rb, v_rib, 1, 1, -0.1, null, current_date, current_date + 9, 'freezer_1'); v_bad := 'waste below 0';
+  exception when raise_exception then assert sqlerrm = 'The waste cannot be below 0.', sqlerrm; end;
+  begin perform app.pack_meat(v_rb, (select id from app.products where sku = 'ST-CHUCK'), 1, 1, 0, null, current_date, current_date + 9, 'freezer_1'); v_bad := 'a product cut from something else';
+  exception when raise_exception then assert sqlerrm = 'This product is not cut from that raw meat or sauce.', sqlerrm; end;
+  begin perform app.pack_meat(v_rb, (select id from app.products where sku = 'ST-STRIP'), 1, 1, 0, null, current_date, current_date + 9, 'freezer_1'); v_bad := 'no pack weight';
+  exception when raise_exception then assert sqlerrm = 'This product has no pack weight. Add it on the product page first.', sqlerrm; end;
+  begin perform app.pack_meat(v_rb, (select id from app.products where sku = 'ST-TOPBL'), 1, 1, 0, null, current_date, current_date + 9, 'freezer_1'); v_bad := 'no packing-time packaging';
+  exception when raise_exception then assert sqlerrm = 'This product has no packaging for packing. Add it on the product page first.', sqlerrm; end;
+  begin perform app.pack_meat((select id from app.batches where batch_no = 'T46-BAG1'), v_rib, 1, 1, 0, null, current_date, current_date + 9, 'freezer_1'); v_bad := 'a packaging batch as raw';
+  exception when raise_exception then assert sqlerrm = 'Choose a raw meat or sauce batch.', sqlerrm; end;
+  assert v_bad is null, v_bad;
+  assert (select count(*) from app.pack_runs) = 1 and app.raw_stock(v_raw) = 10.84, 'the refusals saved nothing';
+  -- exactly all of it: packs + waste = weight taken, nothing left over (the "0" case)
+  v_run := app.pack_meat(v_rb, v_rib, 1.8, 10, 0, 'MY-BATCH', current_date, current_date, 'freezer_1');
+  select * into r from app.pack_runs where id = v_run;
+  assert r.back_kg = 0 and r.waste_kg = 0 and r.run_no like 'PK-%-2', row_to_json(r)::text;
+  assert (select batch_no from app.batches where id = r.batch_id) = 'MY-BATCH', 'a typed batch number is kept';
+  assert not exists (select 1 from app.stock_movements where pack_run_id = v_run and kind = 'spoilage'), 'no waste row for 0 waste';
+  -- the warehouse never sees or sets the raw price
+  begin perform app.set_raw_cost(v_rb, 350); v_bad := 'the warehouse set the raw price';
+  exception when raise_exception then assert sqlerrm = 'Only the boss can enter the price of raw meat.', sqlerrm; end;
+  assert v_bad is null, v_bad;
+  -- raw stock can be adjusted and counted
+  perform app.adjust_stock('raw', v_raw, v_rb, -0.04, 'adjustment', 'scale check');
+  assert app.raw_stock(v_raw) = 9.0, 'raw adjusted to 9.000 kg';
+  assert (select count(*) >= 1 from app.pack_runs), 'the warehouse reads pack runs';
+end $$;
+-- the office packs too (same stock rights as the warehouse)
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+select app.pack_meat(current_setting('sf.pm_rb')::uuid, (select id from app.products where sku = 'ST-RIBEYE'), 0.18, 1, 0, null, current_date, current_date + 30, 'freezer_1') is not null as office_packs_0046;
+-- a driver and a customer cannot
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000004"}',false);
+do $$ declare v_bad text; begin
+  begin perform app.pack_meat(current_setting('sf.pm_rb')::uuid, (select id from app.products where sku = 'ST-RIBEYE'), 0.18, 1, 0, null, current_date, current_date + 30, 'freezer_1'); v_bad := 'a driver packed';
+  exception when raise_exception then assert sqlerrm = 'Not allowed.', sqlerrm; end;
+  assert v_bad is null, v_bad;
+  assert not exists (select 1 from app.pack_runs), 'a driver reads no pack runs';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000005"}',false);
+do $$ begin
+  assert not exists (select 1 from app.pack_runs) and not exists (select 1 from app.raw_items), 'a customer reads no pack runs and no raw items';
+end $$;
+-- the boss sets the price; only he reads it; his reports value raw stock and packing waste with it
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$ declare v jsonb; begin
+  perform app.set_raw_cost(current_setting('sf.pm_rb')::uuid, 350);
+  perform app.set_raw_cost(current_setting('sf.pm_rb')::uuid, 360);   -- changed: one row, the new price
+  assert (select count(*) = 1 and min(cost_per_kg) = 360 from app.raw_batch_costs), 'the boss reads his price';
+  v := app.report('stock', current_date, current_date);
+  assert exists (select 1 from jsonb_array_elements(v) e where e ->> 'type' = 'raw' and e ->> 'code' = 'T46-RIB'
+                 and (e ->> 'qty')::numeric = 8.82 and e ->> 'unit' = 'kg' and (e ->> 'stock_value')::numeric = 8.82 * 360), v::text;
+  v := app.report('spoilage', current_date, current_date);
+  assert exists (select 1 from jsonb_array_elements(v) e where e ->> 'item' = 'Rib Eye (raw)' and e ->> 'reason' like 'PK-%'
+                 and e ->> 'unit' = 'kg' and (e ->> 'value')::numeric = 0.3 * 360), v::text;
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$ declare v jsonb; begin
+  assert not exists (select 1 from app.raw_batch_costs), 'the warehouse reads no raw price';
+  v := app.dashboard();
+  assert not exists (select 1 from jsonb_array_elements(v -> 'low_stock') e where e ->> 'type' = 'raw'), 'no raw low stock yet (no level set)';
+  assert exists (select 1 from jsonb_array_elements(v -> 'expiring') e where e ->> 'batch_no' = 'T46-RAW1' and (e ->> 'raw')::boolean), 'the raw batch expiring in 5 days is on the home page';
+end $$;
+-- raw low stock and the expiring raw batch reach the warehouse as alerts (text keys, built in each language by the app)
+reset role;
+update app.raw_items set low_stock_level = 10 where id = 'e0000000-0000-0000-0000-000000000046';
+select app.job_stock_alerts();
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$ declare v jsonb; begin
+  assert (select count(*) from app.notifications where user_id = auth.uid() and data ->> 'tk' in ('low_stock_raw', 'batch_expiring')
+          and (data -> 'v' ->> 'name') = 'Rib Eye (raw)') = current_setting('sf.pm_alerts')::int + 2, 'one low raw stock alert and one expiring raw batch alert';
+  assert (select count(*) = 1 from app.notifications where user_id = auth.uid() and data ->> 'tk' = 'low_stock_raw'
+          and (data -> 'v' ->> 'name') = 'Rib Eye (raw)'), 'the low raw stock alert has its own text key';
+  v := app.dashboard();
+  assert exists (select 1 from jsonb_array_elements(v -> 'low_stock') e where e ->> 'type' = 'raw' and (e ->> 'qty')::numeric = 8.82), v::text;
+  -- a stock count lists the raw batch, and the boss's approval posts the difference
+  perform set_config('sf.pm_count', app.create_stock_count('T46')::text, false);
+  assert (select system_qty = 8.82 from app.stock_count_lines where count_id = current_setting('sf.pm_count')::uuid and item_type = 'raw'
+          and batch_id = current_setting('sf.pm_rb')::uuid), 'the count lists the raw batch with 8.820 kg';
+  update app.stock_count_lines set counted_qty = 8.5 where count_id = current_setting('sf.pm_count')::uuid and item_type = 'raw' and batch_id = current_setting('sf.pm_rb')::uuid;
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+select app.approve_stock_count(current_setting('sf.pm_count')::uuid) is null as count_approved_0046;
+do $$ begin assert app.raw_stock('e0000000-0000-0000-0000-000000000046') = 8.5, 'the count set raw stock to 8.500 kg'; end $$;
+rollback;
+select 'pack meat OK' as result;
 
 -- =====================================================================
 -- 0033 No Admin role; "Office / sales staff" is now "Office staff".

@@ -17,5 +17,6 @@
   "c_pending": "Pending", "c_earned": "Earned", "c_approved": "Approved", "c_paid": "Paid", "c_voided": "Voided", "c_order_no": "Order no.",
   "c_paid_amount": "Paid", "c_balance": "Balance", "c_payment_status": "Status", "c_payment_method": "Payment", "c_due_date": "Due date",
   "c_delivered": "Delivered", "c_type": "Type", "c_name": "Name", "c_unit": "Unit", "c_stock_value": "Stock value", "c_date": "Date",
-  "c_item": "Item", "c_reason": "Reason", "c_batch_no": "Batch", "c_value": "Value"
+  "c_item": "Item", "c_reason": "Reason", "c_batch_no": "Batch", "c_value": "Value",
+  "type_product": "Packs", "type_material": "Packaging", "type_raw": "Raw meat & sauce"
 }

@@ -57,11 +57,11 @@ const count = (page, sel) => page.locator(sel).count();
     await stockLink.waitFor({ timeout: 20000 });
     const stockText = (await stockLink.innerText()).replace(/\s+/g, " ").trim();   // the number and its unit are joined by a no-break space
     ok(stockText.endsWith("· 1.5 kg"), `Stock list: the weight follows the name ("${stockText}")`);
-    await openExact(boss, "/staff/inventory/stock-in");
+    await openExact(boss, "/staff/inventory/adjust");   // since 0.13.0 Stock in takes no packs (they are made in Pack meat)
     const option = boss.locator(`option[value="${id["ST-RIBEYE"]}"]`).first();
     await option.waitFor({ state: "attached", timeout: 20000 });
     const optionText = (await option.textContent()).replace(/\s+/g, " ").trim();
-    ok(optionText.includes("· 1 kg (ST-RIBEYE)"), `Stock in: the picker shows the weight ("${optionText}")`);
+    ok(optionText.includes("· 1 kg (ST-RIBEYE)"), `Adjust: the picker shows the weight ("${optionText}")`);
 
     // ---------------- D. agent app: discussed-price boxes ----------------
     const agent = await (await newContext(browser)).newPage();

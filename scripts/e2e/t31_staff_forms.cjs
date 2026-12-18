@@ -101,17 +101,18 @@ let step = "";
     await f.locator('[name="fee_pickup"]').fill(oldFee || "0");
     await clickSave(p, saveBtn(f));
 
-    // 7. Stock in
+    // 7. Stock in (packaging: packs of meat and sauce are made in Pack meat since 0.13.0, see t56)
     await openExact(p, "/staff/inventory/stock-in");
     f = p.locator("main form").filter({ has: p.locator('[name="qty"]') });
+    await f.locator('[data-stock-kind="material"]:visible').click();
     const item = f.locator('[name="item_id"]');
-    const strip = db("select id from app.products where sku = 'ST-STRIP'");
-    await item.selectOption(strip);
+    const label = db("select id from app.packaging_materials where code = 'LBL' and deleted_at is null");
+    await item.locator(`option[value="${label}"]`).waitFor({ state: "attached", timeout: 20000 });
+    await item.selectOption(label);
     await f.locator('[name="batch_no"]').fill("T31-BATCH");
-    await f.locator('[name="expiry_date"]').fill(db("select (current_date + 30)::text"));
     await f.locator('[name="qty"]').fill("3");
     await clickSave(p, saveBtn(f));
-    ok(db("select count(*) from app.batches where batch_no = 'T31-BATCH' and received_qty = 3") === "1", "Stock in saved (3 packs)");
+    ok(db(`select count(*) from app.batches where batch_no = 'T31-BATCH' and material_id = '${label}' and received_qty = 3`) === "1", "Stock in saved (3 labels)");
 
     // 8. Record a payment on t30's order
     await openExact(p, `/staff/orders/${ORDER}`);

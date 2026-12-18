@@ -89,7 +89,7 @@ P -d sf_rm <<'SQL' | grep -q "FIRST ORDER OK" || fail "first real order after th
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000203"}',false) \gset
 set role authenticated;
 update app.products set default_price = 500 where sku = 'ST-RIBEYE';
-select app.stock_in('product', (select id from app.products where sku = 'ST-RIBEYE'), 'B-001', current_date, current_date + 60, 'freezer_1', 50, 'opening stock') \gset
+select test_support.stock_packs((select id from app.products where sku = 'ST-RIBEYE'), 'B-001', current_date, current_date + 60, 'freezer_1', 50, 'opening stock') \gset
 insert into app.customers (name, status, address) values ('Real Resto', 'approved', 'Carmona');
 select app.place_order(jsonb_build_object('customer_id', (select id from app.customers where name = 'Real Resto'), 'delivery_method', 'pickup',
   'delivery_date', (current_date + 2 + (extract(dow from current_date + 2) = 0)::int), 'payment_method', 'cod',

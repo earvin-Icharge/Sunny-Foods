@@ -24,7 +24,7 @@ declare
     'cart_items','employee_limits','customer_prices','customer_addresses','customer_users',
     'agent_customers','data_requests','delete_requests',
     'voucher_targets','vouchers',
-    'stock_count_lines','stock_counts','stock_movements','batches',
+    'stock_count_lines','stock_counts','stock_movements','raw_batch_costs','pack_runs','batches',   -- pack meat (0046)
     'tier_prices','notifications','signup_requests','signup_attempts','voucher_attempts'];
   -- emptied together in one statement (they point at each other)
   linked text[] := array['customers','agents'];

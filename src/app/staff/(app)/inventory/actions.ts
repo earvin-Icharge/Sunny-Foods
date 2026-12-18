@@ -4,10 +4,10 @@ import { keyedAction } from "@/lib/save-key";
 
 function str(fd: FormData, k: string) { const v = fd.get(k); return v === null || v === "" ? null : String(v); }
 
-/** Stock In by batch (Spec 7.3). */
+/** Stock In by batch (Spec 7.3): raw meat and sauce (kg) or packaging. Packs come only from Pack meat (0.13.0). */
 export const stockIn = keyedAction(async function stockIn(fd: FormData) {
   return runAction({ area: "internal", module: "inventory", level: 2, revalidate: ["/staff/inventory"] }, async (tx) => {
-    const type = str(fd, "item_type") ?? "product";
+    const type = str(fd, "item_type") ?? "raw";
     const item = str(fd, "item_id");
     const qty = Number(str(fd, "qty"));
     if (!item) throw new UserError("Choose the item.");
@@ -15,7 +15,33 @@ export const stockIn = keyedAction(async function stockIn(fd: FormData) {
     const batchNo = str(fd, "batch_no") ?? `B${new Date().toISOString().slice(2, 10).replace(/-/g, "")}`;
     const [r] = await tx`select app.stock_in(${type}, ${item}::uuid, ${batchNo}, ${str(fd, "production_date")}::date,
       ${str(fd, "expiry_date")}::date, ${str(fd, "location")}, ${qty}, ${str(fd, "notes")}) as id`;
+    // the price per kg of raw meat: only the boss's form has this box, and the database refuses anyone else
+    const cost = str(fd, "cost_per_kg");
+    if (type === "raw" && cost !== null) await tx`select app.set_raw_cost(${String(r.id)}::uuid, ${Number(cost)})`;
     return String(r.id);
+  });
+});
+
+/** Pack meat (0.13.0): raw kg out, packs in as a new batch, packaging out, all in one step (app.pack_meat). */
+export const packMeat = keyedAction(async function packMeat(fd: FormData) {
+  return runAction({ area: "internal", module: "inventory", level: 2, revalidate: ["/staff/inventory"] }, async (tx) => {
+    const rawBatch = str(fd, "raw_batch_id");
+    const product = str(fd, "product_id");
+    if (!rawBatch) throw new UserError("Choose a raw meat or sauce batch.");
+    if (!product) throw new UserError("Product not found.");
+    const packs = Number(str(fd, "packs"));
+    const [r] = await tx`select app.pack_meat(${rawBatch}::uuid, ${product}::uuid, ${Number(str(fd, "weight_kg"))}, ${Number.isInteger(packs) ? packs : 0}::int,
+      ${Number(str(fd, "waste_kg") ?? 0)}, ${str(fd, "batch_no")}, ${str(fd, "production_date")}::date, ${str(fd, "expiry_date")}::date,
+      ${str(fd, "location")}, ${str(fd, "notes")}) as id`;
+    return String(r.id);
+  });
+});
+
+/** The boss sets (or changes) the price per kg of a raw batch. Nobody else can (app.set_raw_cost). */
+export const setRawCost = keyedAction(async function setRawCost(batchId: string, cost: number | null) {
+  return runAction({ area: "internal", module: "inventory", level: 1, revalidate: ["/staff/inventory/batches"] }, async (tx) => {
+    await tx`select app.set_raw_cost(${batchId}::uuid, ${cost})`;
+    return null;
   });
 });
 

@@ -63,5 +63,10 @@
   "photosTitle": "Product photos", "photosHelp": "The photo marked \"In use\" is the one customers and staff see. Earlier photos stay saved here, so you can go back to one at any time.",
   "photoInUse": "In use", "photoUse": "Use this photo", "photoAdd": "Add a photo", "photoAddHelp": "JPG, PNG or WebP, up to {mb} MB. The new photo is used at once; the earlier ones stay saved.",
   "photoSending": "Sending the photo…", "photoAdded": "Photo added. It is now the one in use.", "photoChanged": "Photo changed.", "photoSendFailed": "The photo could not be sent. Check the connection and try again.", "photosNone": "No photo saved yet.",
-  "categoryVatHint": "Default VAT type for new products in this category. Each product keeps its own VAT type."
+  "categoryVatHint": "Default VAT type for new products in this category. Each product keeps its own VAT type.",
+  "rawItems": "Raw meat & sauce", "addRaw": "Add raw item", "noRaw": "No raw meat or sauce yet.",
+  "rawKind": "Kind", "kindMeat": "Meat", "kindSauce": "Sauce",
+  "lowStockKg": "Alert level (kg)", "cutFrom": "Cut from (raw meat or sauce)", "cutFromNone": "Not set",
+  "cutFromHint": "Needed to make this product in Pack meat.", "stagePack": "When the meat is packed", "stagePackHelp": "Used in Pack meat for each pack made (for example vacuum bag, label, sticker). Taken from stock when the packs are made.",
+  "stageOrder": "When an order is packed", "stageOrderHelp": "Used when a customer's order is packed (for example carton box, ice pack). Taken from stock at Mark Packed.", "noStageLines": "Nothing here yet."
 }

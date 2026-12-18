@@ -35,8 +35,8 @@ const tapSave = (page, button, path) => Promise.all([
   const browser = await chromium.launch();
   const errors = [];
   try {
-    as(OWNER, `select app.stock_in('product', '${RIB}', 'T54${TAG}', current_date, current_date + 10, 'freezer_1', 30)`);
-    as(OWNER, `select app.stock_in('product', '${STRIP}', 'T54${TAG}S', current_date, current_date + 10, 'freezer_1', 30)`);
+    as(OWNER, `select test_support.stock_packs('${RIB}', 'T54${TAG}', current_date, current_date + 10, 'freezer_1', 30)`);
+    as(OWNER, `select test_support.stock_packs('${STRIP}', 'T54${TAG}S', current_date, current_date + 10, 'freezer_1', 30)`);
     const day = db("select app.earliest_delivery_date()::text");
     const orders = () => n(`select count(*) from app.orders where customer_id = '${CUSTOMER}'`);
 
@@ -45,18 +45,20 @@ const tapSave = (page, button, path) => Promise.all([
     boss.on("pageerror", (e) => errors.push(`boss: ${e}`));
     await login(boss, "owner", "/staff");
 
-    // A1. stock in
+    // A1. stock in (a packaging material: packs are made in Pack meat since 0.13.0)
     await openExact(boss, "/staff/inventory/stock-in");
     let f = boss.locator("main form").filter({ has: boss.locator('[name="qty"]') });
-    await f.locator('[name="item_id"]').selectOption(STRIP);
+    await f.locator('[data-stock-kind="material"]:visible').click();
+    const LABEL = db("select id from app.packaging_materials where code = 'LBL' and deleted_at is null");
+    await f.locator(`[name="item_id"] option[value="${LABEL}"]`).waitFor({ state: "attached", timeout: 20000 });
+    await f.locator('[name="item_id"]').selectOption(LABEL);
     await f.locator('[name="batch_no"]').fill(`T54-${TAG}-IN`);
-    await f.locator('[name="expiry_date"]').fill(db("select (current_date + 30)::text"));
     await f.locator('[name="qty"]').fill("2");
     const stockIn = () => n(`select count(*) from app.stock_movements m join app.batches b on b.id = m.batch_id where b.batch_no = 'T54-${TAG}-IN'`);
     let before = stockIn();
     allOk(await sendTwice(boss, saveBtn(f)), "Staff app, stock in");
     once(before, stockIn(), "Staff app, stock in sent three times");
-    ok(n(`select coalesce(sum(m.qty), 0) from app.stock_movements m join app.batches b on b.id = m.batch_id where b.batch_no = 'T54-${TAG}-IN'`) === 2, "Staff app, stock in: 2 packs came in, not 4 or 6");
+    ok(n(`select coalesce(sum(m.qty), 0) from app.stock_movements m join app.batches b on b.id = m.batch_id where b.batch_no = 'T54-${TAG}-IN'`) === 2, "Staff app, stock in: 2 labels came in, not 4 or 6");
 
     // A2. stock adjustment
     const adjust = async (reason) => {

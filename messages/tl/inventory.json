@@ -18,5 +18,22 @@
   "newCount": "Magsimula ng bagong bilang", "countStarted": "Nagsimula na ang bilang", "noCounts": "Wala pang stock count.", "differences": "{n} diperensya",
   "count": "Stock count", "count_draft": "Nagbibilang", "count_submitted": "Naghihintay ng approval", "count_approved": "Aprubado", "count_rejected": "Tinanggihan",
   "system": "System", "counted": "Nabilang", "stillMissing": "{n} item ang hindi pa nabibilang", "submitCount": "I-submit ang bilang", "countSubmitted": "Na-submit ang bilang para sa approval",
-  "approveCount": "Aprubahan at itama ang stock", "countApproved": "Naitama na ang stock"
+  "approveCount": "Aprubahan at itama ang stock", "countApproved": "Naitama na ang stock",
+  "tabPack": "Mag-pack ng karne", "raw": "Hilaw na karne at sauce", "rawShort": "Hilaw",
+  "packedMeat": "Naka-pack na karne at sauce", "kgPacked": "{kg} kg", "usedToday": "Nagamit ngayon",
+  "weightReceived": "Timbang na natanggap (kg)", "pricePerKg": "Presyo kada kg (ikaw lang ang nakakakita)", "pricePerKgShort": "Presyo kada kg",
+  "packsOnlyByPacking": "Ang mga pack ng karne at sauce ay ginagawa sa Mag-pack ng karne, kasama ang packaging nila.", "packHelp": "Kumuha ng hilaw na karne o sauce sa isang hilaw na batch at i-pack ito. Sa isang save: ibabawas ang hilaw na kg, papasok sa stock ang mga pack bilang bagong batch, at ibabawas ang packaging.", "rawBatch": "Batch ng hilaw na karne o sauce",
+  "chooseRawBatch": "Pumili ng hilaw na batch…", "kgLeft": "{kg} kg ang natitira", "noRawBatches": "Walang hilaw na karne o sauce sa stock. Idagdag muna sa Stock in.",
+  "weightTaken": "Timbang na kinuha (kg)", "productToMake": "Produktong gagawin", "chooseProduct": "Pumili ng produkto…",
+  "noProductForRaw": "Wala pang produktong galing sa hilaw na item na ito. Piliin ito sa Galing sa, sa pahina ng produkto.", "productNotReady": "Kailangan ng produktong ito ng timbang ng pack at ng packaging para sa pag-pack sa pahina ng produkto.", "packWeight": "Timbang ng pack",
+  "fromProduct": "Mula sa produkto", "packsMade": "Mga pack na nagawa", "upToFit": "Hanggang {n} pack ang kasya",
+  "waste": "Sayang / tabas (kg)", "backToRaw": "Balik sa hilaw na stock", "backToRawHelp": "Mananatili sa parehong hilaw na batch para sa susunod na pag-pack.",
+  "packagingUsed": "Packaging na ginamit (ibabawas sa stock)", "needHave": "{need} sa {have} na nasa stock", "shortBy": "kulang ng {n}",
+  "newBatchNo": "Bagong batch no.", "packingDate": "Petsa ng pag-pack", "expiryPacks": "Expiry date ng mga pack",
+  "savePacking": "I-save ang pag-pack", "packingSaved": "Na-save ang pag-pack", "sumPacks": "pack",
+  "sumMeat": "kg karneng na-pack", "sumWaste": "kg sayang", "tooMuch": "Mas mabigat ang mga pack at ang sayang kaysa sa timbang na kinuha.",
+  "moreThanLeft": "{kg} kg na lang ang natitira sa hilaw na batch na ito.", "recentRuns": "Mga huling pag-pack", "noRuns": "Wala pang pag-pack.",
+  "run": "Pag-pack", "packs": "Mga pack", "by": "Ni",
+  "kind_packed": "Na-pack", "packRun": "Mag-pack ng karne {no}", "packingWaste": "Sayang sa pag-pack",
+  "setPrice": "I-save ang presyo", "priceSaved": "Na-save ang presyo", "noPrice": "Wala pang presyo"
 }

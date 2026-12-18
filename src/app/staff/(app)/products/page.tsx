@@ -30,6 +30,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/staff/p
       <PageHeader title={t("title")} actions={<>
         <Link className="btn-secondary" href="/staff/products/categories">{t("categories")}</Link>
         <Link className="btn-secondary" href="/staff/products/materials">{t("materials")}</Link>
+        <Link className="btn-secondary" href="/staff/products/raw">{t("rawItems")}</Link>
         {can(user.perms, "products", 2) && <Link className="btn-primary" href="/staff/products/new">+ {t("add")}</Link>}
       </>} />
       <form className="mb-4 flex gap-2">

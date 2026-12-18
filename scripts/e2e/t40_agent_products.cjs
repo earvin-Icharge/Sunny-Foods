@@ -15,7 +15,7 @@ const PRICE = 777;   // a price no other test uses, so the tile is found by it
 const PRODUCT = db(`select id from app.products where sku = '${SKU}' and deleted_at is null`);
 if (!/^[0-9a-f-]{36}$/.test(PRODUCT)) throw new Error(`Product ${SKU} not found on this local copy.`);
 const stockIn = (batch, n) => db(`set role authenticated; select set_config('request.jwt.claims', '{"sub":"${OWNER}"}', false);
-  select app.stock_in('product', '${PRODUCT}', '${batch}', current_date, current_date + 10, 'freezer_1', ${n});`);
+  select test_support.stock_packs('${PRODUCT}', '${batch}', current_date, current_date + 10, 'freezer_1', ${n});`);
 db(`update app.products set default_price = ${PRICE} where id = '${PRODUCT}'`);
 stockIn(`T40-A-${Date.now()}`, 12);
 const available = () => Number(db(`select app.product_stock('${PRODUCT}') - app.product_reserved('${PRODUCT}')`));

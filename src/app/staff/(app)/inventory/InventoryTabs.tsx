@@ -5,6 +5,7 @@ const TABS = [
   { href: "/staff/inventory", key: "tabStock" },
   { href: "/staff/inventory/batches", key: "tabBatches" },
   { href: "/staff/inventory/stock-in", key: "tabStockIn" },
+  { href: "/staff/inventory/pack", key: "tabPack" },
   { href: "/staff/inventory/adjust", key: "tabAdjust" },
   { href: "/staff/inventory/movements", key: "tabMovements" },
   { href: "/staff/inventory/counts", key: "tabCounts" },

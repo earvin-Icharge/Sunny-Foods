@@ -21,7 +21,7 @@ const OTHER_CUSTOMER = "c0000000-0000-0000-0000-0000000000b7";
 db(`update app.products set default_price = 1000 where id = '${PRODUCT}';
     insert into app.customers (id, name, status, address) values ('${OTHER_CUSTOMER}', 'TEST Other Cafe', 'approved', 'Pasig');
     set role authenticated; select set_config('request.jwt.claims', '{"sub":"${OWNER}"}', false);
-    select app.stock_in('product', '${PRODUCT}', 'T27', current_date, current_date + 10, 'freezer_1', 50);`);
+    select test_support.stock_packs('${PRODUCT}', 'T27', current_date, current_date + 10, 'freezer_1', 50);`);
 const withPlace = (browser, place) => newContext(browser, { geolocation: place, permissions: ["geolocation"] });
 const onPath = (page) => new URL(page.url()).pathname;
 /** Tap Check in / Check out and wait for the card itself to show the new state (never a pause). */

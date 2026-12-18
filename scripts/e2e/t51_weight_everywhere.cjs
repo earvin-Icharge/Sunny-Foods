@@ -51,9 +51,9 @@ async function shows(page, sel, text, what) {
     db(`update app.profiles set language = 'en' where id in ('${OWNER}', '${OFFICE}', '${CUSTOMER_LOGIN}')`);
     for (const s of SKUS) db(`update app.products set pack_weight_g = ${GRAMS[s]} where sku = '${s}'`);
     db(`update app.products set low_stock_level = 999999 where sku = 'ST-RIBEYE'`);                 // always "low stock"
-    as(OWNER, `select app.stock_in('product', '${id["ST-RIBEYE"]}', '${TAG}', current_date, current_date + 2, 'freezer_1', 20)`);   // expires in 2 days
-    as(OWNER, `select app.stock_in('product', '${id["CP-PATTY"]}', '${TAG}', current_date, current_date + 60, 'freezer_1', 20)`);
-    as(OWNER, `select app.stock_in('product', '${id["SA-BPEP"]}', '${TAG}', current_date, current_date + 90, 'freezer_1', 20)`);
+    as(OWNER, `select test_support.stock_packs('${id["ST-RIBEYE"]}', '${TAG}', current_date, current_date + 2, 'freezer_1', 20)`);   // expires in 2 days
+    as(OWNER, `select test_support.stock_packs('${id["CP-PATTY"]}', '${TAG}', current_date, current_date + 60, 'freezer_1', 20)`);
+    as(OWNER, `select test_support.stock_packs('${id["SA-BPEP"]}', '${TAG}', current_date, current_date + 90, 'freezer_1', 20)`);
     const batch = db(`select id from app.batches where batch_no = '${TAG}' and product_id = '${id["ST-RIBEYE"]}'`);
     as(OWNER, `select app.adjust_stock('product', '${id["ST-RIBEYE"]}', '${batch}', -1, 'spoilage', '${TAG} spoilage')`);
     ok(db(`select status from app.stock_movements where reason = '${TAG} spoilage'`) === "posted", "Set-up: one spoiled pack is recorded");

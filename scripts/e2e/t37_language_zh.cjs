@@ -38,7 +38,7 @@ for (const q of cols) {
   }
 }
 const isAppEnglish = (phrase) => phrase.split(/[^A-Za-z'’-]+/).filter((w) => w.length > 1)
-  .some((w) => !KEEP.has(w) && !DATA_WORDS.has(w.toLowerCase()) && !/^(SF|AG|PO|INV|SET|CNT)-?/i.test(w));
+  .some((w) => !KEEP.has(w) && !DATA_WORDS.has(w.toLowerCase()) && !/^(SF|AG|PO|INV|SET|CNT|PK)-?/i.test(w));
 
 const shape = (p) => p.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id").replace(/\/\d+(?=\/|$)/g, "/:n");
 

@@ -18,5 +18,22 @@
   "newCount": "Start new count", "countStarted": "Count started", "noCounts": "No stock counts yet.", "differences": "{n} differences",
   "count": "Stock count", "count_draft": "Counting", "count_submitted": "Waiting for approval", "count_approved": "Approved", "count_rejected": "Rejected",
   "system": "System", "counted": "Counted", "stillMissing": "{n} items not counted yet", "submitCount": "Submit count", "countSubmitted": "Count submitted for approval",
-  "approveCount": "Approve & correct stock", "countApproved": "Stock corrected"
+  "approveCount": "Approve & correct stock", "countApproved": "Stock corrected",
+  "tabPack": "Pack meat", "raw": "Raw meat & sauce", "rawShort": "Raw",
+  "packedMeat": "Packed meat & sauces", "kgPacked": "{kg} kg", "usedToday": "Used today",
+  "weightReceived": "Weight received (kg)", "pricePerKg": "Price per kg (only you see this)", "pricePerKgShort": "Price per kg",
+  "packsOnlyByPacking": "Meat and sauce packs are made in Pack meat, together with their packaging.", "packHelp": "Take raw meat or sauce out of a raw batch and pack it. One save takes the raw kg out, puts the packs in stock as a new batch, and takes the packaging out.", "rawBatch": "Raw meat or sauce batch",
+  "chooseRawBatch": "Choose a raw batch…", "kgLeft": "{kg} kg left", "noRawBatches": "No raw meat or sauce in stock. Add it with Stock in first.",
+  "weightTaken": "Weight taken out (kg)", "productToMake": "Product to make", "chooseProduct": "Choose the product…",
+  "noProductForRaw": "No product is cut from this raw item yet. Choose it under Cut from on the product page.", "productNotReady": "This product needs a pack weight and its packaging for packing on the product page.", "packWeight": "Pack weight",
+  "fromProduct": "From the product", "packsMade": "Packs made", "upToFit": "Up to {n} packs fit",
+  "waste": "Waste / trim (kg)", "backToRaw": "Back to raw stock", "backToRawHelp": "Stays in the same raw batch for the next packing.",
+  "packagingUsed": "Packaging used (taken from stock)", "needHave": "{need} of {have} in stock", "shortBy": "short by {n}",
+  "newBatchNo": "New batch no.", "packingDate": "Packing date", "expiryPacks": "Expiry date of the packs",
+  "savePacking": "Save packing", "packingSaved": "Packing saved", "sumPacks": "packs",
+  "sumMeat": "kg meat packed", "sumWaste": "kg waste", "tooMuch": "The packs and the waste weigh more than the weight taken out.",
+  "moreThanLeft": "Only {kg} kg is left in this raw batch.", "recentRuns": "Recent packing", "noRuns": "No packing yet.",
+  "run": "Packing", "packs": "Packs", "by": "By",
+  "kind_packed": "Packed", "packRun": "Pack meat {no}", "packingWaste": "Packing waste",
+  "setPrice": "Save price", "priceSaved": "Price saved", "noPrice": "No price yet"
 }

@@ -18,6 +18,7 @@
 -- =====================================================================
 do $$
 declare
+  v_sample_batch uuid;
   v_owner uuid; v_agent uuid; v_regular uuid; v_day date; v_id uuid;
   c uuid[] := '{}'; v_orders uuid[] := '{}'; v_prices jsonb := '[]'; v_batches text[] := '{}';
   o jsonb; r record; v_loaded timestamptz := now();
@@ -62,8 +63,12 @@ begin
       ('SA-BPEP', 'SAMPLE-SBP-01', 300, 'shelf', 90), ('SA-MUSH', 'SAMPLE-SMU-01', 300, 'shelf', 100),
       ('YK-TBC', 'SAMPLE-YAK-01', 120, 'freezer_2', 40)) x(sku, batch, days, loc, qty)
   loop
-    perform app.stock_in('product', (select id from app.products where sku = r.sku), r.batch,
-      current_date - 7, current_date + r.days, r.loc, r.qty, 'SAMPLE stock');
+    -- since 0046 packs come only from Pack meat (raw batch + packaging); sample packs are put in directly
+    insert into app.batches (item_type, product_id, batch_no, production_date, expiry_date, location, received_qty, notes)
+      values ('product', (select id from app.products where sku = r.sku), r.batch, current_date - 7, current_date + r.days, r.loc, r.qty, 'SAMPLE stock')
+      returning id into v_sample_batch;
+    insert into app.stock_movements (item_type, product_id, batch_id, qty, kind, reason)
+      values ('product', (select id from app.products where sku = r.sku), v_sample_batch, r.qty, 'stock_in', 'SAMPLE stock');
     v_batches := v_batches || r.batch;
   end loop;
 

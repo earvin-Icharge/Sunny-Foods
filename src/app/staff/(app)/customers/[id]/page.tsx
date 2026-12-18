@@ -60,7 +60,7 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
         coalesce((select jsonb_agg(jsonb_build_object('material_id', r.material_id, 'amount', r.qty_per_unit, 'per_packs', 1,
           'name', m.name, 'name_zh_hans', m.name_zh_hans, 'name_zh_hant', m.name_zh_hant, 'name_tl', m.name_tl, 'unit', m.unit) order by m.name)
           from app.product_packaging r join app.packaging_materials m on m.id = r.material_id
-          where r.product_id = p.id and r.deleted_at is null), '[]'::jsonb) as standard
+          where r.product_id = p.id and r.stage = 'order' and r.deleted_at is null), '[]'::jsonb) as standard  -- the usual packaging of an order (0046)
       from app.products p where p.deleted_at is null and p.archived_at is null and p.active order by p.name` : [];
     const pkNames = pkIds.length ? await tx`select id, name, name_zh_hans, name_zh_hant, name_tl, pack_weight_g from app.products where id = any(${pkIds}::uuid[])` : [];
     const materials = pkEdit ? await packagingMaterials(tx, locale) : [];

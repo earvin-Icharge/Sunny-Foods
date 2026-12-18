@@ -19,17 +19,18 @@ export default async function ProductPage({ params }: PageProps<"/staff/products
   const t = await getTranslations("products");
   const locale = await getLocale();
   const data = await readAs(user, async (tx) => {
-    const [p] = await tx`select * from app.v_products where id = ${id}`;
+    const [p] = await tx`select v.*, p.raw_item_id from app.v_products v join app.products p on p.id = v.id where v.id = ${id}`;
     if (!p) return null;
     const cats = await tx`select id, name from app.categories where deleted_at is null order by sort, name`;
-    const recipe = await tx`select pp.id, pp.material_id, pp.qty_per_unit, m.name, m.name_zh_hans, m.name_zh_hant, m.name_tl, m.unit
+    const recipe = await tx`select pp.id, pp.material_id, pp.qty_per_unit, pp.stage, m.name, m.name_zh_hans, m.name_zh_hant, m.name_tl, m.unit
       from app.product_packaging pp join app.packaging_materials m on m.id = pp.material_id
       where pp.product_id = ${id} and pp.deleted_at is null order by m.name`;
-    const materials = await tx`select id, name, unit from app.packaging_materials where deleted_at is null and active order by name`;
+    const materials = await tx`select id, name, name_zh_hans, name_zh_hant, name_tl, unit from app.packaging_materials where deleted_at is null and active order by name`;
+    const raws = await tx`select id, code, name, name_zh_hans, name_zh_hant, name_tl from app.raw_items where deleted_at is null and (active or id = ${p.raw_item_id as string | null}) order by name`;
     const [s] = await tx`select app.setting_num('vat_rate', 0.12) as rate, app.setting_bool('prices_include_vat', true) as incl`;
     // the saved photos of this product, oldest first (the list keeps its order when another one is chosen)
     const photos = await tx`select id, path from app.product_photos where product_id = ${id} and deleted_at is null order by created_at, id`;
-    return { p, cats, recipe, materials, photos, vat: { rate: Number(s.rate), included: s.incl !== false } };
+    return { p, cats, recipe, materials, raws, photos, vat: { rate: Number(s.rate), included: s.incl !== false } };
   });
   if (!data) notFound();
   const { p } = data;
@@ -46,13 +47,21 @@ export default async function ProductPage({ params }: PageProps<"/staff/products
         photos={data.photos.map((f) => ({ id: String(f.id), url: publicUrl(String(f.path)) ?? "", inUse: f.path === p.photo_path }))} />
       <div className="mt-6" />
       <ProductForm product={p} categories={data.cats.map((c) => ({ id: String(c.id), name: String(c.name) }))}
+        rawItems={data.raws.map((r) => ({ id: String(r.id), name: `${localName(r, locale)} (${r.code})` }))}
         showPrice={fieldOn(user.perms, "price")} showCost={fieldOn(user.perms, "cost")} canEdit={canEdit} vat={data.vat}
         packingPhotoUrl={publicUrl(p.packing_photo_path as string)} />
       <h2 className="mb-3 mt-8 text-xl font-bold">{t("recipe")}</h2>
-      <p className="mb-3 text-sm text-brown/70">{t("recipeHelp")}</p>
-      <RecipeEditor productId={id} canEdit={canEdit}
-        lines={data.recipe.map((r) => ({ id: String(r.id), materialId: String(r.material_id), name: localName(r, locale), unit: String(r.unit), qty: Number(r.qty_per_unit) }))}
-        materials={data.materials.map((m) => ({ id: String(m.id), name: String(m.name), unit: String(m.unit) }))} />
+      {(["pack", "order"] as const).map((stage) => (
+        <section key={stage} className="mb-5" data-recipe-stage={stage}>
+          <h3 className="text-lg font-bold">{t(stage === "pack" ? "stagePack" : "stageOrder")}</h3>
+          <p className="mb-2 text-sm text-brown/70">{t(stage === "pack" ? "stagePackHelp" : "stageOrderHelp")}</p>
+          <RecipeEditor productId={id} canEdit={canEdit} stage={stage}
+            lines={data.recipe.filter((r) => r.stage === stage).map((r) => ({ id: String(r.id), materialId: String(r.material_id), name: localName(r, locale), unit: String(r.unit), qty: Number(r.qty_per_unit) }))}
+            // a material is in one part only (one line per product and material): the other part's materials are not offered here
+            materials={data.materials.filter((m) => !data.recipe.some((r) => r.stage !== stage && r.material_id === m.id))
+              .map((m) => ({ id: String(m.id), name: localName(m, locale), unit: String(m.unit) }))} />
+        </section>
+      ))}
       <AuditHistory user={user} table="products" id={id} />
     </>
   );

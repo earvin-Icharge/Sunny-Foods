@@ -9,6 +9,7 @@
 -- =====================================================================
 do $$
 declare
+  v_sample_batch uuid;
   v_owner uuid; v_driver uuid; v_agent uuid; v_agent_user uuid; v_broker uuid;
   v_regular uuid; v_wholesale uuid; v_day date; v_id uuid;
   c1 uuid; c2 uuid; c3 uuid; c4 uuid; c5 uuid;
@@ -57,8 +58,12 @@ begin
       ('SA-BBQ', 'SAMPLE-SBQ-01', 300, 'shelf', 120), ('SA-BPEP', 'SAMPLE-SBP-01', 300, 'shelf', 90),
       ('SA-MUSH', 'SAMPLE-SMU-01', 300, 'shelf', 100), ('YK-TBC', 'SAMPLE-YAK-01', 120, 'freezer_2', 40)) x(sku, batch, days, loc, qty)
   loop
-    perform app.stock_in('product', (select id from app.products where sku = r.sku), r.batch,
-      current_date - 7, current_date + r.days, r.loc, r.qty, 'SAMPLE stock');
+    -- since 0046 packs come only from Pack meat (raw batch + packaging); sample packs are put in directly
+    insert into app.batches (item_type, product_id, batch_no, production_date, expiry_date, location, received_qty, notes)
+      values ('product', (select id from app.products where sku = r.sku), r.batch, current_date - 7, current_date + r.days, r.loc, r.qty, 'SAMPLE stock')
+      returning id into v_sample_batch;
+    insert into app.stock_movements (item_type, product_id, batch_id, qty, kind, reason)
+      values ('product', (select id from app.products where sku = r.sku), v_sample_batch, r.qty, 'stock_in', 'SAMPLE stock');
   end loop;
   for r in select id, code from app.packaging_materials where deleted_at is null loop
     perform app.stock_in('material', r.id, 'SAMPLE-' || r.code, current_date - 7, null, 'shelf', 300, 'SAMPLE stock');

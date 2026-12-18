@@ -17,5 +17,6 @@
   "c_pending": "Pending", "c_earned": "Kinita", "c_approved": "Aprubado", "c_paid": "Bayad na", "c_voided": "Na-void", "c_order_no": "Order no.",
   "c_paid_amount": "Nabayaran", "c_balance": "Balance", "c_payment_status": "Status", "c_payment_method": "Bayad", "c_due_date": "Due date",
   "c_delivered": "Na-deliver", "c_type": "Uri", "c_name": "Pangalan", "c_unit": "Unit", "c_stock_value": "Halaga ng stock", "c_date": "Petsa",
-  "c_item": "Item", "c_reason": "Dahilan", "c_batch_no": "Batch", "c_value": "Halaga"
+  "c_item": "Item", "c_reason": "Dahilan", "c_batch_no": "Batch", "c_value": "Halaga",
+  "type_product": "Mga pack", "type_material": "Packaging", "type_raw": "Hilaw na karne at sauce"
 }

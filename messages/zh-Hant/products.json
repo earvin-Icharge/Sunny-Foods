@@ -63,5 +63,10 @@
   "photosTitle": "產品照片", "photosHelp": "標有「使用中」的照片就是客戶和職員看到的照片。以前的照片都保存在這裡，隨時可以換回。",
   "photoInUse": "使用中", "photoUse": "使用這張照片", "photoAdd": "新增照片", "photoAddHelp": "JPG、PNG 或 WebP，最大 {mb} MB。新照片會立即使用，以前的照片繼續保存。",
   "photoSending": "正在上傳照片…", "photoAdded": "照片已新增，現在使用這張照片。", "photoChanged": "照片已更換。", "photoSendFailed": "照片未能上傳。請檢查網路後重試。", "photosNone": "尚未保存照片。",
-  "categoryVatHint": "此類別新產品的預設增值稅類型。每項產品保留各自的增值稅類型。"
+  "categoryVatHint": "此類別新產品的預設增值稅類型。每項產品保留各自的增值稅類型。",
+  "rawItems": "原料肉與醬料", "addRaw": "新增原料", "noRaw": "尚無原料肉或醬料。",
+  "rawKind": "類型", "kindMeat": "肉品", "kindSauce": "醬料",
+  "lowStockKg": "提醒數量（公斤）", "cutFrom": "原料來源（原料肉或醬料）", "cutFromNone": "未設定",
+  "cutFromHint": "在「肉品分裝」中製作此產品時需要。", "stagePack": "分裝肉品時", "stagePackHelp": "在「肉品分裝」中每製作一包使用（例如真空袋、標籤、貼紙）。製作成品包時從庫存扣除。",
+  "stageOrder": "訂單包裝時", "stageOrderHelp": "客戶訂單包裝時使用（例如紙箱、冰袋）。在「標記為已包裝」時從庫存扣除。", "noStageLines": "尚無。"
 }

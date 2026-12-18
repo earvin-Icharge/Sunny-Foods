@@ -58,5 +58,6 @@
   "pay_released": "Salary released: {from} – {to}",
   "pay_released_body": "Released on {date}.",
   "price_request": "Agent {agent} sent discussed prices for {customer} ({count})", "price_request_decided": "Discussed prices for {customer}: {approved} approved, {rejected} not approved",
-  "packaging_request_order": "{who} changed the packaging of {name} on order {where}. It waits for your approval.", "packaging_request_usual": "{who} changed the usual packaging of {name} for {where}. It waits for your approval.", "packaging_approved_order": "Packaging change approved: {name} on order {where}", "packaging_rejected_order": "Packaging change not approved: {name} on order {where}", "packaging_approved_usual": "Usual packaging approved: {name} for {where}", "packaging_rejected_usual": "Usual packaging not approved: {name} for {where}"
+  "packaging_request_order": "{who} changed the packaging of {name} on order {where}. It waits for your approval.", "packaging_request_usual": "{who} changed the usual packaging of {name} for {where}. It waits for your approval.", "packaging_approved_order": "Packaging change approved: {name} on order {where}", "packaging_rejected_order": "Packaging change not approved: {name} on order {where}", "packaging_approved_usual": "Usual packaging approved: {name} for {where}", "packaging_rejected_usual": "Usual packaging not approved: {name} for {where}",
+  "low_stock_raw": "Low raw stock: {name}"
 }

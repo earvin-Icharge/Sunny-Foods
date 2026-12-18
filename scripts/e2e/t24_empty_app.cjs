@@ -3,8 +3,8 @@
 const path = require("path");
 const { chromium, BASE, OUT, newContext, login, openExact, fits360, ok, failures } = require("./lib.cjs");
 const PAGES = ["", "/orders", "/orders/new", "/packing", "/deliveries", "/payments", "/customers", "/customers/new", "/customers/new-employee",
-  "/products", "/products/new", "/products/categories", "/products/materials", "/pricing", "/inventory", "/inventory/batches", "/inventory/movements",
-  "/inventory/stock-in", "/inventory/adjust", "/inventory/counts", "/vouchers", "/vouchers/new", "/agents", "/agents/new", "/agents/payouts", "/agents/rules",
+  "/products", "/products/new", "/products/categories", "/products/materials", "/products/raw", "/pricing", "/inventory", "/inventory/batches", "/inventory/movements",
+  "/inventory/stock-in", "/inventory/pack", "/inventory/adjust", "/inventory/counts", "/vouchers", "/vouchers/new", "/agents", "/agents/new", "/agents/payouts", "/agents/rules",
   "/reports", "/signup-requests", "/delete-requests", "/trash", "/settings", "/settings/general", "/settings/users", "/settings/master-control",
   "/settings/data-requests", "/settings/changelog"];
 

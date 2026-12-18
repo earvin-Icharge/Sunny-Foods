@@ -9,35 +9,42 @@ import { adjustStock, stockIn } from "./actions";
 import { send } from "@/lib/send";
 
 type Item = { id: string; label: string; unit: string; storage?: string };
+type Kind = "product" | "raw" | "material";
 const LOCATIONS = ["freezer_1", "freezer_2", "chiller", "shelf"];
+const ICON: Record<Kind, string> = { product: "🥩", raw: "🔪", material: "📦" };
 
-/** Stock In (by batch) and Adjust / Spoilage / Return (reason required). */
-export function StockForm({ mode, products, materials, batches, today }: {
-  mode: "in" | "adjust"; products: Item[]; materials: Item[]; batches: { id: string; itemId: string; label: string }[]; today: string;
+/** Stock In (by batch: raw meat and sauce in kg, or packaging) and Adjust / Spoilage / Return (reason required).
+ *  Finished packs are not stocked in: they come only from Pack meat, with their packaging (0.13.0). */
+export function StockForm({ mode, products, raws, materials, batches, today, showCost = false }: {
+  mode: "in" | "adjust"; products: Item[]; raws: Item[]; materials: Item[]; batches: { id: string; itemId: string; label: string }[]; today: string;
+  showCost?: boolean;
 }) {
   const t = useTranslations("inventory");
   const tc = useTranslations("common");
   const router = useRouter();
   const { submit, pending } = useAction();
   const toast = useToast();
-  const [type, setType] = useState<"product" | "material">("product");
+  const kinds: Kind[] = mode === "in" ? ["raw", "material"] : ["product", "raw", "material"];
+  const [type, setType] = useState<Kind>(kinds[0]);
   const [item, setItem] = useState("");
   const [kind, setKind] = useState("adjustment");
-  const list = type === "product" ? products : materials;
+  const list = type === "product" ? products : type === "raw" ? raws : materials;
   const unit = list.find((i) => i.id === item)?.unit ?? "";
   const storage = list.find((i) => i.id === item)?.storage;
   const itemBatches = batches.filter((b) => b.itemId === item);
+  const label = (k: Kind) => `${ICON[k]} ${t(k === "product" ? "products" : k === "raw" ? "raw" : "packaging")}`;
   return (
     <form className="card grid max-w-2xl gap-4" onSubmit={submit((fd) => (mode === "in" ? send(stockIn, fd) : send(adjustStock, fd)), {
       success: mode === "in" ? t("stockedIn") : undefined,
       onDone: (res) => { if (mode === "adjust" && res === "pending_approval") toast.show(t("waitingApproval")); router.push("/staff/inventory"); },
     })}>
-      <div className="grid grid-cols-2 gap-2">
-        {(["product", "material"] as const).map((x) => (
-          <button type="button" key={x} onClick={() => { setType(x); setItem(""); }}
-            className={`btn ${type === x ? "bg-sunny text-white" : "bg-cream text-brown"}`}>{x === "product" ? `🥩 ${t("products")}` : `📦 ${t("packaging")}`}</button>
+      <div className={`grid gap-2 ${kinds.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+        {kinds.map((x) => (
+          <button type="button" key={x} data-stock-kind={x} onClick={() => { setType(x); setItem(""); }}
+            className={`btn ${type === x ? "bg-sunny text-white" : "bg-cream text-brown"}`}>{label(x)}</button>
         ))}
       </div>
+      {mode === "in" && <p className="text-sm text-brown/70" data-packs-only>{t("packsOnlyByPacking")}</p>}
       <input type="hidden" name="item_type" value={type} />
       <Field label={t("item")}>
         <Select name="item_id" required value={item} onChange={(e) => setItem(e.target.value)}>
@@ -54,9 +61,14 @@ export function StockForm({ mode, products, materials, batches, today }: {
             </Select>
           </Field>
           <Field label={t("productionDate")}><Input name="production_date" type="date" defaultValue={today} /></Field>
-          <Field label={t("expiryDate")}><Input name="expiry_date" type="date" required={type === "product"} /></Field>
-          <Field label={`${t("quantity")} ${unit}`}><Input name="qty" type="number" min="0.001" step="0.001" required inputMode="decimal" /></Field>
-          <Field label={tc("notes")}><Input name="notes" /></Field>
+          <Field label={t("expiryDate")}><Input name="expiry_date" type="date" /></Field>
+          <Field label={type === "raw" ? t("weightReceived") : `${t("quantity")} ${unit}`}>
+            <Input name="qty" type="number" min="0.001" step="0.001" required inputMode="decimal" key={type} />
+          </Field>
+          {type === "raw" && showCost && (
+            <Field label={t("pricePerKg")}><Input name="cost_per_kg" type="number" min="0" step="0.01" inputMode="decimal" data-raw-cost /></Field>
+          )}
+          <Field label={tc("notes")} className={type === "raw" && showCost ? "sm:col-span-2" : ""}><Input name="notes" /></Field>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">

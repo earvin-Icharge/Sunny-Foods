@@ -26,6 +26,11 @@ const VBM = material("VB-M"), VBL = material("VB-L"), BOX = material("BOX"), LBL
 if (![RIB, CHUCK, VBM, VBL, BOX, LBL, FRZ].every((x) => /^[0-9a-f-]{36}$/.test(x))) throw new Error("A product or packaging material this test uses is missing on this local copy.");
 if (one(`select count(*) from app.product_packaging where product_id = '${RIB}' and deleted_at is null`) !== "3")
   throw new Error("Rib Eye must have its packaging recipe of 3 materials on this local copy.");
+// Since 0.13.0 a product's recipe has two parts; an order uses only the part "when an order is packed" (stage 'order').
+// This test is about order packaging, so it puts the two products' recipes in that part (t56 tests the other part).
+one(`update app.product_packaging set stage = 'order' where product_id in ('${RIB}', '${CHUCK}') and deleted_at is null`);
+if (one(`select count(*) from app.product_packaging where product_id = '${RIB}' and stage = 'order' and deleted_at is null`) !== "3")
+  throw new Error("Rib Eye's packaging recipe could not be moved to the order part on this local copy.");
 if (one(`select status from app.customers where id = '${CUSTOMER}' and deleted_at is null`) !== "approved") throw new Error("The TEST customer is not approved on this local copy.");
 if (one(`select count(*) from app.packaging_changes where customer_id = '${CUSTOMER}' and deleted_at is null`) !== "0")
   throw new Error("The TEST customer already has packaging changes: start a fresh local copy (run-all.sh runs t55 once).");

@@ -63,5 +63,10 @@
   "photosTitle": "Mga litrato ng produkto", "photosHelp": "Ang litratong may markang \"Ginagamit\" ang nakikita ng mga customer at staff. Nakatabi rito ang mga naunang litrato, kaya puwede kang bumalik sa isa anumang oras.",
   "photoInUse": "Ginagamit", "photoUse": "Gamitin ang litratong ito", "photoAdd": "Magdagdag ng litrato", "photoAddHelp": "JPG, PNG o WebP, hanggang {mb} MB. Agad na gagamitin ang bagong litrato; nakatabi pa rin ang mga nauna.",
   "photoSending": "Ipinapadala ang litrato…", "photoAdded": "Naidagdag ang litrato. Ito na ang ginagamit.", "photoChanged": "Napalitan ang litrato.", "photoSendFailed": "Hindi naipadala ang litrato. Tingnan ang koneksyon at subukan ulit.", "photosNone": "Wala pang naka-save na litrato.",
-  "categoryVatHint": "Default na uri ng VAT para sa mga bagong produkto sa kategoryang ito. Kanya-kanyang VAT type ang bawat produkto."
+  "categoryVatHint": "Default na uri ng VAT para sa mga bagong produkto sa kategoryang ito. Kanya-kanyang VAT type ang bawat produkto.",
+  "rawItems": "Hilaw na karne at sauce", "addRaw": "Magdagdag ng hilaw na item", "noRaw": "Wala pang hilaw na karne o sauce.",
+  "rawKind": "Uri", "kindMeat": "Karne", "kindSauce": "Sauce",
+  "lowStockKg": "Antas ng alerto (kg)", "cutFrom": "Galing sa (hilaw na karne o sauce)", "cutFromNone": "Hindi pa nakatakda",
+  "cutFromHint": "Kailangan para magawa ang produktong ito sa Mag-pack ng karne.", "stagePack": "Kapag pina-pack ang karne", "stagePackHelp": "Ginagamit sa Mag-pack ng karne sa bawat pack na nagawa (halimbawa vacuum bag, label, sticker). Ibabawas sa stock kapag nagawa ang mga pack.",
+  "stageOrder": "Kapag pina-pack ang order", "stageOrderHelp": "Ginagamit kapag pina-pack ang order ng customer (halimbawa karton, ice pack). Ibabawas sa stock sa Markahang Na-pack.", "noStageLines": "Wala pa rito."
 }

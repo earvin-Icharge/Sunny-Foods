@@ -29,6 +29,8 @@ export const saveProduct = keyedAction(async function saveProduct(id: string | n
     if (u.perms.fields.cost === "on" && fd.has("cost")) row.cost = num(fd, "cost");
     if (photoPath) row.photo_path = photoPath;
     if (packPath) row.packing_photo_path = packPath;
+    // "Cut from" (0.13.0): which raw meat or sauce Pack meat makes this product from
+    if (fd.has("raw_item_id")) row.raw_item_id = str(fd, "raw_item_id");
     if (id) {
       await tx`update app.products set ${tx(row)} where id = ${id}`;
       return id;
@@ -105,12 +107,14 @@ export const setArchived = keyedAction(async function setArchived(id: string, ar
 });
 
 /** Packaging recipe line (materials per 1 unit sold). */
-export const saveRecipeLine = keyedAction(async function saveRecipeLine(productId: string, materialId: string, qtyPerUnit: number) {
+// stage (0.13.0): "pack" = used at Pack meat, "order" = used when an order is packed. A material is in one part only.
+export const saveRecipeLine = keyedAction(async function saveRecipeLine(productId: string, materialId: string, qtyPerUnit: number, stage: "pack" | "order") {
   return runAction({ area: "internal", module: "products", level: 3, revalidate: [`/staff/products/${productId}`] }, async (tx) => {
     if (!(qtyPerUnit > 0)) throw new UserError("Quantity must be more than 0.");
+    if (stage !== "pack" && stage !== "order") throw new UserError("Invalid kind.");
     const [ex] = await tx`select id from app.product_packaging where product_id = ${productId} and material_id = ${materialId} and deleted_at is null`;
-    if (ex) await tx`update app.product_packaging set qty_per_unit = ${qtyPerUnit} where id = ${ex.id as string}`;
-    else await tx`insert into app.product_packaging (product_id, material_id, qty_per_unit) values (${productId}, ${materialId}, ${qtyPerUnit})`;
+    if (ex) await tx`update app.product_packaging set qty_per_unit = ${qtyPerUnit}, stage = ${stage} where id = ${ex.id as string}`;
+    else await tx`insert into app.product_packaging (product_id, material_id, qty_per_unit, stage) values (${productId}, ${materialId}, ${qtyPerUnit}, ${stage})`;
     return null;
   });
 });
@@ -134,6 +138,23 @@ export const saveMaterial = keyedAction(async function saveMaterial(id: string |
     if (photo && photo.size > 0) row.photo_path = await uploadFile(photo, "materials", { public: true });
     if (id) { await tx`update app.packaging_materials set ${tx(row)} where id = ${id}`; return id; }
     const [r] = await tx`insert into app.packaging_materials ${tx(row)} returning id`;
+    return String(r.id);
+  });
+});
+
+/** Raw meat and sauce (0.13.0): stocked in kg, cut into packs in Pack meat. */
+export const saveRawItem = keyedAction(async function saveRawItem(id: string | null, fd: FormData) {
+  return runAction({ area: "internal", module: "products", level: id ? 3 : 2, revalidate: ["/staff/products/raw"] }, async (tx) => {
+    const kind = str(fd, "kind") ?? "meat";
+    const storage = str(fd, "storage") ?? "frozen";
+    const row: Record<string, unknown> = {
+      code: str(fd, "code"), name: str(fd, "name"), name_zh_hans: str(fd, "name_zh_hans"), name_zh_hant: str(fd, "name_zh_hant"),
+      name_tl: str(fd, "name_tl"), kind, storage, low_stock_level: num(fd, "low_stock_level") ?? 0, active: fd.get("active") !== "off",
+    };
+    if (!row.code || !row.name) throw new UserError("Code and name are required.");
+    if (!["meat", "sauce"].includes(kind) || !["frozen", "chilled", "room"].includes(storage)) throw new UserError("Invalid kind.");
+    if (id) { await tx`update app.raw_items set ${tx(row)} where id = ${id}`; return id; }
+    const [r] = await tx`insert into app.raw_items ${tx(row)} returning id`;
     return String(r.id);
   });
 });

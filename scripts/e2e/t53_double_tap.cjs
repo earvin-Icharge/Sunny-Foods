@@ -29,7 +29,7 @@ const one = (r, what) => ok(r.saves === 1, `${what}: the double tap sent the sav
   const browser = await chromium.launch();
   const errors = [];
   try {
-    as(OWNER, `select app.stock_in('product', '${RIB}', 'T53', current_date, current_date + 10, 'freezer_1', 20)`);
+    as(OWNER, `select test_support.stock_packs('${RIB}', 'T53', current_date, current_date + 10, 'freezer_1', 20)`);
     const day = db("select app.earliest_delivery_date()::text");
 
     // ---------------- A. customer, order app ----------------

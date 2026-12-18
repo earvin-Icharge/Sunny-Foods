@@ -52,9 +52,9 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, name), fullP
     // ---------------- set-up: prices (a sauce has a price, so "free" is really tested), stock, a customer's order ----------------
     db(`update app.products set default_price = 1000 where id = '${RIB}'`);
     db(`update app.products set default_price = 50 where id in ('${BP}','${MU}','${BBQ}')`);
-    as(OWNER, `select app.stock_in('product', '${RIB}', 'T48', current_date, current_date + 10, 'freezer_1', 20)`);
-    as(OWNER, `select app.stock_in('product', '${BP}', 'T48S', current_date, current_date + 90, 'freezer_1', 10)`);
-    as(OWNER, `select app.stock_in('product', '${MU}', 'T48S', current_date, current_date + 90, 'freezer_1', 5)`);
+    as(OWNER, `select test_support.stock_packs('${RIB}', 'T48', current_date, current_date + 10, 'freezer_1', 20)`);
+    as(OWNER, `select test_support.stock_packs('${BP}', 'T48S', current_date, current_date + 90, 'freezer_1', 10)`);
+    as(OWNER, `select test_support.stock_packs('${MU}', 'T48S', current_date, current_date + 90, 'freezer_1', 5)`);
     const placed = JSON.parse(as(CUSTOMER_LOGIN, `select app.place_order(jsonb_build_object('customer_id', '${CUSTOMER}', 'delivery_method', 'pickup',
       'delivery_date', app.earliest_delivery_date()::text, 'payment_method', 'cod', 'items', jsonb_build_array(jsonb_build_object('product_id', '${RIB}', 'qty', 2))))`));
     if (!placed.ok) throw new Error(`The TEST customer's order was not saved: ${JSON.stringify(placed.errors)}`);

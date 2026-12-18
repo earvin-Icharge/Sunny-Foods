@@ -17,5 +17,6 @@
   "c_pending": "待定", "c_earned": "已赚", "c_approved": "已批准", "c_paid": "已付", "c_voided": "已作废", "c_order_no": "订单号",
   "c_paid_amount": "已付", "c_balance": "余额", "c_payment_status": "状态", "c_payment_method": "付款方式", "c_due_date": "到期日",
   "c_delivered": "已送达", "c_type": "类型", "c_name": "名称", "c_unit": "单位", "c_stock_value": "库存价值", "c_date": "日期",
-  "c_item": "品项", "c_reason": "原因", "c_batch_no": "批次", "c_value": "价值"
+  "c_item": "品项", "c_reason": "原因", "c_batch_no": "批次", "c_value": "价值",
+  "type_product": "分装包", "type_material": "包装材料", "type_raw": "原料肉和酱料"
 }

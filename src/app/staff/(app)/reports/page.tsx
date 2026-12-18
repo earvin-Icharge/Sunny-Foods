@@ -63,7 +63,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/staff/re
             <thead><tr>{cols.map((c) => <th key={c} className={isNum(rows[0][c]) ? "text-right" : ""}>{t.has(`c_${c}`) ? t(`c_${c}`) : c}</th>)}</tr></thead>
             <tbody>
               {rows.map((r, i) => (
-                <tr key={i}>{cols.map((c) => <td key={c} className={isNum(r[c]) ? "text-right tabular-nums" : ""}>{cell(c, r[c])}</td>)}</tr>
+                <tr key={i}>{cols.map((c) => <td key={c} className={isNum(r[c]) ? "text-right tabular-nums" : ""}>{c === "type" && t.has(`type_${String(r[c])}`) ? t(`type_${String(r[c])}`) : cell(c, r[c])}</td>)}</tr>
               ))}
             </tbody>
             {Object.keys(totals).length > 0 && (

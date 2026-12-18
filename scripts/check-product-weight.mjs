@@ -29,6 +29,7 @@ const NO_WEIGHT_FILES = {
   "src/app/staff/(app)/customers/page.tsx": "counts discussed prices that wait; names no product",
   "src/app/staff/(app)/pricing/page.tsx": "counts fixed prices per tier; names no product",
   "src/app/staff/(app)/products/categories/page.tsx": "counts the products of a category; names no product",
+  "src/app/staff/(app)/products/raw/page.tsx": "counts the products cut from each raw item; names no product",
 };
 
 const PRODUCT_TABLES = /\bapp\.(products|v_products|order_items|v_order_items)\b/;

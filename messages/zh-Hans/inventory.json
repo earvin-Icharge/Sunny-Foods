@@ -18,5 +18,22 @@
   "newCount": "开始新盘点", "countStarted": "盘点已开始", "noCounts": "暂无盘点。", "differences": "{n} 项差异",
   "count": "盘点", "count_draft": "盘点中", "count_submitted": "等待批准", "count_approved": "已批准", "count_rejected": "已拒绝",
   "system": "系统", "counted": "实盘", "stillMissing": "还有 {n} 项未盘点", "submitCount": "提交盘点", "countSubmitted": "盘点已提交，等待批准",
-  "approveCount": "批准并修正库存", "countApproved": "库存已修正"
+  "approveCount": "批准并修正库存", "countApproved": "库存已修正",
+  "tabPack": "肉品分装", "raw": "原料肉和酱料", "rawShort": "原料",
+  "packedMeat": "已分装的肉和酱料", "kgPacked": "{kg} 公斤", "usedToday": "今日用量",
+  "weightReceived": "收货重量（公斤）", "pricePerKg": "每公斤价格（只有您能看到）", "pricePerKgShort": "每公斤价格",
+  "packsOnlyByPacking": "肉和酱料的成品包只能在“肉品分装”中制作，并同时扣除包装材料。", "packHelp": "从原料批次中取出原料肉或酱料进行分装。保存一次即可：扣除原料公斤数，把成品包作为新批次入库，并扣除包装材料。", "rawBatch": "原料批次",
+  "chooseRawBatch": "选择原料批次…", "kgLeft": "剩余 {kg} 公斤", "noRawBatches": "暂无原料肉或酱料库存。请先通过“入库”添加。",
+  "weightTaken": "取出重量（公斤）", "productToMake": "要制作的产品", "chooseProduct": "选择产品…",
+  "noProductForRaw": "还没有产品使用这个原料。请在产品页面的“原料来源”中选择。", "productNotReady": "此产品需要在产品页面设置每包重量和分装用的包装材料。", "packWeight": "每包重量",
+  "fromProduct": "来自产品设置", "packsMade": "制作包数", "upToFit": "最多可装 {n} 包",
+  "waste": "损耗 / 修整（公斤）", "backToRaw": "退回原料库存", "backToRawHelp": "留在同一原料批次，供下次分装使用。",
+  "packagingUsed": "使用的包装材料（从库存扣除）", "needHave": "需要 {need}，库存 {have}", "shortBy": "缺 {n}",
+  "newBatchNo": "新批次号", "packingDate": "分装日期", "expiryPacks": "成品包到期日",
+  "savePacking": "保存分装", "packingSaved": "分装已保存", "sumPacks": "包",
+  "sumMeat": "公斤已分装", "sumWaste": "公斤损耗", "tooMuch": "成品包和损耗的重量超过了取出重量。",
+  "moreThanLeft": "此原料批次只剩 {kg} 公斤。", "recentRuns": "最近的分装", "noRuns": "暂无分装记录。",
+  "run": "分装", "packs": "包数", "by": "操作人",
+  "kind_packed": "分装", "packRun": "肉品分装 {no}", "packingWaste": "分装损耗",
+  "setPrice": "保存价格", "priceSaved": "价格已保存", "noPrice": "尚未设置价格"
 }

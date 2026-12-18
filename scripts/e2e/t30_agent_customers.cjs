@@ -16,7 +16,7 @@ const TEST_CAFE = "c0000000-0000-0000-0000-0000000000a7";   // a customer the te
 const SKU = "ST-STRIP";
 const PRODUCT = db(`select id from app.products where sku = '${SKU}'`);
 const stockIn = (batch, n) => db(`set role authenticated; select set_config('request.jwt.claims', '{"sub":"${OWNER}"}', false);
-  select app.stock_in('product', '${PRODUCT}', '${batch}', current_date, current_date + 10, 'freezer_1', ${n});`);
+  select test_support.stock_packs('${PRODUCT}', '${batch}', current_date, current_date + 10, 'freezer_1', ${n});`);
 db(`update app.products set default_price = 455 where id = '${PRODUCT}'; update app.app_settings set value = '0' where key = 'min_order_amount';`);
 stockIn("T30-A", 40);
 const available = () => Number(db(`select app.product_stock('${PRODUCT}') - app.product_reserved('${PRODUCT}')`));

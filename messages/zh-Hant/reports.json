@@ -17,5 +17,6 @@
   "c_pending": "待定", "c_earned": "已賺取", "c_approved": "已核准", "c_paid": "已付", "c_voided": "已作廢", "c_order_no": "訂單編號",
   "c_paid_amount": "已付", "c_balance": "餘額", "c_payment_status": "狀態", "c_payment_method": "付款方式", "c_due_date": "到期日",
   "c_delivered": "已送達", "c_type": "類型", "c_name": "名稱", "c_unit": "單位", "c_stock_value": "庫存價值", "c_date": "日期",
-  "c_item": "品項", "c_reason": "原因", "c_batch_no": "批次", "c_value": "價值"
+  "c_item": "品項", "c_reason": "原因", "c_batch_no": "批次", "c_value": "價值",
+  "type_product": "分裝包", "type_material": "包裝材料", "type_raw": "原料肉品與醬料"
 }

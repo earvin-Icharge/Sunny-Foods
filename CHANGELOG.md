@@ -2,6 +2,14 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.13.0 — 2026-12-18
+- Pack meat: a new tab in Stock, for the warehouse, the office and the boss. Choose a raw batch, the weight taken out, the product to make (its pack weight comes from the product) and the number of packs; the screen shows "Up to N packs fit", the waste and what goes "Back to raw stock". The packaging for each pack (for example vacuum bag, label, sticker) is listed with what is in stock, and "Save packing" stays off while any packaging is short. One save takes the meat out of the raw batch, takes the packaging from stock, and makes a new batch of packs with its batch no. and the "Expiry date of the packs" (the warehouse types it in; it has no default). "Recent packing" lists every packing with its packaging.
+- Raw meat and sauce: "Stock in" now takes raw meat and sauce by weight in kg ("Weight received (kg)"), and packaging materials. Packs of meat and sauce are no longer stocked in: they are made in Pack meat, together with their packaging.
+- Price of raw meat: only the boss types and sees the "Price per kg (only you see this)", at Stock in and on the Batches page ("Save price"). The value of raw stock in the reports is shown to the boss only.
+- Stock page: three parts, raw meat and sauce in kg, "Packed meat & sauces" in packs and kg, and packaging with a "Used today" column.
+- Products: the new page "Raw meat & sauce" lists the raw items. On a product, "Cut from (raw meat or sauce)" links it to its raw item, and the packaging recipe has two parts: "When the meat is packed" (used in Pack meat) and "When an order is packed" (used at "Mark Packed", for example a carton box or an ice pack). The existing recipes are now in the first part.
+- Office staff can now also use Pack meat, Stock in and Adjust; large adjustments still wait for the boss.
+
 ## 0.12.0 — 2026-12-18
 - Custom packaging: packaging can now be made to a customer's request, in the staff app, by the boss and office staff. No extra cost: the price does not change.
 - A customer's usual packaging: on a customer's page, the new part "Usual packaging" sets the packaging of a product for this customer (choose a product, then "Change packaging"). Each material has an amount for a number of packs, for example 1 large vacuum bag per pack, or 1 carton box for every 20 packs, and a "How to pack" note. Every new order of this customer uses it. "Back to standard" goes back to the product's own packaging recipe.

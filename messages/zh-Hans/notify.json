@@ -58,5 +58,6 @@
   "pay_released": "薪资已发放：{from} – {to}",
   "pay_released_body": "发放日期：{date}。",
   "price_request": "代理 {agent} 提交了 {customer} 的议定价格（{count}）", "price_request_decided": "{customer} 的议定价格：{approved} 个已批准，{rejected} 个未批准",
-  "packaging_request_order": "{who} 更改了订单 {where} 中 {name} 的包装，等待您批准。", "packaging_request_usual": "{who} 更改了 {where} 的 {name} 常用包装，等待您批准。", "packaging_approved_order": "包装更改已批准：订单 {where} 的 {name}", "packaging_rejected_order": "包装更改未获批准：订单 {where} 的 {name}", "packaging_approved_usual": "常用包装已批准：{where} 的 {name}", "packaging_rejected_usual": "常用包装未获批准：{where} 的 {name}"
+  "packaging_request_order": "{who} 更改了订单 {where} 中 {name} 的包装，等待您批准。", "packaging_request_usual": "{who} 更改了 {where} 的 {name} 常用包装，等待您批准。", "packaging_approved_order": "包装更改已批准：订单 {where} 的 {name}", "packaging_rejected_order": "包装更改未获批准：订单 {where} 的 {name}", "packaging_approved_usual": "常用包装已批准：{where} 的 {name}", "packaging_rejected_usual": "常用包装未获批准：{where} 的 {name}",
+  "low_stock_raw": "原料库存不足：{name}"
 }

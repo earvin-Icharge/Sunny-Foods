@@ -38,5 +38,6 @@
   "deletionWarning": "Kapag inaprubahan, buburahin ang pangalan, contact at address ng taong ito at idi-disable ang login niya. Hindi na ito maibabalik.",
   "downloadCopy": "I-download ang kopya", "typeNameToDelete": "I-type ang pangalan ng tao para kumpirmahin",
   "approveDeletion": "Aprubahan ang pagbura", "approveCopy": "Ihanda ang kopya", "reject": "Tanggihan",
-  "consents": "Mga privacy consent", "person": "Tao", "policyVersion": "Version ng policy", "when": "Kailan"
+  "consents": "Mga privacy consent", "person": "Tao", "policyVersion": "Version ng policy", "when": "Kailan",
+  "newTempPassword": "Bagong pansamantalang password", "newTempPasswordConfirm": "Gagawa ng bagong pansamantalang password para sa login na ito? Hindi na gagana ang lumang password."
 }

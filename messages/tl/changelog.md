@@ -1,3 +1,6 @@
+## 0.13.4 — 2026-12-18
+- Settings > Mga user at team: puwede na ngayong bigyan ng boss ang isang staff login ng "Bagong pansamantalang password" sa page ng taong iyon, gaya ng sa mga agent. Isang beses lang lalabas ang bagong password sa screen niya; hindi na gagana ang luma, at kailangang pumili ng bagong password ang tao sa susunod na login. Gamitin ito para sa mga login na walang mailbox ang address (halimbawa ang mga warehouse login). Hindi ito lumalabas sa sariling login ng boss o sa ibang boss login: gamitin doon ang "Magpadala ng password reset".
+
 ## 0.13.3 — 2026-12-18
 - Mga produkto (staff app): ang mga produktong may parehong pangalan pero magkaiba ang timbang ay nasa iisang card na ngayon, na may iisang larawan at "2 laki". May sariling linya ang bawat laki (timbang, presyo, stock, VAT); pindutin ang linya para buksan ang laking iyon. Sa page ng produkto, ang "Mga laki" sa itaas ay nagpapalit ng laki sa iisang window. May sariling presyo, stock at larawan pa rin ang bawat laki.
 

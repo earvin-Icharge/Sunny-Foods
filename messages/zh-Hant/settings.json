@@ -38,5 +38,6 @@
   "deletionWarning": "核准後會清空此人的姓名、聯絡資料和地址，並停用其登入帳號。此操作無法復原。",
   "downloadCopy": "下載副本", "typeNameToDelete": "輸入此人的姓名以確認",
   "approveDeletion": "核准刪除", "approveCopy": "準備副本", "reject": "拒絕",
-  "consents": "隱私同意紀錄", "person": "人員", "policyVersion": "政策版本", "when": "時間"
+  "consents": "隱私同意紀錄", "person": "人員", "policyVersion": "政策版本", "when": "時間",
+  "newTempPassword": "新的臨時密碼", "newTempPasswordConfirm": "要為這個賬戶產生新的臨時密碼嗎？舊密碼將無法再使用。"
 }

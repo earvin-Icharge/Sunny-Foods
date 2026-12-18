@@ -2,6 +2,9 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.13.4 — 2026-12-18
+- Settings > Users & teams: the boss can now give a staff login a "New temporary password" on that person's page, as for agents. The new password shows once on his screen; the old one stops working, and the person must choose a new password at the next login. Use it for logins whose address has no mailbox (for example the warehouse logins). It is not shown on the boss's own login or on another boss login: those use "Send password reset".
+
 ## 0.13.3 — 2026-12-18
 - Products (staff app): products with the same name in different weights now share one card with one picture and "2 sizes". Each size has its own line (weight, price, stock, VAT); tap a line to open that size. On a product's page, "Sizes" at the top switches between the sizes in the same window. Each size keeps its own price, stock and photo.
 

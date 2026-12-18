@@ -890,6 +890,16 @@ Lessons review done: 2026-12-18 (0.13.1), 1 new lesson (L-059) with 2 test notes
 - Earvin checked it on his computer, 2026-12-18: "Products page OK".
 - Lessons review done: 2026-12-18 (0.13.3), 1 new lesson (L-060) with 1 note, 1 note on X-006.
 
+## New temporary password for staff logins, 2026-12-18 (v0.13.4, no database change; Earvin: "Give me 2 account username and password for warehousing account. We run out of emails" → "Add the button")
+- Why: staff logins must end in @sunnyfoods.com.ph, but the address needs no mailbox (a login is made with no email sent). Warehouse logins with a made-up address (warehouse1@ / warehouse2@sunnyfoods.com.ph) could not get "Send password reset"; agents already had "New temporary password" (L-043).
+- What it does: Settings > Users & teams > a staff person's page has "New temporary password" (app's own question box). The new password (easy-to-read form) shows once; the old one stops working; the person must set a new password at the next login.
+- Who: only an Owner (checked on the server and on the page); never on his own login or another Owner's login (they use "Send password reset"); never during View as; staff logins only. Stricter than the agent button on purpose: Master Control holds Settings access, and a new password would let its holder log in as HR or the boss.
+- Places that make or reset a password (listed): Add staff account (has it, shown once), staff user page (added), agent page (has it), customer login creation (has it, unchanged).
+- Watched to fail: t59 on the old page (see the run notes below).
+- Checks: scripts/e2e/t59_new_staff_password.cjs (cancel changes nothing, password form, must set a new password, warehouse sent to "set a new password" also when typing another address, no button on the Owner's own login, none for Master Control, 360 px picture with the password hidden).
+- Roles: Owner sees and uses it; Master Control does not; the warehouse person is forced to set a new password.
+- Platforms: web and the Android apps. Website only, the apps update by themselves (no new APK).
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|

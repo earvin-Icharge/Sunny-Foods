@@ -280,5 +280,7 @@
   "Enter the packs made (1 or more).": "Ilagay ang mga pack na nagawa (1 o higit pa).", "The waste cannot be below 0.": "Hindi puwedeng mas mababa sa 0 ang sayang.", "The packs and the waste weigh more than the weight taken out.": "Mas mabigat ang mga pack at ang sayang kaysa sa timbang na kinuha.",
   "Only % kg is left in this raw batch.": "% kg na lang ang natitira sa hilaw na batch na ito.", "Enter the expiry date of the packs.": "Ilagay ang expiry date ng mga pack.", "The expiry date cannot be before the packing date.": "Hindi puwedeng mas maaga ang expiry date kaysa sa petsa ng pag-pack.",
   "Not enough packaging in stock: %.": "Kulang ang packaging sa stock: %.",
-  "Enter whole packs (1 or more).": "Maglagay ng buong bilang ng pack (1 o higit pa)."
+  "Enter whole packs (1 or more).": "Maglagay ng buong bilang ng pack (1 o higit pa).",
+  "Only the Owner can make a new temporary password.": "Ang Owner lang ang makakagawa ng bagong pansamantalang password.", "Use Send password reset for your own login.": "Gamitin ang Magpadala ng password reset para sa sarili mong login.", "Use Send password reset for an Owner's login.": "Gamitin ang Magpadala ng password reset para sa login ng Owner.",
+  "This login is not a staff login.": "Hindi ito staff login."
 }

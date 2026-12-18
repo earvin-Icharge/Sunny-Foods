@@ -38,5 +38,6 @@
   "deletionWarning": "Approving blanks this person's name, contact and address and disables their login. This cannot be undone.",
   "downloadCopy": "Download copy", "typeNameToDelete": "Type the person's name to confirm",
   "approveDeletion": "Approve deletion", "approveCopy": "Prepare copy", "reject": "Reject",
-  "consents": "Privacy consents", "person": "Person", "policyVersion": "Policy version", "when": "When"
+  "consents": "Privacy consents", "person": "Person", "policyVersion": "Policy version", "when": "When",
+  "newTempPassword": "New temporary password", "newTempPasswordConfirm": "Make a new temporary password for this login? The old password stops working."
 }

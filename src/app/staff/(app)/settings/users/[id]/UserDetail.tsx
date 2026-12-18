@@ -1,10 +1,11 @@
 "use client";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { LEVELS } from "@/lib/perms";
-import { resetOverrides, sendPasswordReset, setFieldOverride, setModuleOverride, setUserActive, updateUser } from "../actions";
+import { newStaffPassword, resetOverrides, sendPasswordReset, setFieldOverride, setModuleOverride, setUserActive, updateUser } from "../actions";
 import { startViewAs } from "../../master-control/actions";
 import { send } from "@/lib/send";
 
@@ -28,17 +29,34 @@ export function UserProfileForm({ id, profile, roles, teams, canEdit }: {
   );
 }
 
-export function UserButtons({ id, active, canViewAs }: { id: string; active: boolean; canViewAs: boolean }) {
+export function UserButtons({ id, active, canViewAs, canNewPassword }: { id: string; active: boolean; canViewAs: boolean; canNewPassword: boolean }) {
   const t = useTranslations("settings");
   const { run, pending } = useAction();
   return (
     <>
       {canViewAs && <form action={startViewAs.bind(null, id)}><button className="btn-secondary btn-sm">👁 {t("viewAs")}</button></form>}
       <button className="btn-secondary btn-sm" disabled={pending} onClick={() => run(() => send(sendPasswordReset, id), { success: t("resetSent"), refresh: false })}>{t("sendReset")}</button>
+      {canNewPassword && <NewStaffPasswordButton id={id} />}
       <ConfirmButton testId="deactivate" className={`btn-sm ${active ? "btn-secondary text-st-problem" : "btn-primary"}`} disabled={pending}
         skip={!active} message={t("deactivateConfirm")} onConfirm={() => run(() => send(setUserActive, id, !active))}>{active ? t("deactivate") : t("reactivate")}</ConfirmButton>
     </>
   );
+}
+
+/** Owner: a new temporary password for a staff login, shown once here (Earvin, 2026-12-18: warehouse logins with a
+ *  made-up address get no reset email). Same as the agent page's button (t33). */
+function NewStaffPasswordButton({ id }: { id: string }) {
+  const t = useTranslations("settings");
+  const { run, pending } = useAction();
+  const [cred, setCred] = useState<{ email: string; password: string } | null>(null);
+  if (cred) return (
+    <div data-new-password className="w-full rounded-xl bg-cream p-3 text-sm">
+      <b>{t("newTempPassword")}</b><br />{t("tempPasswordHelp")}
+      <div className="mt-2 break-all font-mono text-lg">{cred.email}<br /><span data-temp-password>{cred.password}</span></div>
+    </div>
+  );
+  return <ConfirmButton testId="new-password" className="btn-secondary btn-sm" disabled={pending} message={t("newTempPasswordConfirm")}
+    onConfirm={() => run(() => send(newStaffPassword, id), { onDone: setCred, refresh: false })}>{t("newTempPassword")}</ConfirmButton>;
 }
 
 const AGENT_CHOICES: Record<string, string[]> = {

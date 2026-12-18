@@ -42,7 +42,8 @@ export default async function UserPage({ params }: PageProps<"/staff/settings/us
   return (
     <>
       <PageHeader title={String(p.full_name || p.email)} subtitle={`${roleName(p.role_key, p.role_name)} · ${p.email ?? ""}${p.active ? "" : " · " + t("inactive")}`} back={`/staff/settings/users?area=${p.area}`}
-        actions={can(user.perms, "settings", 3) && <UserButtons id={id} active={Boolean(p.active)} canViewAs={can(user.perms, "settings", 5) && id !== user.realUserId && Boolean(p.active)} />} />
+        actions={can(user.perms, "settings", 3) && <UserButtons id={id} active={Boolean(p.active)} canViewAs={can(user.perms, "settings", 5) && id !== user.realUserId && Boolean(p.active)}
+          canNewPassword={user.roleKey === "owner" && !user.viewAs && !isOwner && id !== user.realUserId && p.area === "internal"} />} />
       <UserProfileForm id={id} canEdit={can(user.perms, "settings", 3)} profile={{ full_name: String(p.full_name ?? ""), phone: String(p.phone ?? ""), role_key: String(p.role_key), team_id: String(p.team_id ?? "") }}
         roles={d.roles.filter((r) => user.roleKey === "owner" || (r.key !== "owner" && (r.key !== "hr" || r.key === p.role_key))).map((r) => ({ key: String(r.key), name: roleName(r.key, r.name) }))}
         teams={d.teams.map((x) => ({ id: String(x.id), name: String(x.name) }))} />

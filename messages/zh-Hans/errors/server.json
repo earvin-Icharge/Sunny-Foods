@@ -280,5 +280,7 @@
   "Enter the packs made (1 or more).": "请输入制作包数（1 或以上）。", "The waste cannot be below 0.": "损耗不能低于 0。", "The packs and the waste weigh more than the weight taken out.": "成品包和损耗的重量超过了取出重量。",
   "Only % kg is left in this raw batch.": "此原料批次只剩 % 公斤。", "Enter the expiry date of the packs.": "请输入成品包的到期日。", "The expiry date cannot be before the packing date.": "到期日不能早于分装日期。",
   "Not enough packaging in stock: %.": "包装材料库存不足：%。",
-  "Enter whole packs (1 or more).": "请输入整包数（1 或以上）。"
+  "Enter whole packs (1 or more).": "请输入整包数（1 或以上）。",
+  "Only the Owner can make a new temporary password.": "只有老板可以生成新的临时密码。", "Use Send password reset for your own login.": "您自己的账户请使用“发送密码重置”。", "Use Send password reset for an Owner's login.": "老板账户请使用“发送密码重置”。",
+  "This login is not a staff login.": "这不是员工账户。"
 }

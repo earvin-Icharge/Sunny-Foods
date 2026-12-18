@@ -62,6 +62,25 @@ export const setUserActive = keyedAction(async function setUserActive(id: string
   });
 });
 
+/** Owner only: a new temporary password for a staff login (the old one stops working), shown once on his screen; the
+ *  person must set a new password at the next login. For staff logins with a made-up address, which get no reset
+ *  email (Earvin, 2026-12-18). Never for an Owner's login or one's own (both use "Send password reset"). */
+export const newStaffPassword = keyedAction(async function newStaffPassword(id: string) {
+  return runAction({ area: "internal", module: "settings", level: 3, revalidate: [`/staff/settings/users/${id}`], noKey: "the answer holds a one-time password, which must never be stored; a second send only makes another password, never a second row" }, async (tx, u) => {
+    if (u.roleKey !== "owner") throw new UserError("Only the Owner can make a new temporary password.");
+    if (id === u.realUserId) throw new UserError("Use Send password reset for your own login.");
+    const [p] = await tx`select p.email, p.role_key, r.area from app.profiles p join app.roles r on r.key = p.role_key where p.id = ${id}`;
+    if (!p) throw new UserError("User not found.");
+    if (p.area !== "internal") throw new UserError("This login is not a staff login.");
+    if (p.role_key === "owner") throw new UserError("Use Send password reset for an Owner's login.");
+    await tx`update app.profiles set must_change_password = true where id = ${id}`;
+    const password = tempPassword();
+    const { error } = await supabaseAdmin().auth.admin.updateUserById(id, { password });
+    if (error) throw new UserError("Could not set the new password: " + error.message);
+    return { email: String(p.email), password };
+  });
+});
+
 export const sendPasswordReset = keyedAction(async function sendPasswordReset(id: string) {
   return runAction({ area: "internal", module: "settings", level: 3 }, async (tx) => {
     const [p] = await tx`select email from app.profiles where id = ${id}`;

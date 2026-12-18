@@ -38,5 +38,6 @@
   "deletionWarning": "批准后会清空此人的姓名、联系方式和地址，并停用其登录账号。此操作无法撤销。",
   "downloadCopy": "下载副本", "typeNameToDelete": "输入此人的姓名以确认",
   "approveDeletion": "批准删除", "approveCopy": "准备副本", "reject": "拒绝",
-  "consents": "隐私同意记录", "person": "人员", "policyVersion": "政策版本", "when": "时间"
+  "consents": "隐私同意记录", "person": "人员", "policyVersion": "政策版本", "when": "时间",
+  "newTempPassword": "新的临时密码", "newTempPasswordConfirm": "要为这个账户生成新的临时密码吗？旧密码将无法再使用。"
 }

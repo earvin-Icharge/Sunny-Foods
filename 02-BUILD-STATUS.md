@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-18 · build v0.13.1 · branch `build/v1`
+Last updated: 2026-12-18 · build v0.13.2 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -824,6 +824,38 @@ Lessons review done: 2026-12-18 (0.13.0), 2 new lessons (L-057, L-058), 1 repeat
 - A first real stock in of ready packs on the real system.
 
 Lessons review done: 2026-12-18 (0.13.1), 1 new lesson (L-059) with 2 test notes (smoke.sql set-up read before login; a picture taken while buttons faded).
+
+## Sizes of one product on one shop card, 2026-12-18 (v0.13.2, no database change; asked by Earvin: "For duplicate product but difference weight only should be combined and choice of whether 500 grams or 1 kg should be in the same window since the picture is the same.")
+
+**Answers (Earvin, 2026-12-18)**
+- Same name = one product in several sizes (capitals and extra spaces aside); nothing to set up.
+- All shop screens: customer shop, shop before login, agent New order and agent Products. Staff order forms, stock, packing and reports keep one line per size.
+- The smallest size is chosen when the window opens; the card shows "From ₱…" (the lowest price) when the prices differ.
+
+**What it does**
+- One card per name: the smallest size's picture, "N sizes" on the picture, "Pack · 500 g / 1 kg", "From ₱300.00", the best stock badge of the sizes, the cart count of all sizes. Agent cards list the stock of each size.
+- The window: "Choose a size" buttons (weight, price, "Out of stock"); the price, stock, regular price and Add to cart follow the chosen size.
+- Each size stays its own product: price, stock, code, cart line, order line, packing, reports unchanged.
+- Real products today: only Wagyu-Style Cubes (500 g, 1 kg) share a name. "Yakiniku sliced" and "Beef YAKINIKU SLAB" have different names, so they keep their own cards.
+
+**Places**
+| Place | State |
+|---|---|
+| CatalogView (customer shop, shop before login, agent New order, agent Products) | changed |
+| Cart / checkout lines | not needed: one line per size, with its weight |
+| Staff order forms, packing, stock, reports, receipts | not needed (Earvin's answer: one line per size) |
+| Database | not needed (no change) |
+| Texts | portal.json ×4: fromPrice, chooseSize, sizesCount |
+
+**Watched to fail**
+- t58 on the old shop screen: 6 FAIL ("one card for both sizes", …); on the new: ALL PASS (31 checks).
+
+**Checks, 2026-12-18**
+- Full browser run on a fresh copy: all 57 older tests passed (760 checks, 0 fail; t37 "No English left"). The new t58 stopped at its own set-up (test fault, L-042 note); fixed and run again on the same copy: ALL PASS.
+- 360 px pictures looked at: the card (t58_p1) and the window with both sizes (t58_p2).
+- `npx tsc --noEmit`; `npm run lint`; `npm run build` passes (its one warning is the old What's new one). No secret in the changes.
+- Roles: customer, visitor and agent see one card (t58); staff screens unchanged.
+- Platforms: web and the Android apps. Website only, the apps update by themselves (no new APK).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

@@ -28,9 +28,6 @@ db(`insert into app.products (sku, name, name_zh_hans, name_zh_hant, name_tl, ca
   where p.sku = 'ST-RIBEYE' and p.deleted_at is null`);
 const S_ID = idOf(SMALL), B_ID = idOf(BIG);
 if (!/^[0-9a-f-]{36}$/.test(S_ID) || !/^[0-9a-f-]{36}$/.test(B_ID)) throw new Error("The two test products were not made.");
-const expiry = db(`select ((now() at time zone 'Asia/Manila')::date + 60)::text`);
-sqlAs(owner, `select app.stock_in('product', '${B_ID}', 'T58-B-${RUNID}', null, '${expiry}', null, 6)`);
-if (db(`select coalesce(sum(qty), 0) from app.v_batch_stock where product_id = '${B_ID}'`) !== "6") throw new Error("The 1 kg test stock did not come in.");
 const inCart = (pid) => Number(db(`select coalesce(sum(qty), 0) from app.cart_items where profile_id = '${customerProfile}' and product_id = '${pid}' and deleted_at is null`));
 
 async function oneCard(page, who) {
@@ -47,6 +44,11 @@ async function oneCard(page, who) {
   const browser = await chromium.launch();
   const errors = [];
   try {
+    // set-up: only the 1 kg is stocked (the database answers quantities as "6.000": compare numbers, not text)
+    const expiry = db(`select ((now() at time zone 'Asia/Manila')::date + 60)::text`);
+    sqlAs(owner, `select app.stock_in('product', '${B_ID}', 'T58-B-${RUNID}', null, '${expiry}', null, 6)`);
+    if (Number(db(`select coalesce(sum(qty), 0) from app.v_batch_stock where product_id = '${B_ID}'`)) !== 6) throw new Error("The 1 kg test stock did not come in.");
+
     // ---------------- A. the customer's shop ----------------
     const cu = await (await newContext(browser)).newPage();
     cu.on("pageerror", (e) => errors.push(`customer: ${e}`));

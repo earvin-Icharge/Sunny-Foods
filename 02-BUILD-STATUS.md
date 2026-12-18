@@ -760,6 +760,19 @@ All other places were already switched off while they save. The browser run on t
 - No secret in the changes (scanned).
 - Before going live, the real database was read: 0 batches, 0 stock movements, office inventory access 1, 33 recipe lines; the 11 functions that 0046 replaces had the same fingerprint as on the tested copy loaded up to 0045.
 
+**Put live 2026-12-18, back to back**
+- Migration 0046 applied to the real database ("pack_meat"), then the pages pushed (commit 89802bb); `scripts/wait-live.sh` "LIVE (try 3): commit 89802bb"; Vercel deployment READY.
+- Read back from the real database: all 14 new or changed functions have the same fingerprint as the tested copy; row security on for the 3 new tables (raw_items, raw_batch_costs, pack_runs) with their policies; logins can only read stock movements, pack runs and raw prices (writes go through the functions); office inventory access 3; the 33 recipe lines are in the "When the meat is packed" part.
+- Error logs read after release: Vercel runtime errors (last hour) none; database log only normal lines (no ERROR).
+- Website only plus a database change; the Android app updates by itself, no new APK.
+
+**Not checked**
+- On a real phone and in the Android app (X-004).
+- The first real packing run on the real system (no raw meat stocked yet).
+- Excel column names of the reports stay in English, as before.
+
+Lessons review done: 2026-12-18 (0.13.0), 2 new lessons (L-057, L-058), 1 repeat with Top Rule and guard (X-006 x2: scripts/add-message-keys.py), 2 repeats/notes (L-047 repeat 5, L-051 note).
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|

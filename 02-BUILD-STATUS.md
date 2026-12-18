@@ -856,6 +856,9 @@ Lessons review done: 2026-12-18 (0.13.1), 1 new lesson (L-059) with 2 test notes
 - `npx tsc --noEmit`; `npm run lint`; `npm run build` passes (its one warning is the old What's new one). No secret in the changes.
 - Roles: customer, visitor and agent see one card (t58); staff screens unchanged.
 - Platforms: web and the Android apps. Website only, the apps update by themselves (no new APK).
+- Put live 2026-12-18: commit 25a221f on the test address (wait-live "LIVE"). Error logs read after release: Vercel no runtime errors; Postgres 761 LOG, no ERROR.
+- Not checked: a real phone and the Android app.
+- Lessons review done: 2026-12-18 (0.13.2), 0 new lessons, 3 notes (L-027 column typed from memory, caught by try-sql.sh; L-027 a log query typed instead of copied, refused, nothing changed; L-042 t58 set-up compared "6.000" as text).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

@@ -14,6 +14,13 @@ MODE="read only"; if [ "${1:-}" = "--change" ]; then MODE="read write"; shift; f
 Q="${1:?Give the query, or a .sql file}"
 HOST="${SF_TEST_PGHOST:-/var/lib/postgresql/sf}"; PORT="${SF_TEST_PGPORT:-54329}"; DB="${SF_TEST_DB:-sf_test}"
 if [ -f "$Q" ]; then Q="$(cat "$Q")"; fi
+# Guard (lesson L-032 note, repeated 2026-12-18): after the cloud machine restarts the local database is stopped.
+# Start it here (same command as the session notes), then check again; a stale lock file from the restart is removed.
+if ! psql -h "$HOST" -p "$PORT" -U postgres -d "$DB" -Atc "select 1" >/dev/null 2>&1 && [ -d "$HOST/data" ]; then
+  echo "try-sql: the local database was stopped; starting it."
+  rm -f "$HOST/data/postmaster.pid"
+  su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D $HOST/data -o '-k $HOST -p $PORT' -l $HOST/log.txt -w start" >/dev/null 2>&1 || true
+fi
 if ! psql -h "$HOST" -p "$PORT" -U postgres -d "$DB" -Atc "select 1" >/dev/null 2>&1; then
   echo "TRY-SQL FAILED: the local test database ($DB) does not answer. Start it and run ./supabase/tests/load.sh first."
   exit 1

@@ -4,5 +4,6 @@
   "pendingCustomers": "New customer sign-ups", "pendingProofs": "Payment proofs to check", "pendingDeletes": "Delete requests",
   "flaggedDiscounts": "Manual discounts to review", "lowStock": "Low stock", "expiring": "Batches expiring soon", "overdue": "Overdue payments",
   "allGood": "Nothing here — all good.", "low": "Low", "seeBatches": "See all batches",
-  "pendingPrices": "Discussed prices to approve"
+  "pendingPrices": "Discussed prices to approve",
+  "pendingPackaging": "Packaging changes to approve"
 }

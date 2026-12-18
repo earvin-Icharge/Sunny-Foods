@@ -2720,6 +2720,256 @@ end $$;
 rollback;
 select 'save keys OK' as result;
 
+-- =====================================================================
+-- 0045 Custom packaging (0.12.0): a customer's usual packaging and a change on one order.
+--   Users: 01 Owner (the boss), 02 Office, 03 Warehouse, 30 customer login of Flow Cafe, 07 agent Maria.
+--   Rules (Earvin, 2026-12-18): the boss and office staff change it; office changes wait for the boss, who
+--   approves or rejects; while one waits the order is not packed; Start packing copies the packaging onto the
+--   order and Mark Packed takes the stock from that copy. Counts are compared before and after (lesson L-047).
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+update app.app_settings set value = '0' where key = 'min_order_amount';
+do $$ begin
+  assert (select status = 'approved' and deleted_at is null from app.customers where id = 'c0000000-0000-0000-0000-000000000030'),
+    'set-up: the test customer must be approved';
+  assert (select level = 4 from app.role_permissions where role_key = 'office' and module = 'orders' and deleted_at is null)
+     and (select level = 4 from app.role_permissions where role_key = 'office' and module = 'customers' and deleted_at is null),
+    'set-up: Office must be at level 4 for orders and customers (changes wait for the boss)';
+  assert (select level = 3 from app.role_permissions where role_key = 'warehouse' and module = 'packing' and deleted_at is null),
+    'set-up: Warehouse must pack (packing level 3)';
+  assert (select count(*) = 3 from app.product_packaging pp join app.products p on p.id = pp.product_id
+          where p.sku = 'ST-RIBEYE' and pp.deleted_at is null), 'set-up: ST-RIBEYE has a recipe of 3 materials';
+  assert not has_function_privilege('authenticated', 'app.packaging_for(uuid, uuid, uuid)', 'execute'), 'the inner look-up cannot be called by a logged-in person';
+  assert not has_table_privilege('authenticated', 'app.packaging_changes', 'insert')
+     and not has_table_privilege('authenticated', 'app.packaging_changes', 'update'), 'nobody writes a packaging change directly';
+end $$;
+
+-- ---- each person counts their own notifications first (nobody reads another person's)
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+select set_config('sf.pk_boss_n', (select count(*) from app.notifications where user_id = auth.uid() and data ->> 'tk' in ('packaging_request_usual', 'packaging_request_order'))::text, false) is not null as boss_counted_0045;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+select set_config('sf.pk_office_n', (select count(*) from app.notifications where user_id = auth.uid() and data ->> 'tk' like 'packaging_%')::text, false) is not null as office_counted_0045;
+
+-- ---- the office places two orders for Flow Cafe and asks for its usual packaging of Rib Eye
+do $$
+declare r jsonb; v jsonb; n_rows int;
+  v_rib uuid := (select id from app.products where sku='ST-RIBEYE'); v_chuck uuid := (select id from app.products where sku='ST-CHUCK');
+  v_vbl uuid := (select id from app.packaging_materials where code='VB-L'); v_box uuid := (select id from app.packaging_materials where code='BOX');
+  v_ice uuid := (select id from app.packaging_materials where code='ICE');
+  base jsonb := jsonb_build_object('customer_id','c0000000-0000-0000-0000-000000000030','delivery_method','pickup',
+    'delivery_date', app.earliest_delivery_date()::text, 'payment_method','cod', 'confirm_now', true);
+begin
+  r := app.place_order(base || jsonb_build_object('items', jsonb_build_array(jsonb_build_object('product_id', v_rib, 'qty', 4))));
+  assert (r ->> 'ok')::boolean, 'order A: ' || r::text;
+  perform set_config('sf.pk_a', r ->> 'order_id', false);
+  r := app.place_order(base || jsonb_build_object('items', jsonb_build_array(jsonb_build_object('product_id', v_rib, 'qty', 2), jsonb_build_object('product_id', v_chuck, 'qty', 1))));
+  assert (r ->> 'ok')::boolean, 'order B: ' || r::text;
+  perform set_config('sf.pk_b', r ->> 'order_id', false);
+
+  v := app.item_packaging('c0000000-0000-0000-0000-000000000030', v_rib, current_setting('sf.pk_a')::uuid);
+  assert v ->> 'source' = 'standard' and jsonb_array_length(v -> 'lines') = 3 and v -> 'pending_order' = 'null'::jsonb, 'at first: the standard recipe: ' || v::text;
+  assert (select bool_and(x ? 'name' and x ? 'name_zh_hans') from jsonb_array_elements(v -> 'lines') x), 'each line carries the material names';
+
+  -- refused lists: nothing is saved
+  n_rows := (select count(*) from app.packaging_changes);
+  for r in select * from jsonb_array_elements(jsonb_build_array(
+      jsonb_build_object('l', jsonb_build_array(jsonb_build_object('material_id', v_vbl, 'amount', '1', 'per_packs', '1'), jsonb_build_object('material_id', v_vbl, 'amount', '2', 'per_packs', '1')), 'e', 'Each material can be listed only once.'),
+      jsonb_build_object('l', jsonb_build_array(jsonb_build_object('material_id', v_vbl, 'amount', '0', 'per_packs', '1')), 'e', 'Enter an amount above 0 for each material.'),
+      jsonb_build_object('l', jsonb_build_array(jsonb_build_object('material_id', v_vbl, 'amount', '', 'per_packs', '1')), 'e', 'Enter an amount above 0 for each material.'),
+      jsonb_build_object('l', jsonb_build_array(jsonb_build_object('material_id', v_vbl, 'amount', '1', 'per_packs', '0')), 'e', 'Enter how many packs each material is for (1 or more).'),
+      jsonb_build_object('l', jsonb_build_array(jsonb_build_object('material_id', v_vbl, 'amount', '1', 'per_packs', '1.5')), 'e', 'Enter how many packs each material is for (1 or more).'),
+      jsonb_build_object('l', jsonb_build_array(jsonb_build_object('material_id', 'x', 'amount', '1', 'per_packs', '1')), 'e', 'Choose a packaging material for each line.'),
+      jsonb_build_object('l', jsonb_build_array(jsonb_build_object('material_id', gen_random_uuid(), 'amount', '1', 'per_packs', '1')), 'e', 'Choose a packaging material for each line.'))) loop
+    begin
+      perform app.request_packaging('customer', 'c0000000-0000-0000-0000-000000000030', v_rib, null, false, r -> 'l', null);
+      assert false, 'a wrong list was saved: ' || r::text;
+    exception when raise_exception then assert sqlerrm = r ->> 'e', 'wrong message: ' || sqlerrm || ' for ' || r::text;
+    end;
+  end loop;
+  begin
+    perform app.request_packaging('customer', 'c0000000-0000-0000-0000-000000000030', v_rib, null, false, '[]', repeat('x', 501));
+    assert false, 'a long note was saved';
+  exception when raise_exception then assert sqlerrm = 'The packing note is too long (500 characters at most).', sqlerrm;
+  end;
+  assert (select count(*) from app.packaging_changes) = n_rows, 'a refused change saves nothing';
+
+  -- the office asks for the customer's usual packaging: it waits, the boss is told
+  r := to_jsonb(app.request_packaging('customer', 'c0000000-0000-0000-0000-000000000030', v_rib, null, false,
+         jsonb_build_array(jsonb_build_object('material_id', v_vbl, 'amount', '1', 'per_packs', '1'), jsonb_build_object('material_id', v_box, 'amount', '1', 'per_packs', '20')),
+         '  Big bags, carton per 20  '));
+  assert r = '"waiting"', 'an office change waits: ' || r::text;
+  v := app.item_packaging('c0000000-0000-0000-0000-000000000030', v_rib, null);
+  assert v ->> 'source' = 'standard' and v -> 'pending_usual' ->> 'note' = 'Big bags, carton per 20' and jsonb_array_length(v -> 'pending_usual' -> 'lines') = 2,
+    'while it waits the standard stays in use: ' || v::text;
+
+  -- a one-order change on order A, sent twice (lost answer, second tap): one waiting row, the second content
+  r := to_jsonb(app.request_packaging('order', null, v_rib, current_setting('sf.pk_a')::uuid, false,
+         jsonb_build_array(jsonb_build_object('material_id', v_ice, 'amount', '2', 'per_packs', '1')), 'Two ice packs'));
+  r := to_jsonb(app.request_packaging('order', null, v_rib, current_setting('sf.pk_a')::uuid, false,
+         jsonb_build_array(jsonb_build_object('material_id', v_ice, 'amount', '3', 'per_packs', '1')), 'Three ice packs'));
+  assert r = '"waiting"', r::text;
+  assert (select count(*) = 1 from app.packaging_changes where order_id = current_setting('sf.pk_a')::uuid and status = 'pending'), 'one waiting change per order line';
+  assert (select note = 'Three ice packs' from app.packaging_changes where order_id = current_setting('sf.pk_a')::uuid and status = 'pending'), 'the newer content is kept';
+  begin
+    perform app.request_packaging('order', null, v_chuck, current_setting('sf.pk_a')::uuid, false, '[]', null);
+    assert false, 'a product not on the order was changed';
+  exception when raise_exception then assert sqlerrm = 'This product is not on this order.', sqlerrm;
+  end;
+  -- the office cannot approve
+  begin
+    perform app.decide_packaging((select id from app.packaging_changes where order_id = current_setting('sf.pk_a')::uuid and status = 'pending'), true);
+    assert false, 'the office approved a change';
+  exception when raise_exception then assert sqlerrm = 'Only the boss can approve packaging changes.', sqlerrm;
+  end;
+  -- the office cannot start packing while it waits (B); order B waits too (the customer's usual one waits)
+  begin
+    perform app.set_order_status(current_setting('sf.pk_b')::uuid, 'packing');
+    assert false, 'packing started while a change waits';
+  exception when raise_exception then assert sqlerrm = 'The packaging waits for the boss. Do not pack yet.', sqlerrm;
+  end;
+end $$;
+
+-- ---- the warehouse cannot change packaging and cannot start packing while a change waits
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$ declare v_rib uuid := (select id from app.products where sku='ST-RIBEYE'); begin
+  assert app.packaging_waiting(current_setting('sf.pk_a')::uuid), 'the packing screen can see that order A waits';
+  begin
+    perform app.set_order_status(current_setting('sf.pk_a')::uuid, 'packing');
+    assert false, 'the warehouse started packing while a change waits';
+  exception when raise_exception then assert sqlerrm = 'The packaging waits for the boss. Do not pack yet.', sqlerrm;
+  end;
+  begin
+    perform app.request_packaging('order', null, v_rib, current_setting('sf.pk_a')::uuid, false, '[]', null);
+    assert false, 'the warehouse changed packaging';
+  exception when raise_exception then assert sqlerrm = 'Not allowed.', sqlerrm;
+  end;
+  assert (app.item_packaging('c0000000-0000-0000-0000-000000000030', v_rib, current_setting('sf.pk_a')::uuid) ->> 'source') = 'standard', 'the warehouse reads the packaging';
+end $$;
+
+-- ---- a customer and an agent see nothing
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000030"}',false);
+do $$ begin
+  assert (select count(*) = 0 from app.packaging_changes) and (select count(*) = 0 from app.order_packing_items), 'a customer reads no packaging rows';
+  begin perform app.item_packaging('c0000000-0000-0000-0000-000000000030', (select id from app.products where sku='ST-RIBEYE'), null); assert false, 'customer read packaging';
+  exception when raise_exception then assert sqlerrm = 'Not allowed.', sqlerrm; end;
+  assert not app.packaging_waiting(current_setting('sf.pk_a')::uuid), 'a customer learns nothing';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000007"}',false);
+do $$ begin
+  assert (select count(*) = 0 from app.packaging_changes), 'an agent reads no packaging rows';
+  begin perform app.request_packaging('customer', 'c0000000-0000-0000-0000-000000000030', (select id from app.products where sku='ST-RIBEYE'), null, true, null, null); assert false, 'agent changed packaging';
+  exception when raise_exception then assert sqlerrm = 'Not allowed.', sqlerrm; end;
+end $$;
+
+-- ---- the boss approves both; the office is told; a double tap changes nothing more
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$
+declare v jsonb; v_o uuid; v_u uuid; v_rib uuid := (select id from app.products where sku='ST-RIBEYE');
+begin
+  -- the boss was told once for each change (the order change was sent twice: still one waiting row)
+  assert (select count(*) from app.notifications where user_id = auth.uid() and data ->> 'tk' in ('packaging_request_usual', 'packaging_request_order'))
+       = current_setting('sf.pk_boss_n')::int + 3, 'the boss is told of each office change (usual 1, order 2 sends)';
+  assert (select bool_and(data -> 'v' ? 'pack_weight_g' and data -> 'v' ->> 'who' <> '') from app.notifications where user_id = auth.uid() and data ->> 'tk' like 'packaging_request_%'),
+    'each names the product with its weight and who changed it';
+  v_o := (select id from app.packaging_changes where order_id = current_setting('sf.pk_a')::uuid and status = 'pending');
+  v_u := (select id from app.packaging_changes where kind = 'customer' and product_id = v_rib and status = 'pending');
+  assert app.decide_packaging(v_o, true) = 'approved' and app.decide_packaging(v_u, true) = 'approved', 'the boss approves';
+  assert app.decide_packaging(v_o, false) = 'approved', 'a second tap leaves the decision as it is';
+  assert not app.packaging_waiting(current_setting('sf.pk_a')::uuid), 'nothing waits any more';
+  v := app.item_packaging('c0000000-0000-0000-0000-000000000030', v_rib, current_setting('sf.pk_a')::uuid);
+  assert v ->> 'source' = 'order' and v -> 'lines' -> 0 ->> 'amount' = '3' and v ->> 'note' = 'Three ice packs'
+     and v -> 'change' ->> 'requested_by' is not null and v -> 'change' ->> 'decided_by' is not null, 'order A: this order''s packaging, who asked and who approved: ' || v::text;
+  assert (app.item_packaging('c0000000-0000-0000-0000-000000000030', v_rib, current_setting('sf.pk_b')::uuid) ->> 'source') = 'customer', 'order B: the customer''s usual packaging';
+  -- the boss's own change applies at once: order A back to the usual packaging
+  assert app.request_packaging('order', null, v_rib, current_setting('sf.pk_a')::uuid, true, null, null) = 'applied', 'the boss''s change applies at once';
+  assert (app.item_packaging('c0000000-0000-0000-0000-000000000030', v_rib, current_setting('sf.pk_a')::uuid) ->> 'source') = 'customer', 'order A: back to the usual packaging';
+end $$;
+
+-- ---- Start packing copies the packaging; later changes do not reach an order being packed (A)
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$
+declare v_a uuid := current_setting('sf.pk_a')::uuid;
+  v_vbl uuid := (select id from app.packaging_materials where code='VB-L'); v_box uuid := (select id from app.packaging_materials where code='BOX');
+begin
+  perform app.set_order_status(v_a, 'packing');
+  assert (select count(*) = 2 from app.order_packing_checks where order_id = v_a and check_type = 'material' and deleted_at is null), 'two materials to tick';
+  assert (select required_qty = 4 from app.order_packing_checks where order_id = v_a and material_id = v_vbl and deleted_at is null), '1 large bag per pack: 4';
+  assert (select required_qty = 1 from app.order_packing_checks where order_id = v_a and material_id = v_box and deleted_at is null), '1 carton per 20 packs: 1 for 4 packs';
+  assert (select source = 'customer' and note = 'Big bags, carton per 20' from app.order_packing_items where order_id = v_a and deleted_at is null), 'where it came from and its note are kept';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$ declare v_rib uuid := (select id from app.products where sku='ST-RIBEYE'); begin
+  assert app.request_packaging('customer', 'c0000000-0000-0000-0000-000000000030', v_rib, null, true, null, null) = 'applied', 'the boss sets the customer back to standard';
+  begin
+    perform app.request_packaging('order', null, v_rib, current_setting('sf.pk_a')::uuid, true, null, null);
+    assert false, 'an order being packed was changed';
+  exception when raise_exception then assert sqlerrm = 'This order is already being packed. The packaging can no longer be changed.', sqlerrm;
+  end;
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000003"}',false);
+do $$
+declare v_a uuid := current_setting('sf.pk_a')::uuid; v_item uuid;
+  v_vbl uuid := (select id from app.packaging_materials where code='VB-L'); v_box uuid := (select id from app.packaging_materials where code='BOX');
+  v_vbm uuid := (select id from app.packaging_materials where code='VB-M');
+begin
+  assert (select count(*) = 2 from app.order_packing_checks where order_id = v_a and check_type = 'material' and deleted_at is null), 'the copied list did not change';
+  perform app.toggle_packing_check(id, true) from app.order_packing_checks where order_id = v_a and deleted_at is null;
+  v_item := (select id from app.order_items where order_id = v_a and deleted_at is null);
+  perform app.mark_packed(v_a, null, jsonb_build_object(v_item::text, 3), true);   -- 3 packed of 4
+  assert (select -sum(qty) from app.stock_movements where order_id = v_a and material_id = v_vbl) = 3, 'stock: 3 large bags for 3 packed';
+  assert (select -sum(qty) from app.stock_movements where order_id = v_a and material_id = v_box) = 1, 'stock: 1 carton';
+  assert not exists (select 1 from app.stock_movements where order_id = v_a and material_id = v_vbm), 'stock: nothing from the recipe the order did not use';
+end $$;
+
+-- ---- order B: the customer is on standard again; a line packed as 0 takes no packaging stock
+do $$
+declare v_b uuid := current_setting('sf.pk_b')::uuid; v_chuck uuid := (select id from app.products where sku='ST-CHUCK'); v_item uuid;
+begin
+  perform app.set_order_status(v_b, 'packing');
+  assert (select count(*) = 6 from app.order_packing_checks where order_id = v_b and check_type = 'material' and deleted_at is null), 'order B: the two recipes (3 + 3)';
+  assert (select count(*) = 2 and bool_and(source = 'standard') from app.order_packing_items where order_id = v_b and deleted_at is null), 'order B: standard';
+  perform app.toggle_packing_check(id, true) from app.order_packing_checks where order_id = v_b and deleted_at is null;
+  v_item := (select id from app.order_items where order_id = v_b and product_id = v_chuck and deleted_at is null);
+  perform app.mark_packed(v_b, null, jsonb_build_object(v_item::text, 0), true);   -- before 0045: refused (a stock movement of 0)
+  assert (select count(*) = 3 from app.stock_movements where order_id = v_b and item_type = 'material'), 'order B: only the Rib Eye packaging was taken';
+end $$;
+
+-- ---- a rejected change leaves the packaging as it is; the boss's own change closes a waiting one
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$ declare v_chuck uuid := (select id from app.products where sku='ST-CHUCK'); v_ice uuid := (select id from app.packaging_materials where code='ICE'); begin
+  assert app.request_packaging('customer', 'c0000000-0000-0000-0000-000000000030', v_chuck, null, false,
+    jsonb_build_array(jsonb_build_object('material_id', v_ice, 'amount', '1', 'per_packs', '1')), null) = 'waiting', 'office asks again';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$ declare v_chuck uuid := (select id from app.products where sku='ST-CHUCK'); v_id uuid; begin
+  v_id := (select id from app.packaging_changes where kind = 'customer' and product_id = v_chuck and status = 'pending');
+  assert app.decide_packaging(v_id, false) = 'rejected', 'the boss rejects';
+  assert (app.item_packaging('c0000000-0000-0000-0000-000000000030', v_chuck, null) ->> 'source') = 'standard', 'rejected: still standard';
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000002"}',false);
+do $$ begin
+  -- the office was told of each decision: 2 approved, 1 rejected (the boss's own changes tell nobody)
+  assert (select count(*) from app.notifications where user_id = auth.uid() and data ->> 'tk' like 'packaging_%') = current_setting('sf.pk_office_n')::int + 3,
+    'the office is told of each decision';
+  assert (select count(*) from app.notifications where user_id = auth.uid() and data ->> 'tk' = 'packaging_rejected_usual') >= 1, 'including the rejected one';
+end $$;
+select app.request_packaging('customer', 'c0000000-0000-0000-0000-000000000030', (select id from app.products where sku='ST-CHUCK'), null, true, null, null) = 'waiting' as office_waits_0045;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$ declare v_chuck uuid := (select id from app.products where sku='ST-CHUCK'); v_lbl uuid := (select id from app.packaging_materials where code='LBL'); v jsonb; begin
+  assert app.request_packaging('customer', 'c0000000-0000-0000-0000-000000000030', v_chuck, null, false,
+    jsonb_build_array(jsonb_build_object('material_id', v_lbl, 'amount', '2', 'per_packs', '1')), 'Two labels') = 'applied', 'the boss saves his own';
+  assert (select count(*) = 0 from app.packaging_changes where kind = 'customer' and product_id = v_chuck and status = 'pending'), 'the waiting one is closed';
+  v := app.item_packaging('c0000000-0000-0000-0000-000000000030', v_chuck, null);
+  assert v ->> 'source' = 'customer' and v ->> 'note' = 'Two labels', v::text;
+end $$;
+rollback;
+select 'custom packaging OK' as result;
+
 -- 0031 guard: every database function that makes a notification gives each call a text key ('tk')
 do $$ declare r record; begin
   for r in select p.proname, (length(p.prosrc) - length(replace(p.prosrc, 'app.notify', ''))) / 10 as calls,

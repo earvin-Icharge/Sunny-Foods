@@ -57,5 +57,6 @@
   "pay_reopened": "Binuksan muli ng boss ang sahod: {from} – {to}",
   "pay_released": "Naibigay ang sahod: {from} – {to}",
   "pay_released_body": "Naibigay noong {date}.",
-  "price_request": "Nagpadala si agent {agent} ng mga napag-usapang presyo para sa {customer} ({count})", "price_request_decided": "Mga napag-usapang presyo para sa {customer}: {approved} aprubado, {rejected} hindi naaprubahan"
+  "price_request": "Nagpadala si agent {agent} ng mga napag-usapang presyo para sa {customer} ({count})", "price_request_decided": "Mga napag-usapang presyo para sa {customer}: {approved} aprubado, {rejected} hindi naaprubahan",
+  "packaging_request_order": "Binago ni {who} ang packaging ng {name} sa order {where}. Hinihintay ang pag-apruba mo.", "packaging_request_usual": "Binago ni {who} ang karaniwang packaging ng {name} para sa {where}. Hinihintay ang pag-apruba mo.", "packaging_approved_order": "Naaprubahan ang pagbabago sa packaging: {name} sa order {where}", "packaging_rejected_order": "Hindi naaprubahan ang pagbabago sa packaging: {name} sa order {where}", "packaging_approved_usual": "Naaprubahan ang karaniwang packaging: {name} para sa {where}", "packaging_rejected_usual": "Hindi naaprubahan ang karaniwang packaging: {name} para sa {where}"
 }

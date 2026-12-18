@@ -65,6 +65,7 @@ const shape = (p) => p.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id").replace(/\/
         await page.locator("body").waitFor({ timeout: 15000 });
         await page.waitForLoadState("load").catch(() => {});
         if (new URL(page.url()).pathname !== url.split("?")[0]) continue;   // sent elsewhere (no access)
+        if (process.env.T37_SHOW) console.log(`  read ${role} ${url}`);   // T37_SHOW=1 lists every page read (to prove a new page was read)
         const text = await page.evaluate(() => {
           const out = [];
           const walk = (el) => {

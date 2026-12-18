@@ -253,16 +253,23 @@ async function pageOpens(page, pathname) {
 }
 
 /** Guard (L-042, repeat 5): open the packing screen of one order the way the warehouse does. The screen opens in
- *  three ways: a Confirmed order shows only a "start packing" button, an order being packed shows its items, any
- *  other order shows "already packed". This clicks the start button when it is there and waits for the items;
- *  it stops with a clear message when the order shows neither. */
-async function openPacking(page, orderId) {
+ *  four ways: a Confirmed order shows only a "start packing" button, or (0.12.0) the message that its packaging
+ *  waits for the boss; an order being packed shows its items; any other order shows "already packed". This clicks
+ *  the start button when it is there and waits for the items; it stops with a clear message when the order shows
+ *  neither. { waits: true }: the test expects the "waits for the boss" message; answers that message. */
+async function openPacking(page, orderId, { waits = false } = {}) {
   await openExact(page, `/staff/packing/${orderId}`);
   const items = page.locator("main section.card h2:visible").first();
   const begin = page.locator("main div.card.text-center button.btn-primary:visible").first();
-  await items.or(begin).first().waitFor({ timeout: 20000 }).catch(() => {
-    throw new Error(`openPacking: the packing screen of order ${orderId} shows no items and no start button (the order is not Confirmed or Packing, or this login may not pack)`);
+  const wait = page.locator("[data-pk-waits]:visible").first();
+  await items.or(begin).or(wait).first().waitFor({ timeout: 20000 }).catch(() => {
+    throw new Error(`openPacking: the packing screen of order ${orderId} shows no items, no start button and no "waits for the boss" message (the order is not Confirmed or Packing, or this login may not pack)`);
   });
+  if (await wait.count()) {
+    if (waits) return wait;
+    throw new Error(`openPacking: the packaging of order ${orderId} waits for the boss, so it cannot be packed yet`);
+  }
+  if (waits) throw new Error(`openPacking: order ${orderId} was expected to wait for the boss, but its packing screen does not say so`);
   if (await items.count() === 0) { await begin.click(); await items.waitFor({ timeout: 20000 }); }
   return items;
 }

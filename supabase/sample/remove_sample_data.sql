@@ -16,6 +16,7 @@ do $$
 declare
   -- business tables that are emptied, children first (links between tables checked 2026-12-15)
   cleared text[] := array[
+    'order_packing_items','packaging_changes',   -- custom packaging (0045)
     'order_packing_checks','order_discounts','voucher_redemptions','payment_proofs',
     'commission_adjustments','commissions','commission_payouts','commission_transfers',
     'agent_settlements','agent_targets','commission_rules',

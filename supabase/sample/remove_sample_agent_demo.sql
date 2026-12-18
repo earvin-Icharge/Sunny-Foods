@@ -50,6 +50,8 @@ begin
 
   -- every order now on the system is a sample one (checked above), including any order placed later for a sample customer
   v_o := array(select id from app.orders where customer_id = any(v_c));
+  delete from app.order_packing_items where order_id = any(v_o);   -- packaging copied at Start packing (0045)
+  delete from app.packaging_changes where order_id = any(v_o) or customer_id = any(v_c);   -- packaging changes (0045)
   delete from app.order_packing_checks where order_id = any(v_o);
   delete from app.order_discounts where order_id = any(v_o);
   delete from app.voucher_redemptions where order_id = any(v_o);

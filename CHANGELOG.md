@@ -2,6 +2,15 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.12.0 — 2026-12-18
+- Custom packaging: packaging can now be made to a customer's request, in the staff app, by the boss and office staff. No extra cost: the price does not change.
+- A customer's usual packaging: on a customer's page, the new part "Usual packaging" sets the packaging of a product for this customer (choose a product, then "Change packaging"). Each material has an amount for a number of packs, for example 1 large vacuum bag per pack, or 1 carton box for every 20 packs, and a "How to pack" note. Every new order of this customer uses it. "Back to standard" goes back to the product's own packaging recipe.
+- This order only: on an order's page, the new part "Packaging" shows what each product will be packed in, with the amounts for the quantity ordered, and "Change packaging" changes it for this order only, until packing starts. "Back to usual" goes back.
+- Marks: "Standard", "Customer's packaging" or "Changed · This order only", with who changed it and who approved it.
+- The boss approves: a change made by office staff waits for the boss, who is told and decides with "Approve" or "Reject" (on the order or customer page, or from "Packaging changes to approve" on the home page). The boss's own changes apply at once. While a change waits, the warehouse sees "The packaging waits for the boss — do not pack yet" and the order cannot start packing.
+- Packing: "Start packing" copies the packaging onto the order. The packing screen shows the "Changed" mark and the "How to pack" note. "Mark Packed" now takes the packaging stock from the ticked list, so a recipe changed after packing started no longer changes what is taken from stock.
+- Fixed: a product with a packaging recipe could not be packed as 0 (the order could not be marked packed).
+
 ## 0.11.2 — 2026-12-18
 - Saved once: every save now carries a key of its own, and the server saves the same key only once. If the same save reaches the server twice (a weak connection, a second tap), it is saved once. This holds in all three apps, for orders, payments, payment proofs, stock in, stock adjustments, addresses and every other save.
 - Weak connection: when a save gets no answer because the connection was lost, the page now stays as it is, with everything typed, and shows "No internet connection. Please try again." Tap the button again: if the first try had already been saved, it is not saved a second time. Before, the staff app showed an error page and what was typed was lost.

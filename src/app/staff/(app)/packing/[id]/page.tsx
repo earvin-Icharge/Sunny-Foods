@@ -21,7 +21,8 @@ export default async function PackingOrderPage({ params }: PageProps<"/staff/pac
   const tb = await getTranslations("orderBreakdown");
   const locale = await getLocale();
   const data = await readAs(user, async (tx) => {
-    const [o] = await tx`select id, order_no, customer_name, status, delivery_date, time_window, delivery_method, notes
+    const [o] = await tx`select id, order_no, customer_name, status, delivery_date, time_window, delivery_method, notes,
+        status = 'confirmed' and app.packaging_waiting(id) as packaging_waits
       from app.v_orders where id = ${id} and deleted_at is null`;
     if (!o) return null;
     const items = await tx`select i.id, i.product_id, i.product_name, i.sku, i.qty, i.unit, i.is_free, i.packed_qty, i.photo_path, i.storage, i.pack_weight_g,
@@ -34,14 +35,18 @@ export default async function PackingOrderPage({ params }: PageProps<"/staff/pac
         m.unit as m_unit, m.photo_path as m_photo
       from app.order_packing_checks c left join app.batches b on b.id = c.batch_id left join app.packaging_materials m on m.id = c.material_id
       where c.order_id = ${id} and c.deleted_at is null order by c.check_type desc, b.expiry_date nulls last, m.name`;
-    return { o, items, checks };
+    // where each line's packaging came from and its packing note, copied at Start packing (0.12.0)
+    const pk = await tx`select order_item_id, source, note from app.order_packing_items where order_id = ${id} and deleted_at is null`;
+    return { o, items, checks, pk };
   });
   if (!data) notFound();
-  const { o, items, checks } = data;
+  const { o, items, checks, pk } = data;
   const packItems: PackItem[] = items.map((i) => ({
     id: String(i.id), name: nameWithWeight(localName(i, locale) || String(i.product_name), i.pack_weight_g as number | null), weight: packWeight(i.pack_weight_g as number | null), sku: String(i.sku ?? ""), qty: Number(i.qty), unit: String(i.unit),
     isFree: Boolean(i.is_free), storage: String(i.storage ?? ""), photo: publicUrl(i.photo_path as string | null),
     instruction: localName(i, locale, "packing_instruction") || null, packingPhoto: publicUrl(i.packing_photo_path as string | null),
+    pkSource: (pk.find((x) => x.order_item_id === i.id)?.source as PackItem["pkSource"]) ?? null,
+    pkNote: (pk.find((x) => x.order_item_id === i.id)?.note as string | null) ?? null,
     checks: checks.filter((c) => c.order_item_id === i.id).map((c) => ({
       id: String(c.id), type: c.check_type as "pick" | "material", required: Number(c.required_qty), checked: Boolean(c.checked),
       label: c.check_type === "pick"
@@ -57,7 +62,7 @@ export default async function PackingOrderPage({ params }: PageProps<"/staff/pac
         title={<span className="flex flex-wrap items-center gap-2">{String(o.order_no)} <StatusBadge status={String(o.status)} /></span>}
         subtitle={<>{String(o.customer_name)} · 📅 {date(o.delivery_date as string, locale)}{o.time_window ? ` · ${o.time_window}` : ""} · {tb(String(o.delivery_method))}</>} />
       {o.notes ? <p className="card mb-4">📝 {String(o.notes)}</p> : null}
-      <PackingScreen orderId={id} status={String(o.status)} items={packItems} canPack={can(user.perms, "packing", 3)} />
+      <PackingScreen orderId={id} status={String(o.status)} items={packItems} canPack={can(user.perms, "packing", 3)} packagingWaits={Boolean(o.packaging_waits)} />
     </>
   );
 }

@@ -8,12 +8,16 @@ import { PhotoInput } from "@/components/ui/PhotoInput";
 import { qty as fmt } from "@/lib/format";
 import { markPacked, startPacking, toggleCheck } from "../actions";
 import { send } from "@/lib/send";
+import { SourceBadge, type PkSource } from "@/components/packaging/PackagingBlock";
 
 export type PackCheck = { id: string; type: "pick" | "material"; required: number; checked: boolean; label: string; sub: string; photo: string | null };
 export type PackItem = { id: string; name: string; weight: string | null; sku: string; qty: number; unit: string; isFree: boolean; storage: string; photo: string | null;
-  instruction: string | null; packingPhoto: string | null; checks: PackCheck[] };
+  instruction: string | null; packingPhoto: string | null; checks: PackCheck[];
+  /** where the packaging came from and the packing note, copied at Start packing (0.12.0); null before */
+  pkSource: PkSource | null; pkNote: string | null };
 
-export function PackingScreen({ orderId, status, items, canPack }: { orderId: string; status: string; items: PackItem[]; canPack: boolean }) {
+export function PackingScreen({ orderId, status, items, canPack, packagingWaits }: { orderId: string; status: string; items: PackItem[]; canPack: boolean; packagingWaits: boolean }) {
+  const tp = useTranslations("packaging");
   const t = useTranslations("packing");
   const tc = useTranslations("common");
   const router = useRouter();
@@ -29,6 +33,9 @@ export function PackingScreen({ orderId, status, items, canPack }: { orderId: st
   const allDone = total > 0 && done === total;
   const changed = items.filter((i) => Number(packed[i.id]) !== i.qty);
 
+  if (status === "confirmed" && packagingWaits) {
+    return <div data-pk-waits className="card text-center text-lg font-semibold">⏳ {tp("packingWaits")}</div>;
+  }
   if (status === "confirmed") {
     return (
       <div className="card text-center">
@@ -88,6 +95,12 @@ export function PackingScreen({ orderId, status, items, canPack }: { orderId: st
               {i.isFree && <span className="rounded bg-st-ok/15 px-2 text-xs font-bold text-st-ok">{t("freeItem")}</span>}
             </div>
           </div>
+          {i.pkSource && i.pkSource !== "standard" && (
+            <div data-pk-packing={i.pkSource} className="grid gap-1 rounded-xl border-2 border-st-problem/40 bg-st-problem/5 p-3">
+              <div><SourceBadge source={i.pkSource} /></div>
+              {i.pkNote && <p className="text-base"><b>{tp("note")}:</b> {i.pkNote}</p>}
+            </div>
+          )}
           {(i.instruction || i.packingPhoto) && (
             <div className="flex gap-3 rounded-xl bg-gold/15 p-3">
               {i.packingPhoto && <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg"><Image src={i.packingPhoto} alt="" fill sizes="80px" className="object-cover" /></div>}

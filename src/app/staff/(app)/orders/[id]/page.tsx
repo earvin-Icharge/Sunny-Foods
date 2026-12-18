@@ -17,6 +17,8 @@ import { driverChoices, driverDetails, readyToSend } from "@/lib/drivers";
 import { RecordPaymentForm } from "../RecordPaymentForm";
 import { sauceOptions } from "../formData";
 import { SaucePanel } from "./SaucePanel";
+import { PackagingBlock, SourceBadge, type PkSource } from "@/components/packaging/PackagingBlock";
+import { packagingMaterials, readPackaging } from "@/lib/packaging";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("order") };
@@ -28,6 +30,7 @@ export default async function OrderPage({ params }: PageProps<"/staff/orders/[id
   const t = await getTranslations("orders");
   const tb = await getTranslations("orderBreakdown");
   const ts = await getTranslations("status");
+  const tp = await getTranslations("packaging");
   const locale = await getLocale();
   const p = user.perms;
   const showMoney = fieldOn(p, "price");
@@ -47,7 +50,18 @@ export default async function OrderPage({ params }: PageProps<"/staff/orders/[id
     const [s] = await tx`select app.setting('prices_include_vat') as incl`;
     // free sauce packs can be given while the order is New or Confirmed (same people who may edit the order)
     const sauces = ["new", "confirmed"].includes(String(o.status)) && can(p, "orders", 3) ? await sauceOptions(tx, locale) : [];
-    return { o, items, discounts, placer, payments, commissions, drivers, assigner, sauces, incl: s.incl !== false };
+    // packaging (0.12.0): before packing starts, what each product will be packed in (order change -> customer's
+    // usual -> standard) and what waits for the boss; once packing started, the list copied onto the order
+    const before = ["new", "confirmed"].includes(String(o.status));
+    const pk = before ? await readPackaging(tx, locale, String(o.customer_id), items.map((i) => String(i.product_id)), id) : {};
+    const pkCopy = before ? [] : await tx`select pi.order_item_id, pi.source, pi.note from app.order_packing_items pi
+      where pi.order_id = ${id} and pi.deleted_at is null`;
+    const pkChecks = before || pkCopy.length === 0 ? [] : await tx`select c.order_item_id, c.material_id, c.required_qty, c.amount, c.per_packs,
+        m.name, m.name_zh_hans, m.name_zh_hant, m.name_tl, m.unit
+      from app.order_packing_checks c join app.packaging_materials m on m.id = c.material_id
+      where c.order_id = ${id} and c.check_type = 'material' and c.deleted_at is null order by m.name`;
+    const materials = before && can(p, "orders", 4) ? await packagingMaterials(tx, locale) : [];
+    return { o, items, discounts, placer, payments, commissions, drivers, assigner, sauces, incl: s.incl !== false, pk, pkCopy, pkChecks, materials };
   });
   if (!data) notFound();
   const { o, items, discounts, payments, commissions, drivers, assigner } = data;
@@ -126,6 +140,37 @@ export default async function OrderPage({ params }: PageProps<"/staff/orders/[id
               })}
             </ul>
           </section>
+
+          {(Object.keys(data.pk).length > 0 || data.pkCopy.length > 0) && (
+            <section className="card grid gap-2" data-packaging-section>
+              <h2 className="text-lg font-bold">📦 {tp("title")}</h2>
+              {Object.keys(data.pk).length > 0 && <p className="text-sm text-brown/70">{tp("orderHelp")}</p>}
+              {[...new Map(items.map((i) => [String(i.product_id), i])).values()].map((i) => {
+                const k = String(i.product_id);
+                const name = nameWithWeight(localName(i, locale) || String(i.product_name), i.pack_weight_g as number | null);
+                const packs = items.filter((x) => String(x.product_id) === k).reduce((n, x) => n + Number(x.qty), 0);
+                const x = data.pk[k];
+                if (x) return (
+                  <PackagingBlock key={k} kind="order" customerId={String(o.customer_id)} productId={k} orderId={id} productName={name} packs={packs}
+                    source={x.source} note={x.note} lines={x.lines} change={x.change} pending={x.pendingOrder} otherPending={x.pendingUsual}
+                    materials={data.materials} canEdit={can(p, "orders", 4)} isBoss={can(p, "orders", 5)} canDecideOther={can(p, "customers", 5)} />
+                );
+                const copied = data.pkCopy.filter((c) => items.some((y) => String(y.id) === String(c.order_item_id) && String(y.product_id) === k));
+                if (copied.length === 0) return null;
+                const ids = new Set(copied.map((c) => String(c.order_item_id)));
+                const lines = data.pkChecks.filter((c) => ids.has(String(c.order_item_id)));
+                return (
+                  <div key={k} data-packaging={k} data-pk-source={String(copied[0].source)} className="grid gap-1 rounded-xl bg-cream-light p-3">
+                    <div className="flex flex-wrap items-center gap-2"><b className="min-w-0 flex-1">{name}</b><SourceBadge source={copied[0].source as PkSource} /></div>
+                    {lines.length === 0 ? <p className="text-sm text-brown/60">{tp("noMaterials")}</p> : (
+                      <ul className="grid gap-0.5 text-sm">{lines.map((c) => <li key={String(c.material_id) + String(c.order_item_id)} data-pk-copied={String(c.required_qty)}>• {qty(c.required_qty as number)} × {localName(c, locale)}</li>)}</ul>
+                    )}
+                    {copied[0].note ? <p className="text-sm"><b>{tp("note")}:</b> {String(copied[0].note)}</p> : null}
+                  </div>
+                );
+              })}
+            </section>
+          )}
 
           {editable && data.sauces.length > 0 && (
             <section className="card" data-sauce-section>

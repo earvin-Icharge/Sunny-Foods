@@ -12,12 +12,16 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AuditHistory } from "@/components/ui/AuditHistory";
 import { ConfirmDelete } from "@/components/ui/ConfirmDelete";
 import { CustomerForm } from "../CustomerForm";
+import { PackagingBlock } from "@/components/packaging/PackagingBlock";
+import { UsualPackagingAdd } from "@/components/packaging/UsualPackagingAdd";
+import { packagingMaterials, pkLines, readPackaging } from "@/lib/packaging";
 import { AddressesPanel, AgentLink, ApprovePanel, EmployeeLimits, PriceRequests, SpecialPrices, StatusButton, UsersPanel } from "./Panels";
 
 export default async function CustomerPage({ params }: PageProps<"/staff/customers/[id]">) {
   const { id } = await params;
   const user = await requirePerm("internal", "customers");
   const t = await getTranslations("customers");
+  const tp = await getTranslations("packaging");
   const locale = await getLocale();
   const isBoss = can(user.perms, "customers", 5);
   const showPrice = fieldOn(user.perms, "price");
@@ -47,7 +51,20 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
     const orders = can(user.perms, "orders") ? await tx`select id, order_no, status, payment_status, total, created_at from app.v_orders
       where customer_id = ${id} and deleted_at is null order by created_at desc limit 10` : [];
     const [staff] = c.employee_profile_id ? await tx`select full_name, active from app.profiles where id = ${c.employee_profile_id as string}` : [];
-    return { c, tiers, agents, prices, priceReqs, users, addresses, limits, products, orders, staff };
+    // usual packaging (0.12.0): products with a packaging of this customer's own, or a change that waits for the boss
+    const pkIds = (await tx`select distinct product_id from app.packaging_changes
+      where kind = 'customer' and customer_id = ${id} and status in ('approved', 'pending') and deleted_at is null`).map((r) => String(r.product_id));
+    const pk = Object.entries(await readPackaging(tx, locale, id, pkIds, null)).filter(([, x]) => x.source === "customer" || x.pendingUsual);
+    const pkEdit = can(user.perms, "customers", 4) && !c.anonymized_at && !c.is_employee_account;
+    const pkProducts = pkEdit ? await tx`select p.id, p.name, p.name_zh_hans, p.name_zh_hant, p.name_tl, p.pack_weight_g,
+        coalesce((select jsonb_agg(jsonb_build_object('material_id', r.material_id, 'amount', r.qty_per_unit, 'per_packs', 1,
+          'name', m.name, 'name_zh_hans', m.name_zh_hans, 'name_zh_hant', m.name_zh_hant, 'name_tl', m.name_tl, 'unit', m.unit) order by m.name)
+          from app.product_packaging r join app.packaging_materials m on m.id = r.material_id
+          where r.product_id = p.id and r.deleted_at is null), '[]'::jsonb) as standard
+      from app.products p where p.deleted_at is null and p.archived_at is null and p.active order by p.name` : [];
+    const pkNames = pkIds.length ? await tx`select id, name, name_zh_hans, name_zh_hant, name_tl, pack_weight_g from app.products where id = any(${pkIds}::uuid[])` : [];
+    const materials = pkEdit ? await packagingMaterials(tx, locale) : [];
+    return { c, tiers, agents, prices, priceReqs, users, addresses, limits, products, orders, staff, pk, pkEdit, pkProducts, pkNames, materials };
   });
   if (!data) notFound();
   const { c } = data;
@@ -119,6 +136,29 @@ export default async function CustomerPage({ params }: PageProps<"/staff/custome
           <EmployeeLimits customerId={id} canEdit={isBoss}
             rows={data.limits.map((l) => ({ id: String(l.id), product: l.product ? nameWithWeight(String(l.product), l.pack_weight_g as number | null) : null, amount: l.monthly_amount as number | null, packs: l.monthly_packs as number | null }))}
             products={data.products.map((p) => ({ id: String(p.id), name: nameWithWeight(String(p.name), p.pack_weight_g as number | null) }))} />
+        </section>
+      )}
+
+      {(data.pk.length > 0 || data.pkEdit) && (
+        <section className="mt-8" data-usual-packaging>
+          <h2 className="mb-1 text-xl font-bold">📦 {tp("usualTitle")}</h2>
+          <p className="mb-2 text-sm text-brown/70">{tp("usualHelp")}</p>
+          <div className="grid gap-2">
+            {data.pk.map(([pid, x]) => {
+              const pr = data.pkNames.find((n) => String(n.id) === pid);
+              return (
+                <PackagingBlock key={pid} kind="customer" customerId={id} productId={pid} orderId={null}
+                  productName={pr ? nameWithWeight(localName(pr, locale), pr.pack_weight_g as number | null) : ""}
+                  source={x.source} note={x.note} lines={x.lines} change={x.change} pending={x.pendingUsual}
+                  materials={data.materials} canEdit={data.pkEdit} isBoss={isBoss} />
+              );
+            })}
+            {data.pkEdit && (
+              <UsualPackagingAdd customerId={id} isBoss={isBoss} materials={data.materials}
+                products={data.pkProducts.filter((x) => !data.pk.some(([pid]) => pid === String(x.id))).map((x) => ({
+                  id: String(x.id), name: nameWithWeight(localName(x, locale), x.pack_weight_g as number | null), standard: pkLines(x.standard, locale) }))} />
+            )}
+          </div>
         </section>
       )}
 

@@ -8,12 +8,15 @@ const path = require("path");
 const { chromium } = require("playwright");
 
 const DIR = process.env.SF_E2E_DIR;
-if (!DIR || !fs.existsSync(path.join(DIR, "bypass"))) throw new Error("Set SF_E2E_DIR to the folder with 'bypass' and 'test_accounts.json' (kept outside git).");
+// Visitor mode (SF_E2E_VISITOR=1, 2026-12-18): public pages only (the shop before login, login pages). It sends no
+// Vercel key and has no logins: login() stops at once. Safe on the test address, which uses the real database.
+const VISITOR = process.env.SF_E2E_VISITOR === "1";
+if (!DIR || (!VISITOR && !fs.existsSync(path.join(DIR, "bypass")))) throw new Error("Set SF_E2E_DIR to the folder with 'bypass' and 'test_accounts.json' (kept outside git), or SF_E2E_VISITOR=1 for public pages only.");
 const BASE = process.env.SF_E2E_BASE || "https://sunny-foods-git-build-v1-icharge1.vercel.app";
-const bypass = fs.readFileSync(path.join(DIR, "bypass"), "utf8").trim();
+const bypass = VISITOR ? "" : fs.readFileSync(path.join(DIR, "bypass"), "utf8").trim();
 // L-045: start.sh writes the placeholder "local" into a missing key file; it only works on the local copy
 if (bypass === "local" && !/^http:\/\/(localhost|127\.0\.0\.1):/.test(BASE)) throw new Error(`${DIR}/bypass holds the local placeholder, not the Vercel bypass key: this test cannot open ${BASE}.`);
-const accounts = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(DIR, "test_accounts.json"), "utf8")).map((r) => [r.role, r]));
+const accounts = VISITOR ? {} : Object.fromEntries(JSON.parse(fs.readFileSync(path.join(DIR, "test_accounts.json"), "utf8")).map((r) => [r.role, r]));
 const OUT = path.join(DIR, "shots");
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -27,7 +30,7 @@ function testAccount(role) {
 /** Phone-size context by default (360 px, rule OH-002/OH-010). */
 async function newContext(browser, { width = 360, height = 780, ...more } = {}) {
   return browser.newContext({
-    extraHTTPHeaders: { "x-vercel-protection-bypass": bypass, "x-vercel-set-bypass-cookie": "true" },
+    extraHTTPHeaders: VISITOR ? {} : { "x-vercel-protection-bypass": bypass, "x-vercel-set-bypass-cookie": "true" },
     viewport: { width, height }, deviceScaleFactor: 1,
     ...more,   // e.g. { geolocation: { latitude, longitude, accuracy }, permissions: ["geolocation"] } for the agent check-in
   });

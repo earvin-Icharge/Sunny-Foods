@@ -857,8 +857,10 @@ Lessons review done: 2026-12-18 (0.13.1), 1 new lesson (L-059) with 2 test notes
 - Roles: customer, visitor and agent see one card (t58); staff screens unchanged.
 - Platforms: web and the Android apps. Website only, the apps update by themselves (no new APK).
 - Put live 2026-12-18: commit 25a221f on the test address (wait-live "LIVE"). Error logs read after release: Vercel no runtime errors; Postgres 761 LOG, no ERROR.
+- Website check on the test address, 2026-12-18 (Earvin has no phone to check): `SF_E2E_VISITOR=1 SF_E2E_DIR=<folder> node scripts/e2e/live_shop_sizes.cjs` (visitor only: no login, no key, nothing saved) ALL PASS: Wagyu-Style Cubes is one card ("2 sizes", "Pack · 500 g / 1 kg"), the window opens on 500 g and switches to 1 kg, in English and Chinese, at 360 px and on a computer. Every real product shows "Out of stock" (no pack stock entered yet). Prices after login not checked from here (no live test login).
+- New: visitor mode in scripts/e2e/lib.cjs (SF_E2E_VISITOR=1 sends no key and has no logins).
 - Not checked: a real phone and the Android app.
-- Lessons review done: 2026-12-18 (0.13.2), 0 new lessons, 3 notes (L-027 column typed from memory, caught by try-sql.sh; L-027 a log query typed instead of copied, refused, nothing changed; L-042 t58 set-up compared "6.000" as text).
+- Lessons review done: 2026-12-18 (0.13.2), 0 new lessons, 4 notes (L-027 column typed from memory, caught by try-sql.sh; L-027 a log query typed instead of copied, refused, nothing changed; L-042 t58 set-up compared "6.000" as text; L-042 the live check split product codes at spaces).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

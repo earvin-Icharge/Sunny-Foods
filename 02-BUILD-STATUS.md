@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-18 · build v0.13.2 · branch `build/v1`
+Last updated: 2026-12-18 · build v0.13.3 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -861,6 +861,31 @@ Lessons review done: 2026-12-18 (0.13.1), 1 new lesson (L-059) with 2 test notes
 - New: visitor mode in scripts/e2e/lib.cjs (SF_E2E_VISITOR=1 sends no key and has no logins).
 - Not checked: a real phone and the Android app.
 - Lessons review done: 2026-12-18 (0.13.2), 0 new lessons, 4 notes (L-027 column typed from memory, caught by try-sql.sh; L-027 a log query typed instead of copied, refused, nothing changed; L-042 t58 set-up compared "6.000" as text; L-042 the live check split product codes at spaces).
+
+## Sizes on the staff Products page, 2026-12-18 (v0.13.3, no database change; Earvin: "Something is wrong, not reflecting on my computer" — he meant the staff app Products page)
+
+**What it does**
+- Products list (staff app): products with the same name (as in 0.13.2) share one card: the smallest size's photo, name, category, "2 sizes", then one line per size (price, weight, stock, VAT, archived, code); a line opens that size. A product with one size keeps its old card.
+- Product page: "Sizes" at the top (one button per size, the open one marked) switches between the sizes in the same window. Each size keeps its own price, stock, photos, recipe and history.
+- Shared rule in src/lib/format.ts (productNameKey); the product page asks the database with the same rule ('[[:space:]]+', no backslash: L-060 note).
+
+**Places**
+| Place | State |
+|---|---|
+| Staff Products list (/staff/products) | changed |
+| Product page (/staff/products/[id]) | changed: Sizes switch |
+| Shop screens (0.13.2) | unchanged; now use the shared rule |
+| Staff New order, packing, stock, reports | not changed (one line per size, Earvin's answer for 0.13.2) |
+
+**Watched to fail**
+- t58 part E on the old Products pages: stops at "Products page: one card for both sizes"; on the new: ALL PASS.
+
+**Checks, 2026-12-18**
+- Full browser run on a fresh copy: "RUN-ALL: every test passed", 799 checks pass, 0 fail; t37 "No English left" (0 phrases); t58 ALL PASS.
+- 360 px pictures looked at: Products list card with two size lines (t58_p3), product page Sizes switch (t58_p4).
+- `npx tsc --noEmit`; `npm run lint` (What's new 36 versions); `npm run build` passes (its one warning is the old What's new one). No secret in the changes.
+- Roles: boss (owner) in t58; the page needs the same Products access as before.
+- Platforms: web and the Android apps. Website only, the apps update by themselves (no new APK).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

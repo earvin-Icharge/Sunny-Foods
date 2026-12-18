@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-18 · build v0.11.2 · branch `build/v1`
+Last updated: 2026-12-18 · build v0.12.0 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -619,6 +619,81 @@ All other places were already switched off while they save. The browser run on t
 - First design: every save went through one shared entry. The full run found that a save arriving just after a page change was not found by the framework. Redesigned: each save is called directly and carries the key as one extra value.
 - After a lost answer, a second tap on "Record payment" saved twice: the empty photo box made the two tries look different. Fixed in how "the same save" is worked out.
 - Two tool faults (an import line in the wrong place, the double-tap guard losing 11 places): caught by the type check and by comparing the guard's count.
+
+## Custom packaging per customer and per order, 2026-12-18 (v0.12.0, migration 0045; asked by Earvin: "the boss said sometimes we might need to customize the package according to customers request")
+
+**Works on: Android app + web. Website only plus one database change; the apps update by themselves, no new APK.**
+
+**Answers from Earvin (preview page https://claude.ai/artifact/BDBYQ8jnnDGQeakqJrzKRD)**
+- Who may change packaging: the boss and the office. No extra cost for the customer. The boss approves an office change. No packaging materials brought by the customer. Another pack size stays another product.
+- While an office change waits, the warehouse waits for the boss (no packing). The boss can Approve or Reject; his own changes need no approval. Both kinds of office change need approval (a customer's usual packaging, and one order).
+
+**What it does (plain words)**
+- Three levels, the first one found is used: a change for this order only → the customer's usual packaging → the product's standard packaging (its recipe, as before).
+- A packaging is a list of materials, each "amount × material per N packs" (for example 1 box per 4 packs), plus an optional "How to pack" note (500 characters at most).
+- Customer page: new card "Usual packaging": products with the customer's own packaging and changes that wait. Order page: new card "Packaging" per product (badge Standard / Customer's packaging / Changed), with Change packaging, Back to standard, Back to usual.
+- The boss saves at once ("Packaging saved"). The office's save goes to the boss ("Sent to the boss for approval"); the boss gets a notification and a new line on the home page ("Packaging changes to approve"), which opens the new page /staff/packaging. A boss's own change closes a waiting one (its sender is told it was not approved).
+- While a one-order change waits, the packing list shows "The packaging waits for the boss — do not pack yet" and Start packing is refused, also by the database.
+- At Start packing, the packaging is copied to the order and does not change later. The packing screen shows the badge and the note. Mark Packed takes from stock exactly the copied materials, worked out from the packed quantity.
+
+**Every place packaging is used (listed from the code and the database functions, not remembered)**
+| Where | Packaging | Change |
+|---|---|---|
+| Database: build_packing_checks (Start packing makes the checklist) | reads it | changed: order → customer → standard; copies the list and the note |
+| Database: mark_packed (stock out) | reads it | changed: takes the copied list, from the packed quantity |
+| Database: set_order_status (Start packing) | — | changed: refused while a one-order change waits |
+| Database: toggle_packing_check (ticks) | checklist | not needed: works on the copied checklist as before |
+| Database: Trash list and Trash module (product packaging) | recipe | not needed: the standard recipe is unchanged |
+| Staff: product page, recipe (standard packaging) | recipe | not needed: still the standard |
+| Staff: packaging materials page, stock pages, movements | materials | not needed: material stock-out shows as before ("order out") |
+| Staff: order page | — | added: Packaging card |
+| Staff: customer page | — | added: Usual packaging card |
+| Staff: home page | — | added: "Packaging changes to approve" (boss) |
+| Staff: packing list, packing screen | — | added: "waits for the boss", badge and note |
+| Staff: new page /staff/packaging | — | added: the boss's list of waiting changes |
+| Notifications (bell and phone) | — | added: 6 texts (asked: one order / usual; approved; not approved), in 4 languages, with the pack weight |
+| Delivery receipt, picking list | pick checks | not needed: they read the picked items, not materials |
+| Order app, agent app | — | not needed: customers and agents do not see or change packaging (Earvin's answer 1) |
+| Reports (stock value) and their Excel files, home page low stock, stock count, stock alert job | material stock | not needed: they read the stock of materials, which Mark Packed keeps as before; no report shows packaging per order |
+
+**Database (migration 0045)**
+- New table `app.packaging_changes` (one-order and usual changes, with who asked, who decided, waiting / approved / rejected): access rules in the same migration (staff with orders or customers read; nobody writes directly, only through the functions). Only one waiting change per customer and product, and per order and product.
+- New table `app.order_packing_items` (what was copied at Start packing: where it came from and the note): staff with packing or orders read; nobody writes directly.
+- `app.order_packing_checks` keeps the amount and "per N packs" of each material, so Mark Packed can work out a short pack.
+- New functions: request_packaging, decide_packaging, item_packaging, packaging_waiting (staff only; boss = level 5, office change = level 4).
+- No word a person reads is written by the database (texts by key, L-044). 10 new error texts in 4 languages.
+
+**Old faults found and fixed (from the first build)**
+- Mark Packed with a packed quantity of 0 for a product with packaging stopped with an error (a stock movement of 0 is refused). Now nothing is taken.
+- The checklist and the stock-out could differ for a short pack (the checklist said one number, the stock took another worked out from the recipe). Both now come from the same copied list.
+- Clean-up scripts (`supabase/sample/remove_sample_data.sql`, `remove_sample_agent_demo.sql`) now remove the two new tables' rows first. They were missing from my first list; their checks caught it before go-live (lesson L-051, repeat 4).
+
+**Guards and tests (in the repo)**
+- `supabase/tests/smoke.sql` "custom packaging OK": refused lists save nothing; an office change waits and a second tap leaves one waiting row; the office cannot approve; Start packing is refused while a change waits (for the warehouse too); customers and agents read nothing; the boss approves and rejects; the boss's own change applies at once and closes a waiting one; Start packing copies the list and later changes do not reach it; Mark Packed with 3 of 4 packed takes 3 large bags and 1 carton, nothing from the recipe; a packed line of 0 works; each person counts their own notifications.
+- `scripts/e2e/t55_custom_packaging.cjs` (new, 39 checks): the whole flow in the browser as office, warehouse, boss and customer; pictures at 360 px; part in Chinese.
+- `scripts/e2e/lib.cjs` openPacking() knows the new "waits for the boss" state (the lint rule 9 guard made the test use it).
+- `scripts/e2e/t37_language_zh.cjs`: T37_SHOW=1 lists every page it read (used to prove the new boss page was read in Chinese).
+
+**Watched to fail on the old code**
+- smoke.sql with the old Mark Packed (0041) loaded over 0045: stopped at "stock: 3 large bags for 3 packed" (the old one took the recipe's medium bags).
+- t55 needs the new screens (data-packaging markers) and cannot pass on 0.11.2.
+
+**Checks, 2026-12-18**
+- Full browser run on a fresh copy (`scripts/e2e/run-all.sh`, strict save-key mode): "RUN-ALL: every test passed", 713 checks pass, 0 fail; t37 "No English left on any screen in zh-Hans (0 phrases)"; t55 ALL PASS.
+- t37 run again afterwards with one change left waiting, as the boss and the office, with the page list on: /staff/packaging, order pages and customer pages were read, no English on them. (It flagged 4 batch numbers made by later tests, T40-A-…, T54-3WLOSS…: test data, not screen text.)
+- 360 px pictures looked at: order page with a waiting change, packing screen "waits for the boss", the boss's list with Approve / Reject, customer's usual packaging, packing screen with "Changed" and the note, usual packaging in Chinese. All fit; the test products have no pack weight set, so none is shown (the code adds it when there is one).
+- `npx tsc --noEmit`, `npm run lint` (double-tap guard 170 places, was 166: 4 new buttons; save-key guard 124 actions, was 122: 2 new; error texts 287; notify texts 66 keys), `bash supabase/tests/smoke.sh` "SMOKE OK (both ways)", `remove_test_data_check.sh` "CLEAN-UP CHECK OK", `sample_agent_demo_check.sh` "AGENT SAMPLE CHECK OK", `npm run build` passes (its one warning is the old What's new one).
+- Roles: boss (saves at once, approves, rejects), office (asks, cannot approve: no button, and the database refuses), warehouse (cannot change, waits), customer and agent (read nothing).
+- No secret in the changes (scanned).
+
+- Put live 2026-12-18, back to back (X-015): the real database was read first (no new tables yet, no order being packed, no packing rows; the three changed functions had the same fingerprint as the tested old ones); migration 0045 applied; then the pages were pushed (commit 454ffe6). Read back in a call of its own: access rules on for both new tables, read-only rules, a logged-in person may only read, the internal function cannot be called, and all 11 functions have the same fingerprint as on the tested copy. Vercel READY for that commit; the test address answers with it.
+- Error logs read after release: nothing new (server: no errors in the last hour; database log since 00:00 UTC: ordinary lines only).
+- Lessons review done: 2026-12-18 (0.12.0), 1 new lesson (L-056: counting another person's rows; two decisions with the same time; two old faults of Mark Packed) and 3 repeats noted (L-051 repeat 4: clean-up scripts missing from the list of places, Top Rule tightened; X-009: a question asked twice; L-035: a Tagalog button name). Not Cross-app except the X-009 note.
+
+**Not checked**
+- A real phone and the Android app (the pages are the website, so the apps show them by themselves).
+- The first real packaging change on the real system (no test changes are made there).
+- With a custom packaging, the product's own "How to pack" text is still shown below the customer's note on the packing screen (as before). Told to Earvin; not changed (not asked).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

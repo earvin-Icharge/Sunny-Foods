@@ -813,6 +813,18 @@ Lessons review done: 2026-12-18 (0.13.0), 2 new lessons (L-057, L-058), 1 repeat
 - No secret in the changes (scanned).
 - Before going live, the real database was read: app.stock_in has the same fingerprint as the tested 0.13.0 version; all 14 products are counted in packs; 0 pack batches.
 
+**Put live 2026-12-18, back to back**
+- Migration 0047 applied to the real database ("ready_packs"), then the pages pushed (commit c129948); `scripts/wait-live.sh` "LIVE (try 1): commit c129948".
+- Read back: app.stock_in has the tested fingerprint (28182ab5…), runs with the function's own rights, and logins can call it.
+- Error logs read after release: Vercel runtime errors (last hour) none; database log only normal lines (no ERROR).
+- Website only plus a database change; the Android app updates by itself, no new APK.
+
+**Not checked**
+- On a real phone and in the Android app (X-004).
+- A first real stock in of ready packs on the real system.
+
+Lessons review done: 2026-12-18 (0.13.1), 1 new lesson (L-059) with 2 test notes (smoke.sql set-up read before login; a picture taken while buttons faded).
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|

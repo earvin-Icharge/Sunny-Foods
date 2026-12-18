@@ -205,6 +205,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS run scripts/env-hosts.mjs (prints where each setting points, never a key) before a script that uses the settings file; NEVER plan a check that needs a live key from this computer.
 - Check: node scripts/env-hosts.mjs lists the host of each address setting and "set / not set" for each key.
 - Guard added 2026-12-15 (in the repo): scripts/env-hosts.mjs.
+- Note 2026-12-18 (0.13.4): my first look-up stopped with "the local test database does not answer": the cloud machine had restarted and the local database was stopped. Nothing was sent anywhere; started it and ran the look-up again. ALWAYS start the local database (pg_ctl start, as in scripts/e2e/local/start.sh) at the start of a new session before try-sql.sh.
 
 ### L-033 · 2026-12-15 · HR part · [testing] · REPEATED (X-003 x8)
 - What happened: The HR test said "HR can change its own record"; the app was right (every box was switched off, no Save button).

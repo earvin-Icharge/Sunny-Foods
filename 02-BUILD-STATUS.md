@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-18 · build v0.13.3 · branch `build/v1`
+Last updated: 2026-12-18 · build v0.13.4 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -899,6 +899,10 @@ Lessons review done: 2026-12-18 (0.13.1), 1 new lesson (L-059) with 2 test notes
 - Checks: scripts/e2e/t59_new_staff_password.cjs (cancel changes nothing, password form, must set a new password, warehouse sent to "set a new password" also when typing another address, no button on the Owner's own login, none for Master Control, 360 px picture with the password hidden).
 - Roles: Owner sees and uses it; Master Control does not; the warehouse person is forced to set a new password.
 - Platforms: web and the Android apps. Website only, the apps update by themselves (no new APK).
+- Watched to fail: t59 on the old user page stops at step 1 ("Owner sees New temporary password" not found); passes on the new one.
+- Full run on a fresh copy: RUN-ALL every test passed (811 checks, t37 0 English, t59 ALL PASS). Build OK, tsc OK, lint OK (error texts 308, double-tap 174, save-key 128, What's new 37). Picture t59_new_staff_password.png looked at (360 px, password box under the buttons, nothing cut).
+- Put live 2026-12-18: commit 4b499cd, Vercel READY on build/v1 (wait-live met Vercel's Security Checkpoint page, so the deploy was confirmed in Vercel, as L-045 says). Error logs read after release: Vercel no runtime errors; Postgres 766 LOG, no ERROR. Not opened on the live site from here (needs the boss's login).
+- Lessons review done: 2026-12-18 (0.13.4), 0 new lessons, 1 note on L-032 (local database stopped after the machine restarted).
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

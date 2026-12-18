@@ -6,6 +6,7 @@ import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { LEVELS } from "@/lib/perms";
 import { resetOverrides, sendPasswordReset, setFieldOverride, setModuleOverride, setUserActive, updateUser } from "../actions";
 import { startViewAs } from "../../master-control/actions";
+import { send } from "@/lib/send";
 
 export function UserProfileForm({ id, profile, roles, teams, canEdit }: {
   id: string; canEdit: boolean; profile: { full_name: string; phone: string; role_key: string; team_id: string };
@@ -15,7 +16,7 @@ export function UserProfileForm({ id, profile, roles, teams, canEdit }: {
   const tc = useTranslations("common");
   const { submit, pending } = useAction();
   return (
-    <form className="card grid gap-3 sm:grid-cols-2" onSubmit={submit((fd) => updateUser(id, fd), { undo: true })}>
+    <form className="card grid gap-3 sm:grid-cols-2" onSubmit={submit((fd) => send(updateUser, id, fd), { undo: true })}>
       <fieldset disabled={!canEdit} className="contents">
         <Field label={t("name")}><Input name="full_name" defaultValue={profile.full_name} /></Field>
         <Field label={tc("phone")}><Input name="phone" defaultValue={profile.phone} /></Field>
@@ -33,9 +34,9 @@ export function UserButtons({ id, active, canViewAs }: { id: string; active: boo
   return (
     <>
       {canViewAs && <form action={startViewAs.bind(null, id)}><button className="btn-secondary btn-sm">👁 {t("viewAs")}</button></form>}
-      <button className="btn-secondary btn-sm" disabled={pending} onClick={() => run(() => sendPasswordReset(id), { success: t("resetSent"), refresh: false })}>{t("sendReset")}</button>
+      <button className="btn-secondary btn-sm" disabled={pending} onClick={() => run(() => send(sendPasswordReset, id), { success: t("resetSent"), refresh: false })}>{t("sendReset")}</button>
       <ConfirmButton testId="deactivate" className={`btn-sm ${active ? "btn-secondary text-st-problem" : "btn-primary"}`} disabled={pending}
-        skip={!active} message={t("deactivateConfirm")} onConfirm={() => run(() => setUserActive(id, !active))}>{active ? t("deactivate") : t("reactivate")}</ConfirmButton>
+        skip={!active} message={t("deactivateConfirm")} onConfirm={() => run(() => send(setUserActive, id, !active))}>{active ? t("deactivate") : t("reactivate")}</ConfirmButton>
     </>
   );
 }
@@ -71,18 +72,18 @@ export function OverridesEditor({ userId, modules, fields, roleMod, roleFld, ovM
                 <td>
                   <div className="flex flex-wrap gap-1">
                     <select className="min-h-10 rounded-lg border border-brown/20 px-2 text-sm" disabled={pending} value={ov?.level ?? ""}
-                      onChange={(e) => run(() => setModuleOverride(userId, m, e.target.value === "" ? null : Number(e.target.value), ov?.scope ?? (e.target.value === "" ? null : base.scope)))}>
+                      onChange={(e) => run(() => send(setModuleOverride, userId, m, e.target.value === "" ? null : Number(e.target.value), ov?.scope ?? (e.target.value === "" ? null : base.scope)))}>
                       <option value="">{ts("useRole")}</option>
                       {LEVELS.map((l, i) => <option key={l} value={i}>{t(`level_${l}`)}</option>)}
                     </select>
                     {ov && <select className="min-h-10 rounded-lg border border-brown/20 px-2 text-sm" disabled={pending} value={ov.scope ?? ""}
-                      onChange={(e) => run(() => setModuleOverride(userId, m, ov.level, e.target.value || null))}>
+                      onChange={(e) => run(() => send(setModuleOverride, userId, m, ov.level, e.target.value || null))}>
                       <option value="">{ts("useRole")}</option>
                       {["own", "team", "all"].map((s) => <option key={s} value={s}>{t(`scope_${s}`)}</option>)}
                     </select>}
                   </div>
                 </td>
-                <td>{ov && <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => setModuleOverride(userId, m, null, null))}>↺</button>}</td>
+                <td>{ov && <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => send(setModuleOverride, userId, m, null, null))}>↺</button>}</td>
               </tr>
             );
           })}</tbody>
@@ -104,19 +105,19 @@ export function OverridesEditor({ userId, modules, fields, roleMod, roleFld, ovM
                   <td className="text-brown/70">{label(base)}</td>
                   <td>
                     <select className="min-h-10 rounded-lg border border-brown/20 px-2 text-sm" disabled={pending} value={ov ?? ""}
-                      onChange={(e) => run(() => setFieldOverride(userId, f, e.target.value || null))}>
+                      onChange={(e) => run(() => send(setFieldOverride, userId, f, e.target.value || null))}>
                       <option value="">{ts("useRole")}</option>
                       {choices.map((c) => <option key={c} value={c}>{label(c)}</option>)}
                     </select>
                   </td>
-                  <td>{ov !== undefined && <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => setFieldOverride(userId, f, null))}>↺</button>}</td>
+                  <td>{ov !== undefined && <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => send(setFieldOverride, userId, f, null))}>↺</button>}</td>
                 </tr>
               );
             })}</tbody>
           </table>
         </div>
       )}
-      {count > 0 && <div><button className="btn-secondary" disabled={pending} onClick={() => run(() => resetOverrides(userId))}>{ts("resetToRole", { n: count })}</button></div>}
+      {count > 0 && <div><button className="btn-secondary" disabled={pending} onClick={() => run(() => send(resetOverrides, userId))}>{ts("resetToRole", { n: count })}</button></div>}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
 import { saveVoucher } from "./actions";
+import { send } from "@/lib/send";
 
 type Opt = { id: string; name: string };
 const TYPES = ["pct_order", "fixed_order", "product_discount", "free_delivery", "buy_x_get_y", "free_item"];
@@ -33,7 +34,7 @@ export function VoucherForm({ voucher, targets, products, categories, tiers, cus
   const chosen = useMemo(() => new Set(targets.map((x) => x.id)), [targets]);
   const filteredCustomers = customers.filter((c) => !custQ || c.name.toLowerCase().includes(custQ.toLowerCase()));
   return (
-    <form className="grid gap-4" onSubmit={submit((fd) => saveVoucher((voucher?.id as string) ?? null, fd), {
+    <form className="grid gap-4" onSubmit={submit((fd) => send(saveVoucher, (voucher?.id as string) ?? null, fd), {
       undo: Boolean(voucher), onDone: (id) => router.push(`/staff/vouchers/${id}`),
     })}>
       <fieldset disabled={!canEdit} className="grid gap-4">

@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
 /** Body: { customer_id?, product_id, qty, mode: "set" | "add" } — qty 0 removes the line. */
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  return apiWrite(PORTAL_AREAS, async (tx, user) => {
+  return apiWrite(PORTAL_AREAS, ["cart", body], async (tx, user) => {
     const customer = await resolveCustomer(tx, user, body.customer_id);
     const productId = String(body.product_id ?? "");
     let qty = Number(body.qty ?? 0);
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const asked = req.nextUrl.searchParams.get("customer_id");
-  return apiWrite(PORTAL_AREAS, async (tx, user) => {
+  return apiWrite(PORTAL_AREAS, ["cart-clear", asked], async (tx, user) => {
     const customer = await resolveCustomer(tx, user, asked);
     await tx`update app.cart_items set deleted_at = now() where profile_id = ${user.id} and customer_id = ${customer} and deleted_at is null`;
     return null;

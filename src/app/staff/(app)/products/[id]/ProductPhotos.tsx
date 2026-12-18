@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/Toast";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { addProductPhoto, chooseProductPhoto, startProductPhoto } from "../actions";
 import { MAX_PHOTO_MB } from "../photos";
+import { send } from "@/lib/send";
 
 const SEND_TIMEOUT_MS = 120_000; // a slow phone line: give up with a message, never hang
 
@@ -27,7 +28,7 @@ export function ProductPhotos({ productId, photos, canEdit }: {
     setSending(true);
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const start = await startProductPhoto(productId, { type: file.type, size: file.size });
+      const start = await send(startProductPhoto, productId, { type: file.type, size: file.size });
       if (!start.ok) { toast.show(start.error, "error"); return; }
       const { bucket, path, token } = start.data;
       const sent = await Promise.race([
@@ -39,7 +40,7 @@ export function ProductPhotos({ productId, photos, canEdit }: {
         toast.show(t("photoSendFailed"), "error");
         return;
       }
-      run(() => addProductPhoto(productId, path), { success: t("photoAdded"), undo: true });
+      run(() => send(addProductPhoto, productId, path), { success: t("photoAdded"), undo: true });
     } catch (e) {
       console.error("Product photo: sending the file failed", e);
       toast.show(t("photoSendFailed"), "error");
@@ -62,7 +63,7 @@ export function ProductPhotos({ productId, photos, canEdit }: {
               ? <p className="mt-2 text-center text-sm font-bold text-sunny">✓ {t("photoInUse")}</p>
               : canEdit && (
                 <button type="button" className="btn-secondary btn-sm mt-2 w-full" disabled={busy} data-use-photo
-                  onClick={() => run(() => chooseProductPhoto(productId, p.id), { success: t("photoChanged"), undo: true })}>
+                  onClick={() => run(() => send(chooseProductPhoto, productId, p.id), { success: t("photoChanged"), undo: true })}>
                   {t("photoUse")}
                 </button>
               )}

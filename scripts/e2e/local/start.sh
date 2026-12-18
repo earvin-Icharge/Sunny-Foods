@@ -37,6 +37,9 @@ grep -q '"role"' "$WORK/test_accounts.json" || { echo "the test accounts file wa
 # 3. settings: everything points at this machine (these win over .env.local)
 export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54400 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local-test-key SUPABASE_SECRET_KEY=local-test-secret
 export DATABASE_URL=postgres://postgres@127.0.0.1:$PORT/$DBNAME CRON_SECRET=local-test SMS_HOOK_SECRET= SEMAPHORE_API_KEY= NEXT_TELEMETRY_DISABLED=1
+# one key per save (rule #67/#85): on the test copy the server REFUSES a save that arrives without its key, so a
+# screen that forgets the key fails its test (the real app saves it as before; never set this on Vercel)
+export SF_REQUIRE_SAVE_KEY=1
 
 # 4. stand-in login + storage
 FAKE_PASSWORD="$PW" FAKE_FILES="$WORK/files" setsid nohup node scripts/e2e/local/fake-supabase.cjs > "$WORK/fake.log" 2>&1 &

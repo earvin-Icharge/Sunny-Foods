@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { requestDelete } from "@/app/actions/common";
 import { useAction } from "./useAction";
+import { send } from "@/lib/send";
 
 /** Delete with type-to-confirm (Spec 8.2). Staff get a request; the boss deletes directly to Trash. */
 export function ConfirmDelete({ table, id, name, label, onDone }: { table: string; id: string; name: string; label?: string; onDone?: () => void }) {
@@ -24,7 +25,7 @@ export function ConfirmDelete({ table, id, name, label, onDone }: { table: strin
             <input className="input mt-2" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("reasonOptional")} />
             <div className="mt-4 flex justify-end gap-2">
               <button className="btn-ghost" onClick={() => setOpen(false)}>{t("cancel")}</button>
-              <button className="btn-danger" disabled={!ok || pending} onClick={() => run(() => requestDelete(table, id, reason), {
+              <button className="btn-danger" disabled={!ok || pending} onClick={() => run(() => send(requestDelete, table, id, reason), {
                 success: t("deletedOrRequested"), undo: true, onDone: () => { setOpen(false); onDone?.(); },
               })}>{t("delete")}</button>
             </div>

@@ -7,6 +7,7 @@ import { PhotoInput } from "@/components/ui/PhotoInput";
 import { useAction } from "@/components/ui/useAction";
 import { peso } from "@/lib/format";
 import { saveProduct } from "./actions";
+import { send } from "@/lib/send";
 
 type P = Record<string, unknown> | null;
 
@@ -28,7 +29,7 @@ export function ProductForm({ product, categories, showPrice, showCost, canEdit,
   const pays = vatType === "vatable" && !vat.included ? n + vatAmt : n;
   const pct = Math.round(vat.rate * 100);
   return (
-    <form className="grid gap-4" onSubmit={submit((fd) => saveProduct((product?.id as string) ?? null, fd), {
+    <form className="grid gap-4" onSubmit={submit((fd) => send(saveProduct, (product?.id as string) ?? null, fd), {
       undo: Boolean(product), onDone: (id) => { if (!product) router.push(`/staff/products/${id}`); },
     })}>
       <fieldset disabled={!canEdit} className="grid gap-4">

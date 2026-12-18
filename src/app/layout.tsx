@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { NativeBridge } from "@/components/NativeBridge";
 import { CleanUrl } from "@/components/CleanUrl";
+import { SaveTexts } from "@/components/SaveTexts";
 import "./globals.css";
 
 const lora = Lora({ variable: "--font-lora", subsets: ["latin"] });
@@ -29,7 +30,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={locale} className={`${lora.variable} ${nunito.variable} ${notoSC.variable} ${notoTC.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider><SaveTexts />{children}</NextIntlClientProvider>
         <NativeBridge />
         <CleanUrl />
       </body>

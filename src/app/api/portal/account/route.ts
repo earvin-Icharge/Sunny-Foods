@@ -15,7 +15,7 @@ export async function GET() {
 /** Update company contact details (name and terms are set by Sunny Foods). */
 export async function PATCH(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  return apiWrite(["portal"], async (tx, user) => {
+  return apiWrite(["portal"], ["account", body], async (tx, user) => {
     if (!user.customerId) throw new UserError("Your company account is not set up yet.");
     const p = {
       contact_person: body.contact_person ?? null, phone: body.phone ?? null, email: body.email ?? null,

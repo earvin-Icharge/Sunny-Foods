@@ -6,6 +6,7 @@ import { SaucePicker, sauceList, type SauceOption } from "@/components/orders/Sa
 import { useToast } from "@/components/ui/Toast";
 import { setOrderSauce } from "../actions";
 import { ErrorList } from "../ErrorList";
+import { send } from "@/lib/send";
 
 /** Give, change or remove the free sauce packs of an order (while it is New or Confirmed). */
 export function SaucePanel({ orderId, sauces, given }: { orderId: string; sauces: SauceOption[]; given: Record<string, number> }) {
@@ -23,7 +24,7 @@ export function SaucePanel({ orderId, sauces, given }: { orderId: string; sauces
     const list = sauceList(give, value, sauces);
     if (give && list.length === 0) { setErrors([{ code: "sauce_qty_missing" }]); return; }
     start(async () => {
-      const r = await setOrderSauce(orderId, list);
+      const r = await send(setOrderSauce, orderId, list);
       if (!r.ok) { toast.show(r.error, "error"); return; }
       if (!r.data.ok) { setErrors(r.data.errors); return; }
       toast.show(t("sauceSaved"));

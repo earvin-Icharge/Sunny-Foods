@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
 import { saveAgent } from "./actions";
+import { send } from "@/lib/send";
 
 type A = Record<string, unknown> | null;
 
@@ -31,7 +32,7 @@ export function AgentForm({ agent, roles, teams, showRates, ownerSelf = false }:
     );
   }
   return (
-    <form className="card grid gap-4 sm:grid-cols-2" onSubmit={submit((fd) => saveAgent((agent?.id as string) ?? null, fd), {
+    <form className="card grid gap-4 sm:grid-cols-2" onSubmit={submit((fd) => send(saveAgent, (agent?.id as string) ?? null, fd), {
       undo: Boolean(agent), onDone: (d) => { if (!agent) { if (d.password) setCreated(d); else router.push(`/staff/agents/${d.id}`); } },
     })}>
       <Field label={t("name")}><Input name="name" required defaultValue={v("name")} /></Field>

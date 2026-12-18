@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
 import { saveCustomer } from "./actions";
+import { send } from "@/lib/send";
 
 const TYPES = ["restaurant", "cafe", "retailer", "distributor", "private_label", "employee", "other"];
 const TERMS = ["cash", "cod", "prepaid", "credit_7", "credit_15", "credit_30"];
@@ -24,7 +25,7 @@ export function CustomerForm({ customer, tiers, canEdit, canSetTier, showContact
   const allowed = (customer?.allowed_payment_methods as string[] | undefined) ?? ["cash", "cod", "bank_transfer", "gcash", "maya"];
   const mapsUrl = v("lat") && v("lng") ? `https://www.google.com/maps?q=${v("lat")},${v("lng")}` : v("address") ? `https://www.google.com/maps/search/${encodeURIComponent(v("address"))}` : null;
   return (
-    <form className="grid gap-4" onSubmit={submit((fd) => saveCustomer((customer?.id as string) ?? null, fd), {
+    <form className="grid gap-4" onSubmit={submit((fd) => send(saveCustomer, (customer?.id as string) ?? null, fd), {
       undo: Boolean(customer), onDone: (id) => { if (!customer) router.push(`/staff/customers/${id}`); },
     })}>
       <fieldset disabled={!canEdit} className="grid gap-4">

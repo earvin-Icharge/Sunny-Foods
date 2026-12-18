@@ -5,7 +5,7 @@ import { apiWrite } from "../_lib/server";
 /** Store app (Capacitor): save the phone's push token so order-status alerts reach it (Spec 9a). */
 export async function POST(req: NextRequest) {
   const b = await req.json().catch(() => ({}));
-  return apiWrite(["portal"], async (tx, user) => {
+  return apiWrite(["portal"], ["push-token", b], async (tx, user) => {
     const token = String(b.token ?? "");
     const platform = b.platform === "ios" ? "ios" : b.platform === "android" ? "android" : null;
     if (!token || !platform) throw new UserError("Invalid token.");

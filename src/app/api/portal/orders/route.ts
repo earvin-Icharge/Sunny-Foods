@@ -14,7 +14,7 @@ export async function GET() {
 /** Place the order (portal or agent). Everything is re-calculated and checked in the database. */
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  return apiWrite(PORTAL_AREAS, async (tx, user) => {
+  return apiWrite(PORTAL_AREAS, ["orders", body], async (tx, user) => {
     const customer = await resolveCustomer(tx, user, body.customer_id);
     const items = await tx`select product_id, qty from app.cart_items where profile_id = ${user.id} and customer_id = ${customer} and deleted_at is null`;
     if (!items.length) throw new UserError("Your cart is empty.");

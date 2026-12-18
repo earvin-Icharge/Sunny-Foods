@@ -145,6 +145,79 @@ async function doubleTap(page, locator, { timeout = 20000, tail = 3000, path: on
   }
 }
 
+/** Guard (rule #67/#85, second half: "a unique key", 2026-12-18): the SAME save reaches the server more than once.
+ *  The request the tap sends is taken on its way and sent to the server twice at the same instant, and a third
+ *  time after both have ended (what a weak connection or a network box in between can do, however well the
+ *  button is switched off). The page gets the first answer. The test then counts its rows: exactly 1 new row.
+ *  Answers { answers: [status, status, status], what, where }. Options: path, match (as doubleTap).
+ *  Every use is written to $SF_E2E_DIR/send-twice.log. */
+async function sendTwice(page, locator, { timeout = 30000, path: only, match } = {}) {
+  const what = await locator.evaluate((el) => el.outerHTML.slice(0, el.outerHTML.indexOf(">") + 1).replace(/\s+/g, " ").slice(0, 150));
+  const where = new URL(page.url()).pathname;
+  const mine = match ?? ((r) => isSave(r) && (!only || new URL(r.url()).pathname === only));
+  const all = () => true;
+  let taken = false, finish;
+  const done = new Promise((r) => { finish = r; });
+  const gate = async (route) => {
+    if (taken || !mine(route.request())) return route.fallback();
+    taken = true;
+    try {
+      const [a, b] = await Promise.all([route.fetch({ timeout }), route.fetch({ timeout })]);   // the same request, twice, at the same instant
+      const c = await route.fetch({ timeout });                                                // and once more, after both have ended
+      const answers = [a.status(), b.status(), c.status()];
+      await route.fulfill({ response: a });
+      finish({ answers });
+    } catch (e) { await route.abort().catch(() => {}); finish({ error: String(e.message || e).split("\n")[0] }); }
+  };
+  await page.route(all, gate);
+  let stop;
+  try {
+    if (await locator.evaluate((el) => el.matches(":disabled"))) throw new Error(`sendTwice: the button is switched off before the tap: ${what} on ${where}`);
+    await locator.click({ timeout });
+    const r = await Promise.race([done, new Promise((res) => { stop = setTimeout(() => res({ error: "the tap sent no save, or the server did not answer three times" }), timeout * 3); })]);
+    if (r.error) throw new Error(`sendTwice: ${r.error}: ${what} on ${where}`);
+    fs.appendFileSync(path.join(DIR, "send-twice.log"), `${path.basename(require.main?.filename ?? "?")} | ${where} | ${what} | sent 3 times, answers: ${r.answers.join(" ")}\n`);
+    return { answers: r.answers, what, where };
+  } finally {
+    clearTimeout(stop);
+    await page.unroute(all, gate).catch(() => {});
+  }
+}
+
+/** The server saves, but its answer never reaches the phone (the connection drops). The person then sees that the
+ *  save did not go through and taps again: the test does that second tap itself (a plain tap) and counts 1 new row.
+ *  This helper does the first tap only: the request goes to the server, its answer is thrown away, and the page
+ *  gets a broken connection. Answers the server's status for the save that was lost. */
+async function loseAnswer(page, locator, { timeout = 30000, path: only, match } = {}) {
+  const what = await locator.evaluate((el) => el.outerHTML.slice(0, el.outerHTML.indexOf(">") + 1).replace(/\s+/g, " ").slice(0, 150));
+  const where = new URL(page.url()).pathname;
+  const mine = match ?? ((r) => isSave(r) && (!only || new URL(r.url()).pathname === only));
+  const all = () => true;
+  let taken = false, finish;
+  const done = new Promise((r) => { finish = r; });
+  const gate = async (route) => {
+    if (taken || !mine(route.request())) return route.fallback();
+    taken = true;
+    try {
+      const a = await route.fetch({ timeout });      // the server has saved …
+      await route.abort("connectionreset");          // … and the phone never hears of it
+      finish({ status: a.status() });
+    } catch (e) { await route.abort().catch(() => {}); finish({ error: String(e.message || e).split("\n")[0] }); }
+  };
+  await page.route(all, gate);
+  let stop;
+  try {
+    await locator.click({ timeout });
+    const r = await Promise.race([done, new Promise((res) => { stop = setTimeout(() => res({ error: "the tap sent no save" }), timeout * 2); })]);
+    if (r.error) throw new Error(`loseAnswer: ${r.error}: ${what} on ${where}`);
+    fs.appendFileSync(path.join(DIR, "send-twice.log"), `${path.basename(require.main?.filename ?? "?")} | ${where} | ${what} | answer lost (the server answered ${r.status})\n`);
+    return { status: r.status, what, where };
+  } finally {
+    clearTimeout(stop);
+    await page.unroute(all, gate).catch(() => {});
+  }
+}
+
 /** Click a button that saves and wait for the server's answer (never a pause).
  *  Since 2026-12-17 the click is a REAL double tap (doubleTap above): the test fails when the two taps save twice.
  *  For a tick box or switch, where a second tap is a second choice, pass { once: true }. */
@@ -239,4 +312,4 @@ let fails = 0;
 const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"} ${msg}`); if (!cond) fails++; };
 const failures = () => fails;
 
-module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, pageOpens, openPacking, clickTo, clickSave, doubleTap, isSave, fits360, formLocked, localDb, preview, ok, failures };
+module.exports = { chromium, BASE, OUT, testAccount, newContext, login, loginInLanguage, openExact, pageOpens, openPacking, clickTo, clickSave, doubleTap, sendTwice, loseAnswer, isSave, fits360, formLocked, localDb, preview, ok, failures };

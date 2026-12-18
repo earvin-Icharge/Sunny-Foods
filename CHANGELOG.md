@@ -2,6 +2,10 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.11.2 — 2026-12-18
+- Saved once: every save now carries a key of its own, and the server saves the same key only once. If the same save reaches the server twice (a weak connection, a second tap), it is saved once. This holds in all three apps, for orders, payments, payment proofs, stock in, stock adjustments, addresses and every other save.
+- Weak connection: when a save gets no answer because the connection was lost, the page now stays as it is, with everything typed, and shows "No internet connection. Please try again." Tap the button again: if the first try had already been saved, it is not saved a second time. Before, the staff app showed an error page and what was typed was lost.
+
 ## 0.11.1 — 2026-12-17
 - Double taps: every button and form that saves was checked against a double tap, in all three apps. A second tap while something is being saved does nothing: it is saved once.
 - Six buttons that could still be tapped a second time are now switched off while they work: "Undo" in the "saved" message, "Send reset link" and "Send the code again" on the login pages, "Apply" for a voucher code (one tap is counted as one try), and "Make default" and "Remove" for an address in the order app.

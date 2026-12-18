@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useAction } from "@/components/ui/useAction";
 import { peso } from "@/lib/format";
 import { reviewProof } from "./actions";
+import { send } from "@/lib/send";
 
 type Proof = { id: string; customer: string; orderId: string | null; orderNo: string | null; amount: number; method: string; reference: string | null; url: string | null; uploaded: string; isPdf: boolean };
 
@@ -37,8 +38,8 @@ export function ProofReview({ proof, orders }: { proof: Proof; orders: { id: str
         </select></label>
       <label><span className="label">{t("note")}</span><input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("noteHint")} /></label>
       <div className="grid grid-cols-2 gap-2">
-        <button className="btn-secondary text-st-problem" disabled={pending} onClick={() => run(() => reviewProof(proof.id, false, null, note), { success: t("rejected") })}>{t("reject")}</button>
-        <button className="btn-primary" disabled={pending || !orderId} onClick={() => run(() => reviewProof(proof.id, true, orderId, note || null), { success: t("verified") })}>✓ {t("approve")}</button>
+        <button className="btn-secondary text-st-problem" disabled={pending} onClick={() => run(() => send(reviewProof, proof.id, false, null, note), { success: t("rejected") })}>{t("reject")}</button>
+        <button className="btn-primary" disabled={pending || !orderId} onClick={() => run(() => send(reviewProof, proof.id, true, orderId, note || null), { success: t("verified") })}>✓ {t("approve")}</button>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAction } from "@/components/ui/useAction";
 import { agentCheck } from "./checkin-actions";
+import { send } from "@/lib/send";
 
 export type CheckLine = { id: string; inTime: string; outTime: string | null };
 type GeoFail = "unsupported" | "denied" | "unavailable" | "timeout";
@@ -87,7 +88,7 @@ export function CheckInCard({ lines }: { lines: CheckLine[] }) {
       setLocating(false);
       setLive(null);
     }
-    run(() => agentCheck(kind, place.lat, place.lng, place.accuracy), { success: t(kind === "in" ? "doneIn" : "doneOut") });
+    run(() => send(agentCheck, kind, place.lat, place.lng, place.accuracy), { success: t(kind === "in" ? "doneIn" : "doneOut") });
   }
 
   return (

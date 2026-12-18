@@ -7,6 +7,8 @@ import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { useAction } from "@/components/ui/useAction";
 import { createPayRun, decidePayRun, refreshPayRun, releasePayRun, removePayRun, reopenPayRun, sendPayRun, setPayLine } from "./actions";
 
+import type { ActionResult } from "@/lib/actions";
+import { send } from "@/lib/send";
 /** New salary list: monthly staff (a month) or per-day staff (a week). Wrapping choice buttons, not a dropdown (OH-010). */
 export function NewPayRunForm({ thisMonth, monday }: { thisMonth: string; monday: string }) {
   const t = useTranslations("hr");
@@ -15,7 +17,7 @@ export function NewPayRunForm({ thisMonth, monday }: { thisMonth: string; monday
   const [kind, setKind] = useState<"monthly" | "weekly">("monthly");
   return (
     <form data-form="pay-new" className="grid gap-3"
-      onSubmit={submit(createPayRun, { success: t("payCreated"), refresh: false, onDone: (runId) => router.push(`/staff/hr/payroll/${runId}`) })}>
+      onSubmit={submit((fd) => send(createPayRun, fd), { success: t("payCreated"), refresh: false, onDone: (runId) => router.push(`/staff/hr/payroll/${runId}`) })}>
       <input type="hidden" name="kind" value={kind} />
       <div className="flex flex-wrap gap-2" role="radiogroup">
         {(["monthly", "weekly"] as const).map((k) => (
@@ -41,7 +43,7 @@ export function PayLineForm({ lineId, days, allowances }: { lineId: string; days
   const tc = useTranslations("common");
   const { submit, pending } = useAction();
   return (
-    <form data-form="pay-line" className="flex flex-wrap items-end gap-2" onSubmit={submit((fd) => setPayLine(lineId, fd))}>
+    <form data-form="pay-line" className="flex flex-wrap items-end gap-2" onSubmit={submit((fd) => send(setPayLine, lineId, fd))}>
       <Field label={t("payDays")} className="min-w-[7rem] flex-1">
         <Input name="days" type="number" min="0" max="7" step="0.5" inputMode="decimal" required defaultValue={days} />
       </Field>
@@ -55,7 +57,7 @@ export function PayLineForm({ lineId, days, allowances }: { lineId: string; days
 
 /** A note form that opens from its own button (send back, reopen). */
 function NoteAction({ name, label, noteLabel, success, act }: {
-  name: string; label: string; noteLabel: string; success: string; act: (fd: FormData) => ReturnType<typeof reopenPayRun>;
+  name: string; label: string; noteLabel: string; success: string; act: (fd: FormData) => Promise<ActionResult<null>>;
 }) {
   const tc = useTranslations("common");
   const { submit, pending } = useAction();
@@ -85,33 +87,33 @@ export function PayRunActions({ runId, status, canPrepare, canRemove, isBoss, to
   if (preparing && canPrepare) {
     buttons.push(
       <button key="refresh" type="button" data-pay-action="refresh" className="btn-secondary" disabled={pending}
-        onClick={() => run(() => refreshPayRun(runId), { success: t("payRefreshed") })}>{t("payRefresh")}</button>,
+        onClick={() => run(() => send(refreshPayRun, runId), { success: t("payRefreshed") })}>{t("payRefresh")}</button>,
       <ConfirmButton key="send" testId="pay-send" className="btn-primary" disabled={pending} message={t("paySendConfirm")}
-        onConfirm={() => run(() => sendPayRun(runId), { success: t("paySentToast") })}>{t("paySend")}</ConfirmButton>,
+        onConfirm={() => run(() => send(sendPayRun, runId), { success: t("paySentToast") })}>{t("paySend")}</ConfirmButton>,
     );
   }
   if (preparing && canRemove) {
     buttons.push(
       <ConfirmButton key="remove" testId="pay-remove" className="btn-ghost text-st-problem" disabled={pending} message={t("payRemoveConfirm")}
-        onConfirm={() => run(() => removePayRun(runId), { success: t("payRemoved"), refresh: false, onDone: () => router.push("/staff/hr/payroll") })}>{t("payRemove")}</ConfirmButton>,
+        onConfirm={() => run(() => send(removePayRun, runId), { success: t("payRemoved"), refresh: false, onDone: () => router.push("/staff/hr/payroll") })}>{t("payRemove")}</ConfirmButton>,
     );
   }
   if (status === "sent" && isBoss) {
     buttons.push(
       <ConfirmButton key="approve" testId="pay-approve" className="btn-primary" disabled={pending} message={t("payApproveConfirm")}
-        onConfirm={() => run(() => decidePayRun(runId, true, new FormData()), { success: t("payApprovedToast") })}>{t("payApprove")}</ConfirmButton>,
+        onConfirm={() => run(() => send(decidePayRun, runId, true, new FormData()), { success: t("payApprovedToast") })}>{t("payApprove")}</ConfirmButton>,
       <NoteAction key="back" name="pay-send-back" label={t("paySendBack")} noteLabel={t("payBackNote")} success={t("paySentBack")}
-        act={(fd) => decidePayRun(runId, false, fd)} />,
+        act={(fd) => send(decidePayRun, runId, false, fd)} />,
     );
   }
   if (status === "approved" && isBoss) {
     buttons.push(<NoteAction key="reopen" name="pay-reopen" label={t("payReopen")} noteLabel={t("payReopenNote")} success={t("payReopened")}
-      act={(fd) => reopenPayRun(runId, fd)} />);
+      act={(fd) => send(reopenPayRun, runId, fd)} />);
   }
   if (status === "approved" && canPrepare) {
     buttons.push(
       <form key="release" data-form="pay-release" className="flex w-full basis-full flex-wrap items-end gap-2 rounded-xl bg-cream-light p-3"
-        onSubmit={submit((fd) => releasePayRun(runId, fd), { success: t("payReleasedToast") })}>
+        onSubmit={submit((fd) => send(releasePayRun, runId, fd), { success: t("payReleasedToast") })}>
         <Field label={t("payReleaseDate")} className="min-w-[9.5rem] flex-1"><Input name="released_on" type="date" required max={today} defaultValue={today} /></Field>
         <button className="btn-primary shrink-0" disabled={pending}>{t("payRelease")}</button>
       </form>,

@@ -5,7 +5,12 @@ import { useTranslations } from "next-intl";
 import { useToast } from "./Toast";
 import type { ActionResult } from "@/lib/actions";
 
-/** Call a Server Action, show a toast (with Undo when possible), refresh the page. */
+/**
+ * Call a Server Action, show a toast (with Undo when possible), refresh the page.
+ * ALWAYS send a save with its key: run(() => send(saveSomething, a, b)) (src/lib/send.ts; rule #67/#85).
+ * When no answer arrives (connection lost), send() answers a refused save with the "no internet connection"
+ * message: the screen stays as it is, and tapping again does not save twice.
+ */
 export function useAction() {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +38,7 @@ export function useAction() {
     });
   }
   /**
-   * For <form onSubmit={submit((fd) => saveSomething(fd), opts)}>: sends the form and empties it only after a save
+   * For <form onSubmit={submit((fd) => send(saveSomething, fd), opts)}>: sends the form and empties it only after a save
    * that worked. NEVER give a form a function in `action`: React then empties the form after every try, so a refused
    * save loses everything the person typed (gap G12; guard: scripts/check-app-guards.mjs).
    */

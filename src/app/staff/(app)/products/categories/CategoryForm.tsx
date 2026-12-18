@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
 import { saveCategory } from "../actions";
+import { send } from "@/lib/send";
 
 export function CategoryForm({ category, isOwner }: { category: Record<string, unknown> | null; isOwner: boolean }) {
   const t = useTranslations("products");
@@ -10,7 +11,7 @@ export function CategoryForm({ category, isOwner }: { category: Record<string, u
   const { submit, pending } = useAction();
   const v = (k: string) => (category?.[k] ?? "") as string;
   return (
-    <form className="grid gap-3 sm:grid-cols-2" onSubmit={submit((fd) => saveCategory((category?.id as string) ?? null, fd))}>
+    <form className="grid gap-3 sm:grid-cols-2" onSubmit={submit((fd) => send(saveCategory, (category?.id as string) ?? null, fd))}>
       <Field label={t("nameEn")}><Input name="name" required defaultValue={v("name")} /></Field>
       <Field label={t("nameZhHans")}><Input name="name_zh_hans" defaultValue={v("name_zh_hans")} /></Field>
       <Field label={t("nameZhHant")}><Input name="name_zh_hant" defaultValue={v("name_zh_hant")} /></Field>

@@ -1,5 +1,6 @@
 "use server";
 import { runAction, UserError } from "@/lib/actions";
+import { keyedAction } from "@/lib/save-key";
 
 function str(fd: FormData, k: string) { const v = fd.get(k); return v === null || String(v).trim() === "" ? null : String(v).trim(); }
 function num(fd: FormData, k: string) { const v = str(fd, k); return v === null ? null : Number(v); }
@@ -9,7 +10,7 @@ const TYPES = ["pct_order", "fixed_order", "product_discount", "free_delivery", 
 const AUDIENCES = ["all", "selected", "tier", "first_order", "employees"];
 
 /** Voucher builder (Spec 7.12): all 6 types + rules. Boss only (vouchers level 5). */
-export async function saveVoucher(id: string | null, fd: FormData) {
+export const saveVoucher = keyedAction(async function saveVoucher(id: string | null, fd: FormData) {
   return runAction({ area: "internal", module: "vouchers", level: 5, revalidate: ["/staff/vouchers"], audit: { table: "vouchers", id: (d: string) => d } }, async (tx) => {
     const type = str(fd, "type") ?? "pct_order";
     const audience = str(fd, "audience") ?? "all";
@@ -53,19 +54,19 @@ export async function saveVoucher(id: string | null, fd: FormData) {
     if (targets.length) await tx`insert into app.voucher_targets ${tx(targets)}`;
     return vid!;
   });
-}
+});
 
-export async function setPaused(id: string, paused: boolean) {
+export const setPaused = keyedAction(async function setPaused(id: string, paused: boolean) {
   return runAction({ area: "internal", module: "vouchers", level: 5, revalidate: ["/staff/vouchers"], audit: { table: "vouchers", id: () => id } }, async (tx) => {
     await tx`update app.vouchers set paused = ${paused} where id = ${id}`;
     return id;
   });
-}
+});
 
 /** Vouchers are archived, never hard-deleted (old orders keep showing them). */
-export async function setArchived(id: string, archived: boolean) {
+export const setArchived = keyedAction(async function setArchived(id: string, archived: boolean) {
   return runAction({ area: "internal", module: "vouchers", level: 5, revalidate: ["/staff/vouchers"], audit: { table: "vouchers", id: () => id } }, async (tx) => {
     await tx`update app.vouchers set archived_at = ${archived ? new Date() : null}, active = ${!archived} where id = ${id}`;
     return id;
   });
-}
+});

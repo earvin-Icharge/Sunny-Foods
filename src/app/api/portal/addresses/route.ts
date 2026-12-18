@@ -5,7 +5,7 @@ import { apiWrite } from "../_lib/server";
 /** Add / edit / remove a delivery address. Body: { id?, label, address, lat?, lng?, is_default?, remove? } */
 export async function POST(req: NextRequest) {
   const b = await req.json().catch(() => ({}));
-  return apiWrite(["portal"], async (tx, user) => {
+  return apiWrite(["portal"], ["addresses", b], async (tx, user) => {
     if (!user.customerId) throw new UserError("Your company account is not set up yet.");
     const cid = user.customerId;
     if (b.remove && b.id) {

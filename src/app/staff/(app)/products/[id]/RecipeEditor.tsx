@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAction } from "@/components/ui/useAction";
 import { removeRecipeLine, saveRecipeLine } from "../actions";
+import { send } from "@/lib/send";
 
 /** Packaging recipe: materials + quantity per unit sold (Spec 7.2 key feature). */
 export function RecipeEditor({ productId, lines, materials, canEdit }: {
@@ -23,7 +24,7 @@ export function RecipeEditor({ productId, lines, materials, canEdit }: {
           <li key={l.id} className="flex items-center gap-3 rounded-xl bg-cream-light px-3 py-2">
             <span className="flex-1 font-semibold">{l.name}</span>
             <span>{l.qty} {l.unit}</span>
-            {canEdit && <button className="btn-ghost btn-sm text-st-problem" disabled={pending} onClick={() => run(() => removeRecipeLine(l.id))}>{tc("remove")}</button>}
+            {canEdit && <button className="btn-ghost btn-sm text-st-problem" disabled={pending} onClick={() => run(() => send(removeRecipeLine, l.id))}>{tc("remove")}</button>}
           </li>
         ))}
       </ul>
@@ -34,7 +35,7 @@ export function RecipeEditor({ productId, lines, materials, canEdit }: {
             {materials.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.unit})</option>)}
           </select>
           <input className="input w-28" type="number" min="0.001" step="0.001" value={qty} onChange={(e) => setQty(e.target.value)} />
-          <button className="btn-primary" disabled={!mat || pending} onClick={() => run(() => saveRecipeLine(productId, mat, Number(qty)), { onDone: () => setMat("") })}>+ {tc("add")}</button>
+          <button className="btn-primary" disabled={!mat || pending} onClick={() => run(() => send(saveRecipeLine, productId, mat, Number(qty)), { onDone: () => setMat("") })}>+ {tc("add")}</button>
         </div>
       )}
     </div>

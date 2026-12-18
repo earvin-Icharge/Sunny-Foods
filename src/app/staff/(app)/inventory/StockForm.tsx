@@ -6,6 +6,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
 import { useToast } from "@/components/ui/Toast";
 import { adjustStock, stockIn } from "./actions";
+import { send } from "@/lib/send";
 
 type Item = { id: string; label: string; unit: string; storage?: string };
 const LOCATIONS = ["freezer_1", "freezer_2", "chiller", "shelf"];
@@ -27,7 +28,7 @@ export function StockForm({ mode, products, materials, batches, today }: {
   const storage = list.find((i) => i.id === item)?.storage;
   const itemBatches = batches.filter((b) => b.itemId === item);
   return (
-    <form className="card grid max-w-2xl gap-4" onSubmit={submit((fd) => (mode === "in" ? stockIn(fd) : adjustStock(fd)), {
+    <form className="card grid max-w-2xl gap-4" onSubmit={submit((fd) => (mode === "in" ? send(stockIn, fd) : send(adjustStock, fd)), {
       success: mode === "in" ? t("stockedIn") : undefined,
       onDone: (res) => { if (mode === "adjust" && res === "pending_approval") toast.show(t("waitingApproval")); router.push("/staff/inventory"); },
     })}>

@@ -1,3 +1,7 @@
+## 0.11.2 — 2026-12-18
+- Isang beses lang nase-save: may sariling susi na ngayon ang bawat pag-save, at isang beses lang sine-save ng server ang parehong susi. Kapag dalawang beses dumating sa server ang parehong pag-save (mahinang koneksyon, pangalawang pindot), isang beses lang itong nase-save. Totoo ito sa tatlong app, para sa mga order, bayad, patunay ng bayad, pagpasok ng stock, pag-adjust ng stock, address at lahat ng iba pang pag-save.
+- Mahinang koneksyon: kapag walang sagot ang pag-save dahil naputol ang koneksyon, nananatili ang page kung ano ito, kasama ang lahat ng na-type, at ipinapakita ang "Walang internet connection. Subukan ulit." Pindutin ulit ang button: kung na-save na pala ang unang subok, hindi na ito ise-save nang pangalawang beses. Dati, nagpapakita ang staff app ng page ng error at nawawala ang na-type.
+
 ## 0.11.1 — 2026-12-17
 - Dobleng pindot: sinuri ang bawat button at form na nagse-save laban sa dobleng pindot, sa tatlong app. Walang nangyayari sa pangalawang pindot habang may sine-save: isang beses lang itong nase-save.
 - Anim na button na napipindot pa nang pangalawang beses ang naka-off na ngayon habang gumagana: "I-undo" sa mensaheng "na-save", "Ipadala ang reset link" at "Ipadala ulit ang code" sa mga login page, "I-apply" para sa voucher code (isang subok ang bilang ng isang pindot), at "Gawing default" at "Alisin" para sa address sa order app.

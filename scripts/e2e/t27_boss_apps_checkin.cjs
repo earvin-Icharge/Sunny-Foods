@@ -29,9 +29,13 @@ async function tapCheck(page, kind) {
   await page.locator(`[data-checkin-btn="${kind}"]`).click();
   await page.locator(`[data-checkin-state="${kind === "in" ? "in" : "out"}"] [data-checkin-btn="${kind === "in" ? "out" : "in"}"]`).waitFor({ timeout: 30000 });
 }
-/** A call to the order app's server from the page itself (same login, same page address as a real tap). */
+/**
+ * A call to the order app's server from the page itself (same login, same page address as a real tap).
+ * A write carries a key of its own, as the app's own api() sends it (one key per save, rule #67/#85): the test
+ * copy refuses a write without one.
+ */
 const call = (page, url, body) => page.evaluate(async ([u, b]) => {
-  const r = await fetch(u, b ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) } : undefined);
+  const r = await fetch(u, b ? { method: "POST", headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() }, body: JSON.stringify(b) } : undefined);
   return { status: r.status, json: await r.json().catch(() => null) };
 }, [url, body ?? null]);
 

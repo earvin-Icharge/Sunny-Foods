@@ -5,7 +5,7 @@ import { UserError } from "@/lib/actions";
 // Live price breakdown — calculated in the database, never trusted from the phone (Spec 7.12, 8.11).
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  return apiWrite(PORTAL_AREAS, async (tx, user) => {
+  return apiWrite(PORTAL_AREAS, ["quote", body], async (tx, user) => {
     const customer = await resolveCustomer(tx, user, body.customer_id);
     if (user.area === "agent" && body.voucher_code && user.perms.fields.ag_act_voucher !== "on") throw new UserError("Vouchers are not allowed for your account.");
     const p = {
@@ -22,5 +22,5 @@ export async function POST(req: NextRequest) {
     q.lines = ((q.lines as Record<string, unknown>[]) ?? []).map((l) => ({ ...l, stock_free: undefined }));
     q.warnings = [];
     return q;
-  });
+  }, { noKey: "works out a price and saves no order; the price must be worked out anew each time" });
 }

@@ -6,6 +6,7 @@ import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { useToast } from "@/components/ui/Toast";
 import { LEVELS } from "@/lib/perms";
 import { copyRole, renameRole, rollback, saveApprovalRule, saveField, savePermission, setRoleActive, startViewAs, startViewAsRole } from "./actions";
+import { send } from "@/lib/send";
 
 /** name = as stored (the rename box edits it); label = shown, in the person's language for an unrenamed built-in role */
 type Role = { key: string; name: string; label: string; area: string; builtin: boolean; agentRole: boolean; active: boolean; basedOn: string | null; people: number };
@@ -19,7 +20,7 @@ export function MatrixEditor({ roles, modules, perms, ownRole }: { roles: Role[]
   const areas = ["internal", "portal", "agent"];
   function change(role: string, module: string, level: number, scope: string) {
     setState((s) => ({ ...s, [`${role}:${module}`]: { level, scope } }));
-    run(() => savePermission(role, module, level, scope), { refresh: false });
+    run(() => send(savePermission, role, module, level, scope), { refresh: false });
   }
   return (
     <div className="grid gap-6">
@@ -100,7 +101,7 @@ export function FieldsEditor({ roles, fieldNames, values, ownRole }: { roles: Ro
                 <td key={r.key}>
                   <button data-field-switch={`${r.key}:${f}`} disabled={pending} onClick={() => {
                     setState((s) => ({ ...s, [`${r.key}:${f}`]: on ? "off" : "on" }));
-                    run(() => saveField(r.key, f, on ? "off" : "on"), { refresh: false });
+                    run(() => send(saveField, r.key, f, on ? "off" : "on"), { refresh: false });
                   }} className={`min-h-10 min-w-16 rounded-full px-3 text-sm font-bold ${on ? "bg-st-ok text-white" : "bg-brown/10 text-brown/60"}`}>
                     {on ? t("on") : t("off")}
                   </button>
@@ -124,7 +125,7 @@ export function AgentPanel({ roles, fieldNames, values, categories }: { roles: R
   const t = useTranslations("masterControl");
   const { run, pending } = useAction();
   const [state, setState] = useState(values);
-  const save = (role: string, f: string, v: string) => { setState((s) => ({ ...s, [`${role}:${f}`]: v })); run(() => saveField(role, f, v), { refresh: false }); };
+  const save = (role: string, f: string, v: string) => { setState((s) => ({ ...s, [`${role}:${f}`]: v })); run(() => send(saveField, role, f, v), { refresh: false }); };
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       {roles.map((r) => {
@@ -180,14 +181,14 @@ export function RolesEditor({ roles }: { roles: Role[] }) {
                 <div className="flex gap-2">
                   <input className="input min-h-10" value={editing[r.key] ?? r.name} onChange={(e) => setEditing((s) => ({ ...s, [r.key]: e.target.value }))} />
                   {editing[r.key] !== undefined && editing[r.key] !== r.name &&
-                    <button className="btn-secondary btn-sm" disabled={pending} onClick={() => run(() => renameRole(r.key, editing[r.key]))}>{tc("save")}</button>}
+                    <button className="btn-secondary btn-sm" disabled={pending} onClick={() => run(() => send(renameRole, r.key, editing[r.key]))}>{tc("save")}</button>}
                 </div>
                 {r.basedOn && <div className="text-xs text-brown/60">{t("copiedFrom", { role: roles.find((x) => x.key === r.basedOn)?.label ?? r.basedOn })}</div>}
               </td>
               <td><code>{r.key}</code>{r.builtin && <span className="ml-1 text-xs text-brown/60">({t("builtin")})</span>}</td>
               <td>{t(`area_${r.area}`)}</td>
               <td>{r.people}</td>
-              <td>{!r.builtin && <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => setRoleActive(r.key, !r.active))}>{r.active ? t("deactivate") : t("activate")}</button>}</td>
+              <td>{!r.builtin && <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => send(setRoleActive, r.key, !r.active))}>{r.active ? t("deactivate") : t("activate")}</button>}</td>
             </tr>))}</tbody>
         </table>
       </div>
@@ -199,7 +200,7 @@ export function RolesEditor({ roles }: { roles: Role[] }) {
         </select>
         <input className="input" placeholder={t("roleNamePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} />
         <input className="input" placeholder={t("codePlaceholder")} value={key} onChange={(e) => setKey(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))} />
-        <button className="btn-primary" disabled={pending || !key || !name} onClick={() => run(() => copyRole(from, key, name), { onDone: () => { setKey(""); setName(""); } })}>+ {t("createRole")}</button>
+        <button className="btn-primary" disabled={pending || !key || !name} onClick={() => run(() => send(copyRole, from, key, name), { onDone: () => { setKey(""); setName(""); } })}>+ {t("createRole")}</button>
       </div>
     </div>
   );
@@ -215,7 +216,7 @@ export function ApprovalRulesEditor({ rules }: { rules: { key: string; label: st
       <p className="text-sm text-brown/70">{t("approvalsHelp")}</p>
       {rules.map((r) => (
         <form key={r.key} className="flex flex-wrap items-center gap-3 rounded-xl bg-cream-light px-3 py-2"
-          onSubmit={submit((fd) => saveApprovalRule(r.key, fd.get("enabled") === "on", fd.get("threshold") ? Number(fd.get("threshold")) : null))}>
+          onSubmit={submit((fd) => send(saveApprovalRule, r.key, fd.get("enabled") === "on", fd.get("threshold") ? Number(fd.get("threshold")) : null))}>
           <label className="flex flex-1 items-center gap-2 font-semibold"><input type="checkbox" name="enabled" defaultChecked={r.enabled} className="h-5 w-5" /> {t(`rule_${r.key}`)}</label>
           {withThreshold.includes(r.key) && <label className="flex items-center gap-2 text-sm">X = <input className="input w-24" name="threshold" type="number" min="0" defaultValue={r.threshold ?? ""} /></label>}
           <button className="btn-secondary btn-sm" disabled={pending}>{tc("save")}</button>
@@ -261,5 +262,5 @@ export function RollbackButton({ auditId }: { auditId: number }) {
   const t = useTranslations("masterControl");
   const { run, pending } = useAction();
   return <ConfirmButton testId="rollback" className="btn-secondary btn-sm" disabled={pending} message={t("rollbackConfirm")}
-    onConfirm={() => run(() => rollback(auditId))}>{t("rollback")}</ConfirmButton>;
+    onConfirm={() => run(() => send(rollback, auditId))}>{t("rollback")}</ConfirmButton>;
 }

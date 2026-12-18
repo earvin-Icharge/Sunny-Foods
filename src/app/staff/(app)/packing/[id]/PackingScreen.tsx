@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/Toast";
 import { PhotoInput } from "@/components/ui/PhotoInput";
 import { qty as fmt } from "@/lib/format";
 import { markPacked, startPacking, toggleCheck } from "../actions";
+import { send } from "@/lib/send";
 
 export type PackCheck = { id: string; type: "pick" | "material"; required: number; checked: boolean; label: string; sub: string; photo: string | null };
 export type PackItem = { id: string; name: string; weight: string | null; sku: string; qty: number; unit: string; isFree: boolean; storage: string; photo: string | null;
@@ -33,7 +34,7 @@ export function PackingScreen({ orderId, status, items, canPack }: { orderId: st
       <div className="card text-center">
         <p className="mb-4 text-lg">{t("readyToStart")}</p>
         {canPack && <button className="btn-primary w-full max-w-sm text-lg" disabled={pending} onClick={() => start(async () => {
-          const r = await startPacking(orderId);
+          const r = await send(startPacking, orderId);
           if (!r.ok) toast.show(r.error, "error"); else router.refresh();
         })}>📦 {t("start")}</button>}
       </div>
@@ -46,7 +47,7 @@ export function PackingScreen({ orderId, status, items, canPack }: { orderId: st
     const next = !checked[id];
     setChecked((x) => ({ ...x, [id]: next }));
     start(async () => {
-      const r = await toggleCheck(id, next);
+      const r = await send(toggleCheck, id, next);
       if (!r.ok) { setChecked((x) => ({ ...x, [id]: !next })); toast.show(r.error, "error"); }
     });
   }
@@ -58,7 +59,7 @@ export function PackingScreen({ orderId, status, items, canPack }: { orderId: st
     fd.set("packed", JSON.stringify(map));
     fd.set("confirm_qty_change", confirmQty ? "1" : "0");
     start(async () => {
-      const r = await markPacked(orderId, fd);
+      const r = await send(markPacked, orderId, fd);
       // the "quantity changed" box stays open while this saves (it must not vanish under a second tap); it closes
       // only when the save was refused, so the message can be read
       if (!r.ok) { setConfirmOpen(false); toast.show(r.error, "error"); return; }

@@ -3,7 +3,7 @@
 // against double taps"; Earvin, 2026-12-17: "nothing checks every form against a double tap ... verify this").
 //
 // What it reads: every "use client" file in src/. What counts as "starts a save":
-//   - a Server Action (a function imported from a "use server" file),
+//   - a Server Action (a function imported from a "use server" file), called directly or through send(action, ...),
 //   - run(...) / submit(...) of useAction(),
 //   - a write to the app's own API (postJson(...), api(... method ...), fetch(... method ...)),
 //   - a login/code/upload call of the login service (supabaseBrowser().auth..., uploadToSignedUrl),
@@ -72,7 +72,9 @@ for (const f of files.filter(isClient)) {
     for (const n of m[1].split(",")) { const nm = n.trim().split(/\s+as\s+/).pop().trim(); if (nm && !nm.startsWith("type ") && !VIEW_ONLY[nm]) actions.add(nm); }
   }
   const usesAction = /\buseAction\(\)/.test(s);
-  const direct = [...actions, ...(usesAction ? ["run", "submit"] : []), "postJson"].map((n) => `\\b${n}\\s*(?:<[^>(]*>)?\\(`)
+  // a saving action is called through send(action, ...) since 0.11.2 (one key per save, scripts/check-save-key.mjs)
+  const usesSend = /import\s*\{[^}]*\bsend\b[^}]*\}\s*from\s*["']@\/lib\/send["']/.test(s);
+  const direct = [...actions, ...(usesAction ? ["run", "submit"] : []), ...(usesSend ? ["send"] : []), "postJson"].map((n) => `\\b${n}\\s*(?:<[^>(]*>)?\\(`)
     .concat([String.raw`method:\s*["'](?:POST|PUT|PATCH|DELETE)["']`, String.raw`\.auth\.\w+\(`, String.raw`\buploadToSignedUrl\(`, String.raw`\bformAction\b`]);
   // functions of this file that save (three rounds: a function that calls a saving function also saves)
   const saving = new Set();

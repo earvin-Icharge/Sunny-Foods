@@ -6,7 +6,7 @@ import { apiWrite } from "../_lib/server";
 /** Upload a payment proof (bank / GCash / Maya screenshot or cheque photo) — staff verify it. Multipart form. */
 export async function POST(req: NextRequest) {
   const fd = await req.formData();
-  return apiWrite(["portal"], async (tx, user) => {
+  return apiWrite(["portal"], ["proofs", fd], async (tx, user) => {
     if (!user.customerId) throw new UserError("Your company account is not set up yet.");
     const file = fd.get("file");
     if (!(file instanceof Blob) || file.size === 0) throw new UserError("Please add a photo of the payment.");

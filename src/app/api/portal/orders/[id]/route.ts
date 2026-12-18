@@ -30,7 +30,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const body = await req.json().catch(() => ({}));
-  return apiWrite(["portal", "agent"], async (tx, user) => {
+  return apiWrite(["portal", "agent"], ["order", id, body], async (tx, user) => {
     if (body.action === "cancel") {
       await tx`select app.customer_cancel_order(${id}::uuid, ${String(body.reason ?? "")})`;
       return { done: "cancelled" };

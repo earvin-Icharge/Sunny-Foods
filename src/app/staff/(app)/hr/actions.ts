@@ -1,6 +1,7 @@
 "use server";
 import { randomUUID } from "node:crypto";
 import { runAction, UserError } from "@/lib/actions";
+import { keyedAction } from "@/lib/save-key";
 import { asSystem, type Tx } from "@/lib/db";
 import { PRIVATE_BUCKET, removePrivateFiles, signedUploadUrl } from "@/lib/storage";
 import { EMP_STATUSES, HR_TABLES, LEAVE_TYPES, LOAN_KINDS, MAX_SIGNED_COPY_MB, PAY_BASES, RECORD_TYPES, SIGNED_COPY_TYPES } from "./kinds";
@@ -45,7 +46,7 @@ function clock(v: string | null, label: string): string | null {
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000) + 1;
 
 // ---------------------------------------------------------------- employees
-export async function saveEmployee(id: string | null, fd: FormData) {
+export const saveEmployee = keyedAction(async function saveEmployee(id: string | null, fd: FormData) {
   return runAction({ ...HR, level: id ? 3 : 2, audit: { table: "hr_employees", id: (d: string) => d } }, async (tx) => {
     const row = {
       full_name: str(fd, "full_name"), position: str(fd, "position") ?? "",
@@ -71,10 +72,10 @@ export async function saveEmployee(id: string | null, fd: FormData) {
     const [r] = await tx`insert into app.hr_employees ${tx(row)} returning id`;
     return String(r.id);
   });
-}
+});
 
 /** Remove = the line is kept, marked as removed (never a real delete). Needs HR level 4+; Undo works right after. */
-export async function removeRecord(table: string, id: string) {
+export const removeRecord = keyedAction(async function removeRecord(table: string, id: string) {
   return runAction({ ...HR, level: 4, audit: { table, id: () => id } }, async (tx) => {
     if (!(HR_TABLES as readonly string[]).includes(table) || !UUID.test(id)) throw new UserError("Not allowed.");
     if (table === "hr_employees") {
@@ -91,10 +92,10 @@ export async function removeRecord(table: string, id: string) {
     if (!r.length) throw new UserError("Record not found.");
     return id;
   });
-}
+});
 
 // ---------------------------------------------------------------- attendance (one day, all employees)
-export async function saveAttendanceDay(dayRaw: string, fd: FormData) {
+export const saveAttendanceDay = keyedAction(async function saveAttendanceDay(dayRaw: string, fd: FormData) {
   return runAction({ ...HR, level: 2 }, async (tx) => {
     const day = needDate(dayRaw, "Date");
     const ids = fd.getAll("emp").map(String).filter((x) => UUID.test(x));
@@ -121,10 +122,10 @@ export async function saveAttendanceDay(dayRaw: string, fd: FormData) {
     }
     return { saved };
   });
-}
+});
 
 // ---------------------------------------------------------------- leaves
-export async function saveLeave(id: string | null, fd: FormData) {
+export const saveLeave = keyedAction(async function saveLeave(id: string | null, fd: FormData) {
   return runAction({ ...HR, level: id ? 3 : 2, audit: { table: "hr_leaves", id: (d: string) => d } }, async (tx) => {
     const half = fd.get("half_day") === "on";
     const start = needDate(str(fd, "start_date"), "First day");
@@ -139,7 +140,7 @@ export async function saveLeave(id: string | null, fd: FormData) {
     };
     return saveRow(tx, "hr_leaves", id, row);
   });
-}
+});
 
 // ---------------------------------------------------------------- disciplinary records + signed copy
 // The signed copy goes from the browser straight to private file storage with a one-time link (the app server takes
@@ -148,8 +149,8 @@ const MAX_COPY_BYTES = MAX_SIGNED_COPY_MB * 1024 * 1024;
 const COPY_PATH = /^hr\/discipline\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|pdf)$/;
 
 /** Step 1: checks the right to save for this employee, then gives a one-time link into the record's own private folder. */
-export async function startSignedCopy(recordId: string | null, employeeId: string | null, file: { type: string; size: number }) {
-  return runAction({ ...HR, level: recordId ? 3 : 2 }, async (tx) => {
+export const startSignedCopy = keyedAction(async function startSignedCopy(recordId: string | null, employeeId: string | null, file: { type: string; size: number }) {
+  return runAction({ ...HR, level: recordId ? 3 : 2, noKey: "only hands out a one-time upload link, which must not be stored; it saves no row" }, async (tx) => {
     const ext = SIGNED_COPY_TYPES[String(file?.type)];
     if (!ext) throw new UserError("Use a photo (JPG or PNG) or a PDF for the signed copy.");
     if (!(Number(file.size) > 0) || Number(file.size) > MAX_COPY_BYTES) throw new UserError(`The file is too big (max ${MAX_SIGNED_COPY_MB} MB).`);
@@ -166,7 +167,7 @@ export async function startSignedCopy(recordId: string | null, employeeId: strin
     try { url = await signedUploadUrl(path); } catch (e) { throw new UserError((e as Error).message); }
     return { id, path, url };
   });
-}
+});
 
 /** Step 2 (inside the save): the file named by the browser must be in this record's folder, must have arrived, and must keep the rules. */
 async function takeSignedCopy(recordId: string, fd: FormData, userId: string) {
@@ -184,7 +185,7 @@ async function takeSignedCopy(recordId: string, fd: FormData, userId: string) {
   return { signed_copy_path: path, signed_copy_name: (str(fd, "copy_name") ?? "signed copy").slice(0, 120), signed_copy_at: new Date(), signed_copy_by: userId };
 }
 
-export async function saveDiscipline(id: string | null, fd: FormData) {
+export const saveDiscipline = keyedAction(async function saveDiscipline(id: string | null, fd: FormData) {
   return runAction({ ...HR, level: id ? 3 : 2, audit: { table: "hr_discipline", id: (d: string) => d } }, async (tx, u) => {
     const row = {
       employee_id: uuid(str(fd, "employee_id"), "an employee"), record_type: oneOf(str(fd, "record_type"), RECORD_TYPES, "a record type"),
@@ -206,9 +207,9 @@ export async function saveDiscipline(id: string | null, fd: FormData) {
     await tx`insert into app.hr_discipline ${tx({ id: newId, ...row, ...(copy ?? {}) })}`;
     return newId;
   });
-}
+});
 
-export async function attachSignedCopy(id: string, fd: FormData) {
+export const attachSignedCopy = keyedAction(async function attachSignedCopy(id: string, fd: FormData) {
   return runAction({ ...HR, level: 3, audit: { table: "hr_discipline", id: () => id } }, async (tx, u) => {
     const [cur] = await tx`select id from app.hr_discipline where id = ${uuid(id, "a record")} and deleted_at is null and app.hr_can_private(employee_id, 3::smallint)`;
     if (!cur) throw new UserError("Record not found.");
@@ -217,10 +218,10 @@ export async function attachSignedCopy(id: string, fd: FormData) {
     await tx`update app.hr_discipline set ${tx(copy)} where id = ${id}`;
     return id;
   });
-}
+});
 
 // ---------------------------------------------------------------- salary + government amounts
-export async function saveSalary(id: string | null, fd: FormData) {
+export const saveSalary = keyedAction(async function saveSalary(id: string | null, fd: FormData) {
   return runAction({ ...HR, level: id ? 3 : 2, audit: { table: "hr_salaries", id: (d: string) => d } }, async (tx) => {
     const row = {
       employee_id: uuid(str(fd, "employee_id"), "an employee"), effective_from: needDate(str(fd, "effective_from"), "Starts on"),
@@ -232,14 +233,14 @@ export async function saveSalary(id: string | null, fd: FormData) {
     if (dup) throw new UserError("There is already a salary line starting on that date. Change that line instead.");
     return saveRow(tx, "hr_salaries", id, row);
   });
-}
+});
 
 function monthStart(v: string | null): string {
   if (!v || !/^\d{4}-(0[1-9]|1[0-2])$/.test(v.slice(0, 7))) throw new UserError("Month: enter it like 2026-11.");
   return `${v.slice(0, 7)}-01`;
 }
 
-export async function saveContribution(id: string | null, fd: FormData) {
+export const saveContribution = keyedAction(async function saveContribution(id: string | null, fd: FormData) {
   return runAction({ ...HR, level: id ? 3 : 2, audit: { table: "hr_contributions", id: (d: string) => d } }, async (tx) => {
     const row = {
       employee_id: uuid(str(fd, "employee_id"), "an employee"), month: monthStart(str(fd, "month")),
@@ -253,10 +254,10 @@ export async function saveContribution(id: string | null, fd: FormData) {
     if (dup) throw new UserError("That month already has a line for this employee. Change that line instead.");
     return saveRow(tx, "hr_contributions", id, row);
   });
-}
+});
 
 /** Copies last month's amounts for every employee who has no line yet in this month (amounts are usually the same). */
-export async function copyContributions(monthRaw: string) {
+export const copyContributions = keyedAction(async function copyContributions(monthRaw: string) {
   return runAction({ ...HR, level: 2 }, async (tx) => {
     const month = monthStart(monthRaw);
     const r = await tx`insert into app.hr_contributions (employee_id, month, sss_ee, sss_er, philhealth_ee, philhealth_er, pagibig_ee, pagibig_er, tax)
@@ -267,9 +268,9 @@ export async function copyContributions(monthRaw: string) {
       returning id`;
     return { copied: r.length };
   });
-}
+});
 
-export async function saveLoan(id: string | null, fd: FormData) {
+export const saveLoan = keyedAction(async function saveLoan(id: string | null, fd: FormData) {
   return runAction({ ...HR, level: id ? 3 : 2, audit: { table: "hr_loans", id: (d: string) => d } }, async (tx) => {
     const row = {
       employee_id: uuid(str(fd, "employee_id"), "an employee"), kind: oneOf(str(fd, "kind"), LOAN_KINDS, "SSS or Pag-IBIG"), label: str(fd, "label") ?? "",
@@ -280,9 +281,9 @@ export async function saveLoan(id: string | null, fd: FormData) {
     if (row.balance > row.amount) throw new UserError("The balance cannot be more than the loan amount.");
     return saveRow(tx, "hr_loans", id, row);
   });
-}
+});
 
-export async function saveThirteenth(id: string | null, fd: FormData) {
+export const saveThirteenth = keyedAction(async function saveThirteenth(id: string | null, fd: FormData) {
   return runAction({ ...HR, level: id ? 3 : 2, audit: { table: "hr_thirteenth", id: (d: string) => d } }, async (tx) => {
     const year = Number(str(fd, "year"));
     if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new UserError("Year: enter it like 2026.");
@@ -291,7 +292,7 @@ export async function saveThirteenth(id: string | null, fd: FormData) {
     if (dup) throw new UserError("That year already has a line for this employee. Change that line instead.");
     return saveRow(tx, "hr_thirteenth", id, row);
   });
-}
+});
 
 /** Insert, or update one visible line. The database rules (RLS) decide who may; a hidden line reads as "not found". */
 async function saveRow(tx: Tx, table: "hr_leaves" | "hr_salaries" | "hr_contributions" | "hr_loans" | "hr_thirteenth", id: string | null, row: Record<string, unknown>): Promise<string> {

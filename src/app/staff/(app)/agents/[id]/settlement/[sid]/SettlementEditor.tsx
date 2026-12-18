@@ -6,6 +6,7 @@ import { PhotoInput } from "@/components/ui/PhotoInput";
 import { useAction } from "@/components/ui/useAction";
 import { peso } from "@/lib/format";
 import { applySettlement, saveSettlement } from "../../../actions";
+import { send } from "@/lib/send";
 
 type D = { customer_id: string; action: string; to_agent_id: string | null; until: string | null };
 type Opt = { id: string; name: string };
@@ -26,7 +27,7 @@ export function SettlementEditor({ sid, status, canEdit, unpaidTotal, decisions,
   const cname = (id: string) => customers.find((c) => c.id === id)?.name ?? id;
   return (
     <div className="grid gap-4">
-      <form className="grid gap-4" onSubmit={submit((fd) => { fd.set("decisions", JSON.stringify(rows)); return saveSettlement(sid, fd); })}>
+      <form className="grid gap-4" onSubmit={submit((fd) => { fd.set("decisions", JSON.stringify(rows)); return send(saveSettlement, sid, fd); })}>
         <fieldset disabled={!editable} className="grid gap-4">
           <div className="card">
             <h2 className="mb-1 font-bold">{t("customerDecisions")}</h2>
@@ -75,7 +76,7 @@ export function SettlementEditor({ sid, status, canEdit, unpaidTotal, decisions,
           <p className="text-sm text-brown/70">{t("applyHelp")}</p>
           <div className="flex flex-wrap gap-2">
             <input className="input max-w-xs" placeholder="APPLY" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-            <button className="btn-danger" disabled={pending || confirm.trim().toUpperCase() !== "APPLY"} onClick={() => run(() => applySettlement(sid, confirm))}>{t("applyButton")}</button>
+            <button className="btn-danger" disabled={pending || confirm.trim().toUpperCase() !== "APPLY"} onClick={() => run(() => send(applySettlement, sid, confirm))}>{t("applyButton")}</button>
           </div>
         </div>
       )}

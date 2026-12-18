@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { tempPassword } from "@/lib/temp-password";
 import { createClient } from "@supabase/supabase-js";
 import { runAction, UserError } from "@/lib/actions";
+import { keyedAction } from "@/lib/save-key";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { STAFF_EMAIL_DOMAIN } from "@/lib/staff-email";
@@ -11,8 +12,8 @@ import { isStaffEmail } from "@/lib/staff-email-check";
 function str(fd: FormData, k: string) { const v = fd.get(k); return v === null || String(v).trim() === "" ? null : String(v).trim(); }
 
 /** Create a staff account (Boss creates accounts — Spec 3). Shows a one-time password. */
-export async function createStaffUser(fd: FormData) {
-  return runAction({ area: "internal", module: "settings", level: 3, revalidate: ["/staff/settings/users"] }, async (tx) => {
+export const createStaffUser = keyedAction(async function createStaffUser(fd: FormData) {
+  return runAction({ area: "internal", module: "settings", level: 3, revalidate: ["/staff/settings/users"], noKey: "the answer holds a one-time password, which must never be stored; a second send is refused because the email is taken" }, async (tx) => {
     const email = str(fd, "email")?.toLowerCase(); const name = str(fd, "full_name"); const role = str(fd, "role_key");
     if (!email || !name || !role) throw new UserError("Name, email and role are required.");
     const [r] = await tx`select area from app.roles where key = ${role} and active and deleted_at is null`;
@@ -32,9 +33,9 @@ export async function createStaffUser(fd: FormData) {
     }
     return { id: data.user.id, email, password };
   });
-}
+});
 
-export async function updateUser(id: string, fd: FormData) {
+export const updateUser = keyedAction(async function updateUser(id: string, fd: FormData) {
   return runAction({ area: "internal", module: "settings", level: 3, revalidate: [`/staff/settings/users/${id}`, "/staff/settings/users"], audit: { table: "profiles", id: () => id } }, async (tx) => {
     const role = str(fd, "role_key");
     const [cur] = await tx`select p.role_key, r.area from app.profiles p join app.roles r on r.key = p.role_key where p.id = ${id}`;
@@ -48,10 +49,10 @@ export async function updateUser(id: string, fd: FormData) {
       role_key = ${role ?? String(cur.role_key)}, team_id = ${str(fd, "team_id")} where id = ${id}`;
     return id;
   });
-}
+});
 
 /** Deactivate / reactivate: the database keeps at least one active Owner. */
-export async function setUserActive(id: string, active: boolean) {
+export const setUserActive = keyedAction(async function setUserActive(id: string, active: boolean) {
   return runAction({ area: "internal", module: "settings", level: 3, revalidate: [`/staff/settings/users/${id}`, "/staff/settings/users"] }, async (tx, u) => {
     if (id === u.realUserId && !active) throw new UserError("You cannot deactivate your own account.");
     await tx`update app.profiles set active = ${active} where id = ${id}`;
@@ -59,9 +60,9 @@ export async function setUserActive(id: string, active: boolean) {
     if (error) throw new UserError("Login could not be updated: " + error.message);
     return null;
   });
-}
+});
 
-export async function sendPasswordReset(id: string) {
+export const sendPasswordReset = keyedAction(async function sendPasswordReset(id: string) {
   return runAction({ area: "internal", module: "settings", level: 3 }, async (tx) => {
     const [p] = await tx`select email from app.profiles where id = ${id}`;
     if (!p?.email) throw new UserError("This account has no email.");
@@ -72,27 +73,27 @@ export async function sendPasswordReset(id: string) {
     if (error) throw new UserError(error.message);
     return null;
   });
-}
+});
 
-export async function saveTeam(id: string | null, name: string) {
+export const saveTeam = keyedAction(async function saveTeam(id: string | null, name: string) {
   return runAction({ area: "internal", module: "settings", level: 3, revalidate: ["/staff/settings/users"] }, async (tx) => {
     if (!name.trim()) throw new UserError("Team name is required.");
     if (id) await tx`update app.teams set name = ${name.trim()} where id = ${id}`;
     else await tx`insert into app.teams (name) values (${name.trim()})`;
     return null;
   });
-}
+});
 
-export async function removeTeam(id: string) {
+export const removeTeam = keyedAction(async function removeTeam(id: string) {
   return runAction({ area: "internal", module: "settings", level: 3, revalidate: ["/staff/settings/users"] }, async (tx) => {
     await tx`update app.profiles set team_id = null where team_id = ${id}`;
     await tx`update app.teams set deleted_at = now() where id = ${id}`;
     return null;
   });
-}
+});
 
 // ---------------- Per-person overrides (Master Control, Spec 3a) ----------------
-export async function setModuleOverride(userId: string, module: string, level: number | null, scope: string | null) {
+export const setModuleOverride = keyedAction(async function setModuleOverride(userId: string, module: string, level: number | null, scope: string | null) {
   return runAction({ area: "internal", module: "settings", level: 5, revalidate: [`/staff/settings/users/${userId}`] }, async (tx) => {
     const [ex] = await tx`select id from app.user_permission_overrides where user_id = ${userId} and module = ${module} and deleted_at is null`;
     if (level === null && scope === null) {
@@ -103,9 +104,9 @@ export async function setModuleOverride(userId: string, module: string, level: n
     else await tx`insert into app.user_permission_overrides (user_id, module, level, scope) values (${userId}, ${module}, ${level}, ${scope})`;
     return null;
   });
-}
+});
 
-export async function setFieldOverride(userId: string, field: string, value: string | null) {
+export const setFieldOverride = keyedAction(async function setFieldOverride(userId: string, field: string, value: string | null) {
   return runAction({ area: "internal", module: "settings", level: 5, revalidate: [`/staff/settings/users/${userId}`] }, async (tx) => {
     const [ex] = await tx`select id from app.user_permission_overrides where user_id = ${userId} and field = ${field} and deleted_at is null`;
     if (value === null) {
@@ -116,11 +117,11 @@ export async function setFieldOverride(userId: string, field: string, value: str
     else await tx`insert into app.user_permission_overrides (user_id, field, value) values (${userId}, ${field}, ${value})`;
     return null;
   });
-}
+});
 
-export async function resetOverrides(userId: string) {
+export const resetOverrides = keyedAction(async function resetOverrides(userId: string) {
   return runAction({ area: "internal", module: "settings", level: 5, revalidate: [`/staff/settings/users/${userId}`] }, async (tx) => {
     await tx`update app.user_permission_overrides set deleted_at = now() where user_id = ${userId} and deleted_at is null`;
     return null;
   });
-}
+});

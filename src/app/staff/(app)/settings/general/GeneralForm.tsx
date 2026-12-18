@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
 import { addBlockedDate, removeBlockedDate, saveGeneralSettings } from "../actions";
+import { send } from "@/lib/send";
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
@@ -17,7 +18,7 @@ export function GeneralForm({ s, canEdit }: { s: Record<string, unknown>; canEdi
   const windows = (s.time_windows ?? []) as string[];
   const n = (k: string) => (s[k] === null || s[k] === undefined ? "" : String(s[k]));
   return (
-    <form className="grid gap-4" onSubmit={submit((fd) => saveGeneralSettings(fd))}>
+    <form className="grid gap-4" onSubmit={submit((fd) => send(saveGeneralSettings, fd))}>
       <fieldset disabled={!canEdit} className="grid gap-4">
         <section className="card grid gap-4 sm:grid-cols-2">
           <h2 className="text-lg font-bold sm:col-span-2">{t("vatTitle")}</h2>
@@ -87,7 +88,7 @@ export function BlockedDates({ rows, canEdit }: { rows: { id: string; label: str
         {rows.map((r) => (
           <li key={r.id} className="flex items-center justify-between rounded-xl bg-cream-light px-3 py-2">
             <span><b>{r.label}</b> {r.reason && `· ${r.reason}`}</span>
-            {canEdit && <button className="btn-ghost btn-sm text-st-problem" disabled={pending} onClick={() => run(() => removeBlockedDate(r.id))}>{tc("remove")}</button>}
+            {canEdit && <button className="btn-ghost btn-sm text-st-problem" disabled={pending} onClick={() => run(() => send(removeBlockedDate, r.id))}>{tc("remove")}</button>}
           </li>
         ))}
       </ul>
@@ -95,7 +96,7 @@ export function BlockedDates({ rows, canEdit }: { rows: { id: string; label: str
         <div className="mt-3 flex flex-wrap gap-2">
           <input className="input w-44" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
           <input className="input flex-1" placeholder={t("blockedReason")} value={reason} onChange={(e) => setReason(e.target.value)} />
-          <button className="btn-secondary" disabled={!day || pending} onClick={() => run(() => addBlockedDate(day, reason), { onDone: () => { setDay(""); setReason(""); } })}>+ {tc("add")}</button>
+          <button className="btn-secondary" disabled={!day || pending} onClick={() => run(() => send(addBlockedDate, day, reason), { onDone: () => { setDay(""); setReason(""); } })}>+ {tc("add")}</button>
         </div>
       )}
     </section>

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { savePushSubscription } from "@/app/actions/common";
 import { env } from "@/lib/env";
+import { send } from "@/lib/send";
 
 function urlB64ToUint8Array(base64: string) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -29,7 +30,7 @@ export function PushOptIn() {
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(env.vapidPublicKey) });
       const j = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
-      await savePushSubscription(j);
+      await send(savePushSubscription, j);
     }}>🔔 {t("enableAlerts")}</button>
   );
 }

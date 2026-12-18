@@ -1,10 +1,11 @@
 "use server";
 import { runAction, UserError } from "@/lib/actions";
+import { keyedAction } from "@/lib/save-key";
 
 function str(fd: FormData, k: string) { const v = fd.get(k); return v === null || String(v).trim() === "" ? null : String(v).trim(); }
 
 /** Price tier: % off regular OR fixed price per product (boss only, Spec 7.11). */
-export async function saveTier(id: string | null, fd: FormData) {
+export const saveTier = keyedAction(async function saveTier(id: string | null, fd: FormData) {
   return runAction({ area: "internal", module: "customers", level: 5, revalidate: ["/staff/pricing"], audit: { table: "price_tiers", id: (d: string) => d } }, async (tx) => {
     const name = str(fd, "name");
     if (!name) throw new UserError("Name is required.");
@@ -20,9 +21,9 @@ export async function saveTier(id: string | null, fd: FormData) {
     const [r] = await tx`insert into app.price_tiers ${tx({ ...row, key })} returning id`;
     return String(r.id);
   });
-}
+});
 
-export async function setTierPrice(tierId: string, productId: string, price: number | null) {
+export const setTierPrice = keyedAction(async function setTierPrice(tierId: string, productId: string, price: number | null) {
   return runAction({ area: "internal", module: "customers", level: 5, revalidate: [`/staff/pricing/${tierId}`] }, async (tx) => {
     const [ex] = await tx`select id from app.tier_prices where tier_id = ${tierId} and product_id = ${productId} and deleted_at is null`;
     if (price === null) {
@@ -34,4 +35,4 @@ export async function setTierPrice(tierId: string, productId: string, price: num
     else await tx`insert into app.tier_prices (tier_id, product_id, price) values (${tierId}, ${productId}, ${price})`;
     return null;
   });
-}
+});

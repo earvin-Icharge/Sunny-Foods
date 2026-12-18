@@ -5,6 +5,7 @@ import { Field, Input, Select } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
 import { peso } from "@/lib/format";
 import { deleteRule, saveRule, toggleRule } from "./actions";
+import { send } from "@/lib/send";
 
 type Rule = { id: string; scope: string; target: string; rateKind: string; rate: number; minSales: number | null; maxMonths: number | null; active: boolean };
 type Opt = { id: string; name: string };
@@ -33,15 +34,15 @@ export function RulesEditor({ agentId, rules, products, categories, canEdit, def
               <span className="font-semibold">{r.rateKind === "percent" ? `${r.rate}%` : `${peso(r.rate)} ${r.scope === "monthly_tier" ? t("perOrder") : t("perUnit")}`}</span>
               {r.maxMonths ? <span className="text-xs">{t("firstMonths", { n: r.maxMonths })}</span> : null}
               {canEdit && <>
-                <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => toggleRule(r.id, !r.active))}>{r.active ? t("pause") : t("resume")}</button>
-                <button className="btn-ghost btn-sm text-st-problem" disabled={pending} onClick={() => run(() => deleteRule(r.id))}>{tc("remove")}</button>
+                <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => send(toggleRule, r.id, !r.active))}>{r.active ? t("pause") : t("resume")}</button>
+                <button className="btn-ghost btn-sm text-st-problem" disabled={pending} onClick={() => run(() => send(deleteRule, r.id))}>{tc("remove")}</button>
               </>}
             </li>
           ))}
         </ul>
       </div>
       {canEdit && (
-        <form className="card grid gap-3 sm:grid-cols-3" onSubmit={submit((fd) => saveRule(agentId, fd))}>
+        <form className="card grid gap-3 sm:grid-cols-3" onSubmit={submit((fd) => send(saveRule, agentId, fd))}>
           <h2 className="font-bold sm:col-span-3">{t("addRule")}</h2>
           <Field label={t("ruleType")}>
             <Select name="scope" value={scope} onChange={(e) => setScope(e.target.value)}>

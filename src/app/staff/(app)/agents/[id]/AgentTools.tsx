@@ -10,6 +10,7 @@ import { peso } from "@/lib/format";
 import {
   addAdjustment, cancelCommissions, createAgentLogin, linkCustomer, newAgentPassword, resignAgent, saveTarget, transferCustomer,
 } from "../actions";
+import { send } from "@/lib/send";
 
 type Opt = { id: string; name: string };
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
@@ -19,7 +20,7 @@ export function CreateLoginButton({ agentId }: { agentId: string }) {
   const { run, pending } = useAction();
   const [cred, setCred] = useState<{ email: string; password: string } | null>(null);
   if (cred) return <div className="rounded-xl bg-cream p-3 font-mono text-sm">{t("loginCreatedHelp")}<br />{cred.email}<br />{cred.password}</div>;
-  return <button className="btn-secondary btn-sm" data-create-login disabled={pending} onClick={() => run(() => createAgentLogin(agentId), { onDone: setCred, refresh: false })}>{t("createLogin")}</button>;
+  return <button className="btn-secondary btn-sm" data-create-login disabled={pending} onClick={() => run(() => send(createAgentLogin, agentId), { onDone: setCred, refresh: false })}>{t("createLogin")}</button>;
 }
 
 /** Boss: a new temporary password for the agent's login, shown once here (Earvin, 2026-12-15). */
@@ -34,7 +35,7 @@ export function NewPasswordButton({ agentId }: { agentId: string }) {
     </div>
   );
   return <ConfirmButton testId="new-password" className="btn-secondary btn-sm" disabled={pending} message={t("newPasswordConfirm")}
-    onConfirm={() => run(() => newAgentPassword(agentId), { onDone: setCred, refresh: false })}>{t("newPassword")}</ConfirmButton>;
+    onConfirm={() => run(() => send(newAgentPassword, agentId), { onDone: setCred, refresh: false })}>{t("newPassword")}</ConfirmButton>;
 }
 
 export function LinkCustomerForm({ agentId, customers }: { agentId: string; customers: Opt[] }) {
@@ -52,7 +53,7 @@ export function LinkCustomerForm({ agentId, customers }: { agentId: string; cust
           {customers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
         <input className="input w-44" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-        <button className="btn-primary" disabled={!c || pending} onClick={() => run(() => linkCustomer(agentId, c, start), { onDone: () => setC("") })}>{t("link")}</button>
+        <button className="btn-primary" disabled={!c || pending} onClick={() => run(() => send(linkCustomer, agentId, c, start), { onDone: () => setC("") })}>{t("link")}</button>
       </div>
     </div>
   );
@@ -65,7 +66,7 @@ export function TransferForm({ fromAgentId, customers, agents }: { fromAgentId: 
   const [split, setSplit] = useState(false);
   const name = customers.find((c) => c.id === customer)?.name ?? "";
   return (
-    <form className="card grid gap-3 sm:grid-cols-2" onSubmit={submit((fd) => transferCustomer(fd))}>
+    <form className="card grid gap-3 sm:grid-cols-2" onSubmit={submit((fd) => send(transferCustomer, fd))}>
       <h2 className="font-bold sm:col-span-2">{t("transferTitle")}</h2>
       <p className="text-sm text-brown/70 sm:col-span-2">{t("transferHelp")}</p>
       <input type="hidden" name="from_agent_id" value={fromAgentId} />
@@ -148,7 +149,7 @@ export function CancelCommissionsForm({ agentId, agentName, lines, customers, sh
           <div className="flex justify-end gap-2">
             <button className="btn-ghost" onClick={() => setOpen(false)}>{t("close")}</button>
             <button className="btn-danger" disabled={pending || !reason || confirm.trim() !== agentName}
-              onClick={() => run(() => cancelCommissions(agentId, sel, allFuture ? customer || null : null, allFuture, reason, confirm), { onDone: () => { setOpen(false); setSel([]); } })}>
+              onClick={() => run(() => send(cancelCommissions, agentId, sel, allFuture ? customer || null : null, allFuture, reason, confirm), { onDone: () => { setOpen(false); setSel([]); } })}>
               {t("cancelCommissions")}</button>
           </div>
         </div>
@@ -166,7 +167,7 @@ export function AdjustmentForm({ agentId }: { agentId: string }) {
     <div className="mt-3 flex flex-wrap gap-2">
       <input className="input w-36" type="number" step="0.01" placeholder="±₱" value={amount} onChange={(e) => setAmount(e.target.value)} />
       <input className="input flex-1" placeholder={t("reason")} value={reason} onChange={(e) => setReason(e.target.value)} />
-      <button className="btn-secondary" disabled={pending} onClick={() => run(() => addAdjustment(agentId, Number(amount), reason), { onDone: () => { setAmount(""); setReason(""); } })}>{t("addAdjustment")}</button>
+      <button className="btn-secondary" disabled={pending} onClick={() => run(() => send(addAdjustment, agentId, Number(amount), reason), { onDone: () => { setAmount(""); setReason(""); } })}>{t("addAdjustment")}</button>
     </div>
   );
 }
@@ -180,7 +181,7 @@ export function TargetForm({ agentId }: { agentId: string }) {
     <div className="flex flex-wrap gap-2">
       <input className="input w-44" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
       <input className="input w-44" type="number" min="0" step="100" placeholder="₱" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      <button className="btn-secondary" disabled={pending || !amount} onClick={() => run(() => saveTarget(agentId, month, Number(amount)))}>{t("setTarget")}</button>
+      <button className="btn-secondary" disabled={pending || !amount} onClick={() => run(() => send(saveTarget, agentId, month, Number(amount)))}>{t("setTarget")}</button>
     </div>
   );
 }
@@ -205,7 +206,7 @@ export function ResignForm({ agentId, agentName }: { agentId: string; agentName:
             <div className="flex justify-end gap-2">
               <button className="btn-ghost" onClick={() => setOpen(false)}>{t("close")}</button>
               <button data-resign-go className="btn-danger" disabled={pending || confirm.trim() !== agentName}
-                onClick={() => run(() => resignAgent(agentId, day, confirm), { onDone: (sid) => router.push(`/staff/agents/${agentId}/settlement/${sid}`) })}>{t("resign")}</button>
+                onClick={() => run(() => send(resignAgent, agentId, day, confirm), { onDone: (sid) => router.push(`/staff/agents/${agentId}/settlement/${sid}`) })}>{t("resign")}</button>
             </div>
           </div>
         </div>

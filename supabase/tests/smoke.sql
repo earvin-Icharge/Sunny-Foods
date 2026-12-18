@@ -2654,6 +2654,72 @@ end $$;
 rollback;
 select 'order of zero OK' as result;
 
+-- =====================================================================
+-- 0044 One key per save (0.11.2): app.save_keys, written by the app in the same step as each save.
+--   Users: 01 Owner, 05 (another staff login).
+--   The app's own steps are run here as the app runs them: write the key first ("on conflict do nothing"),
+--   save, then store the answer. A second arrival with the same key finds the key, saves nothing, reads the answer.
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+do $$ begin
+  assert (select relrowsecurity from pg_class where oid = 'app.save_keys'::regclass), 'save_keys has row security on';
+  assert (select count(*) = 3 from pg_policies where schemaname = 'app' and tablename = 'save_keys'), 'save_keys has its 3 rules (insert, read, update)';
+  assert not has_table_privilege('authenticated', 'app.save_keys', 'delete'), 'a logged-in person cannot delete a key';
+  assert not has_function_privilege('authenticated', 'app.job_clear_save_keys()', 'execute'), 'a logged-in person cannot run the clean-up';
+  assert pg_get_functiondef('app.run_daily_jobs()'::regprocedure) like '%app.job_clear_save_keys()%', 'the nightly job clears old keys';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000001"}',false);
+do $$ declare k text := repeat('a', 64); got text; n int; begin
+  -- first arrival: the key is free
+  insert into app.save_keys (key) values (k) on conflict (key) do nothing returning key into got;
+  assert got = k, 'first arrival: the key is written';
+  assert (select user_id = auth.uid() and result is null from app.save_keys where key = k), 'the key belongs to the person who saves';
+  update app.save_keys set result = '{"data": "T-0044", "auditId": 7}'::jsonb where key = k;
+  -- second arrival of the same save: the key is taken, the first answer is read
+  got := null;
+  insert into app.save_keys (key) values (k) on conflict (key) do nothing returning key into got;
+  assert got is null, 'second arrival: the key is taken, nothing is written';
+  assert (select result ->> 'data' = 'T-0044' and (result ->> 'auditId')::int = 7 from app.save_keys where key = k), 'second arrival reads the first answer';
+  assert (select count(*) = 1 from app.save_keys where key = k), 'one line per key';
+  -- a key must look like a key
+  begin insert into app.save_keys (key) values ('not a key'); assert false, 'a text that is no key must be refused';
+  exception when check_violation then null; end;
+  -- a person cannot write a key in another person's name
+  begin insert into app.save_keys (key, user_id) values (repeat('b', 64), '00000000-0000-0000-0000-000000000005'); assert false, 'a key in another name must be refused';
+  exception when insufficient_privilege then null; end;
+  -- and cannot delete one
+  begin delete from app.save_keys where key = k; assert false, 'deleting a key must be refused';
+  exception when insufficient_privilege then null; end;
+end $$;
+-- another person sees and changes nothing of it
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000005"}',false);
+do $$ declare k text := repeat('a', 64); n int; begin
+  assert auth.uid() = '00000000-0000-0000-0000-000000000005', 'the second test user is set';
+  assert not exists (select 1 from app.save_keys where key = k), 'another person cannot read the key';
+  update app.save_keys set result = '{"data": "changed"}'::jsonb where key = k;
+  get diagnostics n = row_count;
+  assert n = 0, 'another person cannot change the key';
+end $$;
+-- the nightly clean-up removes keys older than 2 days and keeps the others
+reset role;
+select set_config('request.jwt.claims','',false);
+do $$ declare n int; begin
+  assert (select result ->> 'data' = 'T-0044' from app.save_keys where key = repeat('a', 64)), 'the key is unchanged';
+  insert into app.save_keys (key, user_id, created_at) values (repeat('c', 64), '00000000-0000-0000-0000-000000000001', now() - interval '49 hours'),
+                                                              (repeat('d', 64), '00000000-0000-0000-0000-000000000001', now() - interval '47 hours');
+  n := app.job_clear_save_keys();
+  assert n = 1, 'the clean-up removed 1 old key, got ' || n;
+  assert not exists (select 1 from app.save_keys where key = repeat('c', 64)), 'the key of 49 hours ago is gone';
+  assert (select count(*) = 2 from app.save_keys where key in (repeat('a', 64), repeat('d', 64))), 'the keys of today and of 47 hours ago stay';
+end $$;
+rollback;
+select 'save keys OK' as result;
+
 -- 0031 guard: every database function that makes a notification gives each call a text key ('tk')
 do $$ declare r record; begin
   for r in select p.proname, (length(p.prosrc) - length(replace(p.prosrc, 'app.notify', ''))) / 10 as calls,

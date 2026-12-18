@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useAction } from "@/components/ui/useAction";
 import { peso } from "@/lib/format";
 import { setTierPrice } from "../actions";
+import { send } from "@/lib/send";
 
 export function TierPriceGrid({ tierId, rows }: { tierId: string; rows: { productId: string; name: string; regular: number; fromPercent: number | null; price: number | null }[] }) {
   const t = useTranslations("pricing");
@@ -27,7 +28,7 @@ export function TierPriceGrid({ tierId, rows }: { tierId: string; rows: { produc
                     onChange={(e) => setVals((v) => ({ ...v, [r.productId]: e.target.value }))} />
                 </td>
                 <td>{changed && <button className="btn-primary btn-sm" disabled={pending}
-                  onClick={() => run(() => setTierPrice(tierId, r.productId, vals[r.productId] === "" ? null : Number(vals[r.productId])))}>{tc("save")}</button>}</td>
+                  onClick={() => run(() => send(setTierPrice, tierId, r.productId, vals[r.productId] === "" ? null : Number(vals[r.productId])))}>{tc("save")}</button>}</td>
               </tr>
             );
           })}

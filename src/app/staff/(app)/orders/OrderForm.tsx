@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/Toast";
 import { peso, qty as fmtQty, withWeight } from "@/lib/format";
 import { customerOptions, editOrder, placeOrder, quoteOrder, type OrderInput } from "./actions";
 import { ErrorList } from "./ErrorList";
+import { send } from "@/lib/send";
 
 export type ProductOption = { id: string; name: string; sku: string; unit: string; weight: string | null; category: string; photo: string | null; price: number | null; stock: number | null; badge: string };
 type CustomerOpt = { id: string; name: string; status: string };
@@ -62,7 +63,7 @@ export function OrderForm({ mode, orderId, customers, products, sauces, timeWind
   useEffect(() => {
     if (!customerId) return;
     let alive = true;
-    customerOptions(customerId).then((r) => {
+    send(customerOptions, customerId).then((r) => {
       if (!alive || !r.ok) return;
       setOpts(r.data);
       if (mode === "new") {
@@ -92,7 +93,7 @@ export function OrderForm({ mode, orderId, customers, products, sauces, timeWind
     if (!input.customer_id || input.items.length === 0) return;
     const my = ++seq.current;
     const timer = setTimeout(async () => {
-      const r = await quoteOrder(input, mode === "edit" ? orderId : null);
+      const r = await send(quoteOrder, input, mode === "edit" ? orderId : null);
       if (my === seq.current && r.ok) setQuote(r.data as Quote);
     }, 450);
     return () => clearTimeout(timer);
@@ -110,7 +111,7 @@ export function OrderForm({ mode, orderId, customers, products, sauces, timeWind
     if (canManualDiscount && Number(manualAmt) > 0 && !manualReason.trim()) { setErrors([{ code: "manual_discount_reason_required" }]); return; }
     if (giveSauce && sauces.length > 0 && (input.free_sauce ?? []).length === 0) { setErrors([{ code: "sauce_qty_missing" }]); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     start(async () => {
-      const r = mode === "edit" && orderId ? await editOrder(orderId, input) : await placeOrder(input);
+      const r = mode === "edit" && orderId ? await send(editOrder, orderId, input) : await send(placeOrder, input);
       if (!r.ok) { toast.show(r.error, "error"); return; }
       const d = r.data as { ok: boolean; order_id?: string; order_no?: string; errors: { code: string }[] };
       if (!d.ok) { setErrors(d.errors); window.scrollTo({ top: 0, behavior: "smooth" }); return; }

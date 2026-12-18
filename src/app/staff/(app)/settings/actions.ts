@@ -1,5 +1,6 @@
 "use server";
 import { runAction, UserError } from "@/lib/actions";
+import { keyedAction } from "@/lib/save-key";
 import { asSystem } from "@/lib/db";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { uploadBuffer } from "@/lib/storage";
@@ -10,7 +11,7 @@ const BOOL_KEYS = ["prices_include_vat", "discount_before_vat", "delivery_fee_va
 const TEXT_KEYS = ["receipt_footer", "pickup_address"];
 
 /** General settings (Spec 7.5 VAT/D4, 7.10 delivery rules, company info on documents). */
-export async function saveGeneralSettings(fd: FormData) {
+export const saveGeneralSettings = keyedAction(async function saveGeneralSettings(fd: FormData) {
   return runAction({ area: "internal", module: "settings", level: 3, revalidate: ["/staff/settings/general"] }, async (tx) => {
     const values: Record<string, unknown> = {};
     for (const k of NUM_KEYS) {
@@ -49,25 +50,25 @@ export async function saveGeneralSettings(fd: FormData) {
     }
     return null;
   });
-}
+});
 
-export async function addBlockedDate(day: string, reason: string) {
+export const addBlockedDate = keyedAction(async function addBlockedDate(day: string, reason: string) {
   return runAction({ area: "internal", module: "settings", level: 3, revalidate: ["/staff/settings/general"] }, async (tx) => {
     if (!day) throw new UserError("Choose a date.");
     await tx`insert into app.blocked_delivery_dates (date, reason) values (${day}::date, ${reason || null})`;
     return null;
   });
-}
+});
 
-export async function removeBlockedDate(id: string) {
+export const removeBlockedDate = keyedAction(async function removeBlockedDate(id: string) {
   return runAction({ area: "internal", module: "settings", level: 3, revalidate: ["/staff/settings/general"] }, async (tx) => {
     await tx`update app.blocked_delivery_dates set deleted_at = now() where id = ${id}`;
     return null;
   });
-}
+});
 
 /** Data Privacy Act requests (Spec 7.10, 8.13). */
-export async function decideDataRequest(id: string, approve: boolean) {
+export const decideDataRequest = keyedAction(async function decideDataRequest(id: string, approve: boolean) {
   return runAction({ area: "internal", module: "settings", level: 5, revalidate: ["/staff/settings/data-requests"] }, async (tx) => {
     const [r] = await tx`select * from app.data_requests where id = ${id} and status = 'pending'`;
     if (!r) throw new UserError("Request not found.");
@@ -103,4 +104,4 @@ export async function decideDataRequest(id: string, approve: boolean) {
     }
     return null;
   });
-}
+});

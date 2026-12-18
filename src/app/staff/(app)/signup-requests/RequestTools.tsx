@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
 import { approveSignup, rejectSignup } from "./actions";
+import { send } from "@/lib/send";
 
 export type Req = { id: string; area: string; full_name: string; email: string; phone: string | null; note: string | null; agent_type: string | null; created_at: string };
 
@@ -31,7 +32,7 @@ export function RequestCard({ req, roles, teams, canDecide }: {
         <div className="text-xs text-brown/60">{new Date(req.created_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</div>
       </div>
       {canDecide && !rejecting && (
-        <form className="grid gap-3 sm:grid-cols-3" onSubmit={submit((fd) => approveSignup(req.id, fd), { success: t("approved") })}>
+        <form className="grid gap-3 sm:grid-cols-3" onSubmit={submit((fd) => send(approveSignup, req.id, fd), { success: t("approved") })}>
           <Field label={t("role")}>
             <Select name="role_key" required defaultValue={defaultRole}>{roles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</Select>
           </Field>
@@ -49,7 +50,7 @@ export function RequestCard({ req, roles, teams, canDecide }: {
       {canDecide && rejecting && (
         <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
           <input className="input" placeholder={t("reasonHint")} value={reason} onChange={(e) => setReason(e.target.value)} />
-          <button className="btn-secondary text-st-problem" disabled={pending} onClick={() => run(() => rejectSignup(req.id, reason), { success: t("rejected") })}>{t("confirmReject")}</button>
+          <button className="btn-secondary text-st-problem" disabled={pending} onClick={() => run(() => send(rejectSignup, req.id, reason), { success: t("rejected") })}>{t("confirmReject")}</button>
           <button className="btn-ghost" onClick={() => setRejecting(false)}>{t("cancel")}</button>
         </div>
       )}

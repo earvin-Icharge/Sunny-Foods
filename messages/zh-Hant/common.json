@@ -1,6 +1,7 @@
 {
   "save": "儲存",
   "saved": "已儲存",
+  "offline": "沒有網路連線，請再試一次。",
   "cancel": "取消",
   "delete": "刪除",
   "remove": "移除",

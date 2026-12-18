@@ -9,6 +9,7 @@ import { peso } from "@/lib/format";
 import { AssignDriverForm } from "../orders/[id]/OrderActions";
 import { readyToSend, type DriverChoice, type DriverDetails } from "@/lib/drivers";
 import { dispatchOrder, handOverPickup, markDelivered } from "./actions";
+import { send } from "@/lib/send";
 
 export type DeliveryRow = {
   id: string; orderNo: string; customer: string; contact: string | null; phone: string | null; address: string | null; lat: number | null; lng: number | null;
@@ -57,7 +58,7 @@ export function DeliveryCard({ d, isDriver, canAct, canPickup, canOpenOrder, dri
         <AssignDriverForm orderId={d.id} drivers={drivers} current={d.driver} date={d.scheduled} />
       )}
       {!isDriver && canAct && d.status === "packed" && !pickup && (
-        <button className="btn-primary" disabled={pending || !readyToSend(d.driver) || d.payFirst} onClick={() => run(() => dispatchOrder(d.id), { success: t("dispatched") })}>
+        <button className="btn-primary" disabled={pending || !readyToSend(d.driver) || d.payFirst} onClick={() => run(() => send(dispatchOrder, d.id), { success: t("dispatched") })}>
           🚚 {readyToSend(d.driver) ? t("dispatch") : t("assignFirst")}
         </button>
       )}
@@ -65,7 +66,7 @@ export function DeliveryCard({ d, isDriver, canAct, canPickup, canOpenOrder, dri
         <button className="btn-primary" onClick={() => setOpen(true)}>{pickup ? `✓ ${t("markPickedUp")}` : `✓ ${t("markDelivered")}`}</button>
       )}
       {canDeliver && open && (
-        <form className="grid gap-3 rounded-xl bg-cream-light p-3" onSubmit={submit((fd) => (handOverOnly ? handOverPickup(d.id, fd) : markDelivered(d.id, pickup, fd)), { success: t("deliveredDone") })}>
+        <form className="grid gap-3 rounded-xl bg-cream-light p-3" onSubmit={submit((fd) => (handOverOnly ? send(handOverPickup, d.id, fd) : send(markDelivered, d.id, pickup, fd)), { success: t("deliveredDone") })}>
           <PhotoInput name="proof" required={!pickup} label={pickup ? t("proofOptional") : t("proofRequired")} />
           {handOverOnly ? (collectCash && <p className="rounded-lg bg-gold/20 p-2 text-sm">{t("cashByOffice")}</p>) : (
             <label><span className="label">{t("collected")}</span>

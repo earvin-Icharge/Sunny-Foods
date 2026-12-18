@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useAction } from "@/components/ui/useAction";
 import { qty as fmtQty } from "@/lib/format";
 import { decideCount, saveCountLines } from "../../actions";
+import { send } from "@/lib/send";
 
 type Line = { id: string; name: string; unit: string; material: boolean; batch: string; system: number; counted: number | null };
 
@@ -39,16 +40,16 @@ export function CountSheet({ countId, status, lines, showSystem, canEdit, canApp
       })}
       {editable && (
         <div className="sticky bottom-20 flex flex-wrap justify-end gap-2 rounded-xl bg-cream-light/90 p-2 backdrop-blur md:bottom-2">
-          <button className="btn-secondary" disabled={pending} onClick={() => run(() => saveCountLines(countId, payload(), false))}>{tc("save")}</button>
-          <button className="btn-primary" disabled={pending || missing > 0} onClick={() => run(() => saveCountLines(countId, payload(), true), { success: t("countSubmitted") })}>
+          <button className="btn-secondary" disabled={pending} onClick={() => run(() => send(saveCountLines, countId, payload(), false))}>{tc("save")}</button>
+          <button className="btn-primary" disabled={pending || missing > 0} onClick={() => run(() => send(saveCountLines, countId, payload(), true), { success: t("countSubmitted") })}>
             {missing > 0 ? t("stillMissing", { n: missing }) : t("submitCount")}
           </button>
         </div>
       )}
       {status === "submitted" && canApprove && (
         <div className="flex justify-end gap-2">
-          <button className="btn-secondary" disabled={pending} onClick={() => run(() => decideCount(countId, false))}>{t("reject")}</button>
-          <button className="btn-primary" disabled={pending} onClick={() => run(() => decideCount(countId, true), { success: t("countApproved") })}>{t("approveCount")}</button>
+          <button className="btn-secondary" disabled={pending} onClick={() => run(() => send(decideCount, countId, false))}>{t("reject")}</button>
+          <button className="btn-primary" disabled={pending} onClick={() => run(() => send(decideCount, countId, true), { success: t("countApproved") })}>{t("approveCount")}</button>
         </div>
       )}
     </div>

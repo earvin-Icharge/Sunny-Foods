@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useTranslations } from "next-intl";
 import { undoChange } from "@/app/actions/common";
 import { useRouter } from "next/navigation";
+import { send } from "@/lib/send";
 
 type ToastItem = { id: number; message: string; tone: "ok" | "error"; undoAuditId?: number | null };
 const Ctx = createContext<{ show: (message: string, tone?: "ok" | "error", undoAuditId?: number | null) => void }>({ show: () => {} });
@@ -46,7 +47,7 @@ function ToastView({ item, onClose }: { item: ToastItem; onClose: () => void }) 
       {item.undoAuditId ? (
         <button className="rounded-lg bg-white/15 px-3 py-2 font-bold" data-undo disabled={undoing} onClick={async () => {
           setUndoing(true);
-          const r = await undoChange(item.undoAuditId!);
+          const r = await send(undoChange, item.undoAuditId!);
           onClose();
           if (r.ok) router.refresh();
         }}>{t("undo")} ({left})</button>

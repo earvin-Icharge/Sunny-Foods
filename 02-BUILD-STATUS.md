@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-17 · build v0.11.1 · branch `build/v1`
+Last updated: 2026-12-18 · build v0.11.2 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -549,6 +549,72 @@ All other places were already switched off while they save. The browser run on t
 - Cross-app lesson X-013 said for this app "no guard checks every form (unverified)": that line now names the guard (this app's copy only; the lessons chat copies it to the other apps).
 - Lessons review done: 2026-12-17 (0.11.1), 1 new lesson (L-054: saves and double taps; repeat of the imported rule #67/#85; guards above; Top Rule; Cross-app). L-045 archived (caught automatically). 50 active lessons.
 
+## One key per save, 2026-12-18 (v0.11.2, migration 0044; asked by Earvin: "Build unique key")
+
+**Works on: Android app + web. Website only plus one database change; the apps update by themselves, no new APK.**
+
+**What it does (plain words)**
+- Every save now carries its own key. If the same save reaches the server twice (a weak connection that sends it again, a tap repeated after "no answer", two copies at the very same instant), the server saves it once and gives the first answer again. This closes gap G15 and completes the project rule #67/#85 (the first half, "switch the button off", was 0.11.1).
+- The key is made by the screen for one save: the page it is on plus what was entered. When the answer arrives, the key is thrown away (the next save is a new one, also with the same content). When no answer arrives, the key is kept for 2 minutes, so tapping again sends the same key.
+- The server works the real key out from four things: who is logged in, the screen's key, which save it is with what was sent, and the place of the save inside the request. So a key can never be used by another person, and the same key with other content is another save.
+- The key and the save are stored in the same all-or-nothing step: a refused save leaves no key behind (the person can correct and save again). Keys older than 2 days are removed by the nightly job.
+
+**One change people can see (comes with it; not asked, told to Earvin in the report)**
+- Before: when a save in the staff app got no answer because the connection was lost, the screen changed to an English error page ("This page couldn't load", Reload / Back) and everything typed was gone. Found by the new test on 0.11.1.
+- Now: the page stays, with what was typed, and shows the text the order app already used: "No internet connection. Please try again." (in all 4 languages). The person taps again; the kept key stops a second save.
+
+**Every place a save is made (listed from the code, not remembered; full list: `node scripts/check-save-key.mjs --list`)**
+| Where | Saves | Has the key |
+|---|---|---|
+| Staff app: agents and commissions 19, customers 13, HR 12, payroll 8, orders 9, products 9, users 9, Master Control 7, stock 6, settings 4, deliveries 3, packing 3, Trash 3, vouchers 3, prices 2, sign-up requests 2, payments 1 | 113 | added, except the 10 named below |
+| Shared: bell, delete request, alert address, Undo, "this is my own record" | 5 | added |
+| Agent app: check in / out, add customer, change customer, discussed prices | 4 | added |
+| **Server Actions in all** | **122**, sent from 142 places on 52 screens | |
+| Order app and agent order page (8 routes under /api/portal): place order, change / cancel order, payment proof, account, cart (add, clear), alert address, privacy request, address | 9 | added |
+| Order app: price preview (quote) | 1 | not needed: it works out a price and saves nothing |
+
+**Left out of the keys, each with its reason written in the code (11; the guard fails without the reason)**
+- 6 saves whose answer holds a one-time password (new agent with a login, agent login, new temporary password, order-app user, employee buyer, staff user): an answer with a password must never be stored. A second copy is refused because the email is then taken; for "new temporary password" it only makes another password.
+- 2 that only hand out a one-time upload link (HR signed copy, product photo): they save no row.
+- 3 that only read or work out a price (staff price preview, customer choices, order-app price preview).
+
+**9 actions that do not go through the shared save code (read one by one; each is safe against a second copy)**
+- set a value: language, "password was changed"; open or close a view: View as (3); login and logout (3); team sign-up (a second copy lands on the same request).
+
+**Database (migration 0044)**
+- New table `app.save_keys` (key, who, when, first answer). Access rules in the same migration: a person can add, read and fill only their own keys; nobody logged in can delete one. The clean-up job is added to the nightly jobs.
+- Nothing a person reads is written by the database (L-044).
+
+**Guards (in the repo)**
+- `scripts/check-save-key.mjs`, part of `npm run lint`: every saving action is defined with its key wrapper; every screen sends it with `send()`; a save left out needs its reason; the parts on the server and in the order app are in place. Proven by breaking it six ways (a save defined without the wrapper; a save called without `send()`; the key line taken out of the order app; a reason of two words; the strict check taken out; a save handed on as a value): it failed each time with the right message.
+- The local test copy runs in strict mode: a save that arrives without its key is refused there. So every one of the browser tests' saves proves the key arrives. (Strict mode is for tests only and is not set on the real system: an old page still open in a browser at release time must keep saving.)
+- `scripts/e2e/t54_same_save_twice.cjs` (new): sends the same save three times (two at the same instant, a third after) and counts the rows before and after; loses an answer on purpose and taps again; same key with other content.
+- `supabase/tests/smoke.sql` "save keys OK": access rules, a second arrival, another person, a wrong key, the clean-up (keeps 47 hours, removes 49 hours). Broken on purpose twice (everyone may read; delete allowed): it failed each time.
+- The double-tap guard of 0.11.1 still lists the same 166 places.
+
+**Watched to fail on the old code (v0.11.1), t54: 12 FAILED**
+- Staff: stock in 3 rows and 6 packs instead of 1 and 2; stock adjustment 3 rows; place order +3 orders; record payment 3 rows; lost answer: the English error page.
+- Order app: place order answered 200, 200, 400 and made 2 orders; payment proof 3 rows; address 3 rows; address after a lost answer and a second tap 2 rows.
+- Passed on the old code, as it must: "the check is real" (the same adjustment saved twice on purpose is 2 rows).
+
+**Checks**
+- Final code, full browser run on a fresh copy in strict mode (`scripts/e2e/run-all.sh`): "RUN-ALL: every test passed", 674 checks pass, 0 fail; t37 "No English left on any screen"; t48 passes (the test that found the fault of the first design); t54 "ALL PASS" (29 checks). The local server log has no "Failed to find Server Action" and no "A save arrived without its key"; 111 keys were stored in the run, each with its answer.
+- t54 on the final code: each save sent three times is 1 row and all three answers are 200 (stock in, stock adjustment, staff order, payment, order-app order, payment proof, address); after a lost answer and a second tap 1 row (staff payment, order-app address); the same key and content again gives the first answer (the same address); the same key with other content is a save of its own.
+- `npx tsc --noEmit`, `npm run lint` (all guards; double-tap 166 places; save-key 122 / 142 / 11), `bash supabase/tests/smoke.sh` "SMOKE OK (both ways)", `remove_test_data_check.sh` "CLEAN-UP CHECK OK", `sample_agent_demo_check.sh` "AGENT SAMPLE CHECK OK", normal `npm run build` passes (its one warning, about the What's new page reading its file, is an old one).
+- 360 px: the staff payment form after a lost answer (`t54_lost_answer_staff.png`, looked at): the form is there with the typed reference, the red message "No internet connection. Please try again." sits above the bottom menu and fits in one line.
+- Roles: the key belongs to the logged-in person (boss and customer in t54; every role's saves in the full run arrive with a key in strict mode); another person cannot read or use a key (smoke.sql).
+- No secret in the changes (scanned); the tests-only switch `SF_REQUIRE_SAVE_KEY` is named in `.env.example` as "leave unset" and is not set on Vercel.
+
+**Not checked**
+- A real phone on a weak connection (the tests cut the answer inside a test browser); the Android app.
+- A page left open for more than 2 minutes after a lost answer: the key is then gone, and a later tap is a new save (as before 0.11.2).
+- Two different people saving the same thing: that is two saves, as intended; the key does not join them.
+
+**First tries that failed (all in L-055; nothing was committed)**
+- First design: every save went through one shared entry. The full run found that a save arriving just after a page change was not found by the framework. Redesigned: each save is called directly and carries the key as one extra value.
+- After a lost answer, a second tap on "Record payment" saved twice: the empty photo box made the two tries look different. Fixed in how "the same save" is worked out.
+- Two tool faults (an import line in the wrong place, the double-tap guard losing 11 places): caught by the type check and by comparing the guard's count.
+
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |
 |---|---|---|---|
@@ -566,7 +632,7 @@ All other places were already switched off while they save. The browser run on t
 | G12 | ~~A refused save empties the form~~ **Fixed 2026-12-15 (v0.8.0)**: all 23 forms keep what was typed; guard in `npm run lint`. | Claude | Done |
 | G13 | ~~A new login can skip "set a new password"~~ **Fixed 2026-12-15 (v0.8.0)**: no page or save works until the new password is set. | Claude | Done |
 | G14 | ~~7 staff buttons used the browser's own yes/no box~~ **Fixed 2026-12-15 (v0.8.1)**: the app's own box (ConfirmButton); guard in `npm run lint`; browser test t32. | Claude | Done |
-| G15 | The same save arriving twice is not refused by the server for: staff "place order", record payment, stock in, stock adjustment, new stock count, commission adjustment / rule / transfer, payouts, addresses, payment proof, privacy and delete requests, disciplinary record, employee limit, category, team, new customer (automatic code), employee buyer. Since 0.11.1 every screen switches its button off while it saves (guard in `npm run lint`, browser test t53), so a double tap cannot send it twice; a slow phone connection that sends a request again by itself, or two people saving the same thing, still could. A "unique key per save" (rule #67/#85) would close it: database + server change. | Earvin decides, then Claude | Asked 2026-12-17 |
+| G15 | ~~The same save arriving twice is not refused by the server~~ **Fixed 2026-12-18 (v0.11.2)**: every save carries its own key and is saved once (migration 0044; guard in `npm run lint`; browser test t54). | Claude | Done |
 
 ## Checking the database on this computer
 ```bash

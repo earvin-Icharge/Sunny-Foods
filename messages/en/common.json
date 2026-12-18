@@ -1,6 +1,7 @@
 {
   "save": "Save",
   "saved": "Saved",
+  "offline": "No internet connection. Please try again.",
   "cancel": "Cancel",
   "delete": "Delete",
   "remove": "Remove",

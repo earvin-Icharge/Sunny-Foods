@@ -1,6 +1,7 @@
 "use server";
 import { randomInt } from "node:crypto";
 import { runAction, UserError } from "@/lib/actions";
+import { keyedAction } from "@/lib/save-key";
 import { asSystem, type Tx } from "@/lib/db";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { can, fieldOn } from "@/lib/perms";
@@ -11,7 +12,7 @@ function num(fd: FormData, k: string) { const v = str(fd, k); return v === null 
 const PAY_METHODS = ["cash", "cod", "bank_transfer", "gcash", "maya", "cheque"];
 
 /** Create or update a customer (Spec 7.4). Hidden fields are never overwritten. */
-export async function saveCustomer(id: string | null, fd: FormData) {
+export const saveCustomer = keyedAction(async function saveCustomer(id: string | null, fd: FormData) {
   return runAction({ area: "internal", module: "customers", level: id ? 3 : 2, revalidate: ["/staff/customers"], audit: { table: "customers", id: (d: string) => d } }, async (tx, u) => {
     const row: Record<string, unknown> = {
       name: str(fd, "name"), code: str(fd, "code"), business_type: str(fd, "business_type") ?? "restaurant",
@@ -35,7 +36,7 @@ export async function saveCustomer(id: string | null, fd: FormData) {
     const [r] = await tx`insert into app.customers ${tx(row)} returning id`;
     return String(r.id);
   });
-}
+});
 
 async function checkTerms(tx: Tx, id: string | null, terms: string) {
   if (!terms.startsWith("credit_")) return;
@@ -46,23 +47,23 @@ async function checkTerms(tx: Tx, id: string | null, terms: string) {
 }
 
 /** Approve / reject a pending sign-up (Spec 7.10). */
-export async function approveCustomer(id: string, terms: string, tierId: string | null, approve: boolean) {
+export const approveCustomer = keyedAction(async function approveCustomer(id: string, terms: string, tierId: string | null, approve: boolean) {
   return runAction({ area: "internal", module: "customers", level: 3, revalidate: ["/staff/customers", `/staff/customers/${id}`] }, async (tx) => {
     await tx`select app.approve_customer(${id}::uuid, ${terms}, ${tierId}::uuid, ${approve})`;
     return null;
   });
-}
+});
 
-export async function setCustomerStatus(id: string, status: "approved" | "suspended") {
+export const setCustomerStatus = keyedAction(async function setCustomerStatus(id: string, status: "approved" | "suspended") {
   return runAction({ area: "internal", module: "customers", level: 3, revalidate: [`/staff/customers/${id}`], audit: { table: "customers", id: () => id } }, async (tx) => {
     // only between Approved and Suspended: a new sign-up is approved or rejected by app.approve_customer (its rules apply)
     await tx`update app.customers set status = ${status} where id = ${id} and status in ('approved', 'suspended')`;
     return id;
   });
-}
+});
 
 /** Special price per product for this customer — boss only (Spec 7.11). null = remove. */
-export async function setSpecialPrice(customerId: string, productId: string, price: number | null) {
+export const setSpecialPrice = keyedAction(async function setSpecialPrice(customerId: string, productId: string, price: number | null) {
   return runAction({ area: "internal", module: "customers", level: 5, revalidate: [`/staff/customers/${customerId}`] }, async (tx) => {
     const [ex] = await tx`select id from app.customer_prices where customer_id = ${customerId} and product_id = ${productId} and deleted_at is null`;
     if (price === null) {
@@ -74,26 +75,26 @@ export async function setSpecialPrice(customerId: string, productId: string, pri
     }
     return null;
   });
-}
+});
 
 /**
  * Discussed prices an agent sent for this customer (migration 0035) — boss only. Approve at the agent's price or
  * at the price typed, or reject; an approved price becomes the customer's special price. The database checks again.
  */
-export async function decidePriceRequests(customerId: string, decisions: { id: string; action: "approve" | "reject"; price?: string }[]) {
+export const decidePriceRequests = keyedAction(async function decidePriceRequests(customerId: string, decisions: { id: string; action: "approve" | "reject"; price?: string }[]) {
   return runAction({ area: "internal", module: "customers", level: 5, revalidate: ["/staff", "/staff/customers", `/staff/customers/${customerId}`] }, async (tx) => {
     const [r] = await tx`select app.decide_price_requests(${customerId}::uuid, ${tx.json(decisions)}) as n`;
     return Number(r.n);
   });
-}
+});
 
 /** Change the assigned agent — boss only, logged, applies to new orders. */
-export async function linkAgent(customerId: string, agentId: string | null) {
+export const linkAgent = keyedAction(async function linkAgent(customerId: string, agentId: string | null) {
   return runAction({ area: "internal", module: "customers", level: 5, revalidate: [`/staff/customers/${customerId}`] }, async (tx) => {
     await tx`select app.link_customer_agent(${customerId}::uuid, ${agentId}::uuid, 'assigned', null)`;
     return null;
   });
-}
+});
 
 function tempPassword() {
   const words = ["Sunny", "Steak", "Patty", "Grill", "Pepper", "Ribeye"];
@@ -120,8 +121,8 @@ async function createLogin(tx: Tx, opts: { email: string; fullName: string; role
 }
 
 /** Add a portal login for a company user (owner + purchaser etc.). */
-export async function addPortalUser(customerId: string, fd: FormData) {
-  return runAction({ area: "internal", module: "customers", level: 2, revalidate: [`/staff/customers/${customerId}`] }, async (tx) => {
+export const addPortalUser = keyedAction(async function addPortalUser(customerId: string, fd: FormData) {
+  return runAction({ area: "internal", module: "customers", level: 2, revalidate: [`/staff/customers/${customerId}`], noKey: "the answer holds a one-time password, which must never be stored; a second send is refused because the email is taken" }, async (tx) => {
     const email = str(fd, "email")?.toLowerCase();
     const name = str(fd, "full_name");
     if (!email || !name) throw new UserError("Name and email are required.");
@@ -131,21 +132,21 @@ export async function addPortalUser(customerId: string, fd: FormData) {
     const password = await createLogin(tx, { email, fullName: name, role: c.is_employee_account ? "employee" : "customer", customerId, primary: Number(n.n) === 0 });
     return { email, password };
   });
-}
+});
 
 /** Remove a user's access to this company (login stays in history). */
-export async function removePortalUser(customerId: string, profileId: string) {
+export const removePortalUser = keyedAction(async function removePortalUser(customerId: string, profileId: string) {
   return runAction({ area: "internal", module: "customers", level: 3, revalidate: [`/staff/customers/${customerId}`] }, async (tx) => {
     await tx`update app.customer_users set deleted_at = now() where customer_id = ${customerId} and profile_id = ${profileId} and deleted_at is null`;
     await asSystem((sys) => sys`update app.profiles set active = false where id = ${profileId}
       and not exists (select 1 from app.customer_users where profile_id = ${profileId} and deleted_at is null)`);
     return null;
   });
-}
+});
 
 /** Employee buyer: a portal account linked to a staff profile, at employee rates (Spec 7.11). */
-export async function createEmployeeBuyer(fd: FormData) {
-  return runAction({ area: "internal", module: "customers", level: 5, revalidate: ["/staff/customers"] }, async (tx) => {
+export const createEmployeeBuyer = keyedAction(async function createEmployeeBuyer(fd: FormData) {
+  return runAction({ area: "internal", module: "customers", level: 5, revalidate: ["/staff/customers"], noKey: "the answer holds a one-time password, which must never be stored; a second send is refused because the email is taken" }, async (tx) => {
     const staffId = str(fd, "staff_profile_id");
     const email = str(fd, "email")?.toLowerCase();
     if (!staffId || !email) throw new UserError("Choose the staff member and enter an email.");
@@ -166,9 +167,9 @@ export async function createEmployeeBuyer(fd: FormData) {
     const password = await createLogin(tx, { email, fullName: String(staff.full_name), role: "employee", customerId, isEmployee: true, staffProfileId: staffId, primary: true });
     return { customerId, email, password };
   });
-}
+});
 
-export async function saveAddress(customerId: string, id: string | null, fd: FormData) {
+export const saveAddress = keyedAction(async function saveAddress(customerId: string, id: string | null, fd: FormData) {
   return runAction({ area: "internal", module: "customers", level: 3, revalidate: [`/staff/customers/${customerId}`] }, async (tx) => {
     const row = { label: str(fd, "label") ?? "Main", address: str(fd, "address"), lat: num(fd, "lat"), lng: num(fd, "lng"), is_default: fd.get("is_default") === "on" };
     if (!row.address) throw new UserError("Address is required.");
@@ -177,17 +178,17 @@ export async function saveAddress(customerId: string, id: string | null, fd: For
     else await tx`insert into app.customer_addresses ${tx({ ...row, customer_id: customerId })}`;
     return null;
   });
-}
+});
 
-export async function removeAddress(customerId: string, id: string) {
+export const removeAddress = keyedAction(async function removeAddress(customerId: string, id: string) {
   return runAction({ area: "internal", module: "customers", level: 3, revalidate: [`/staff/customers/${customerId}`] }, async (tx) => {
     await tx`update app.customer_addresses set deleted_at = now() where id = ${id} and customer_id = ${customerId}`;
     return null;
   });
-}
+});
 
 /** Employee monthly limits: pesos per month and/or packs per product (boss only). */
-export async function saveEmployeeLimit(customerId: string, fd: FormData) {
+export const saveEmployeeLimit = keyedAction(async function saveEmployeeLimit(customerId: string, fd: FormData) {
   return runAction({ area: "internal", module: "customers", level: 5, revalidate: [`/staff/customers/${customerId}`] }, async (tx) => {
     const productId = str(fd, "product_id");
     const amount = num(fd, "monthly_amount");
@@ -201,12 +202,12 @@ export async function saveEmployeeLimit(customerId: string, fd: FormData) {
     else await tx`insert into app.employee_limits ${tx(row)}`;
     return null;
   });
-}
+});
 
-export async function removeEmployeeLimit(customerId: string, id: string) {
+export const removeEmployeeLimit = keyedAction(async function removeEmployeeLimit(customerId: string, id: string) {
   return runAction({ area: "internal", module: "customers", level: 5, revalidate: [`/staff/customers/${customerId}`] }, async (tx) => {
     await tx`update app.employee_limits set deleted_at = now() where id = ${id} and customer_id = ${customerId}`;
     return null;
   });
-}
+});
 

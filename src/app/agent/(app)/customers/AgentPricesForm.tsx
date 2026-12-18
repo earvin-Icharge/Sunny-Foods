@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useAction } from "@/components/ui/useAction";
 import { agentProposePrices } from "./actions";
 import { PriceBoxes, type PriceRow } from "./PriceBoxes";
+import { send } from "@/lib/send";
 
 /** The agent sends the prices discussed with one of his customers; they wait for the boss. */
 export function AgentPricesForm({ customerId, rows }: { customerId: string; rows: PriceRow[] }) {
@@ -11,7 +12,7 @@ export function AgentPricesForm({ customerId, rows }: { customerId: string; rows
   const tg = useTranslations("common");
   const { submit, pending } = useAction();
   return (
-    <form data-agent-prices-form className="card grid max-w-2xl gap-4" onSubmit={submit((fd) => agentProposePrices(customerId, fd), { success: t("pricesSent") })}>
+    <form data-agent-prices-form className="card grid max-w-2xl gap-4" onSubmit={submit((fd) => send(agentProposePrices, customerId, fd), { success: t("pricesSent") })}>
       <p className="text-sm text-brown/70">{t("discussedHelp")}</p>
       <PriceBoxes rows={rows} />
       <div className="flex flex-wrap gap-2">

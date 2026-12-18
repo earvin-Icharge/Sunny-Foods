@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useAction } from "@/components/ui/useAction";
 import type { DriverChoice, DriverDetails } from "@/lib/drivers";
 import { assignDriver, saveBirInvoice, setOrderStatus } from "../actions";
+import { send } from "@/lib/send";
 
 /** Status buttons for one order (Spec 7.5 status flow). */
 export function OrderActions({ orderId, status, method, canConfirm, canPack, canDispatch, canComplete, canCancel, driverReady = true }: {
@@ -18,18 +19,18 @@ export function OrderActions({ orderId, status, method, canConfirm, canPack, can
   return (
     <div className="flex flex-wrap gap-2">
       {status === "new" && canConfirm && (
-        <button className="btn-primary" disabled={pending} onClick={() => run(() => setOrderStatus(orderId, "confirmed"), { success: t("confirmed"), undo: true })}>✓ {t("confirm")}</button>
+        <button className="btn-primary" disabled={pending} onClick={() => run(() => send(setOrderStatus, orderId, "confirmed"), { success: t("confirmed"), undo: true })}>✓ {t("confirm")}</button>
       )}
       {(status === "confirmed" || status === "packing") && canPack && <Link className="btn-primary" href={`/staff/packing/${orderId}`}>📦 {status === "packing" ? t("continuePacking") : t("startPacking")}</Link>}
       {status === "packed" && method !== "pickup" && canDispatch && (
         <button className="btn-primary" disabled={pending || !driverReady} title={driverReady ? undefined : t("driverNeeded")}
-          onClick={() => run(() => setOrderStatus(orderId, "out_for_delivery"), { success: t("dispatched") })}>🚚 {driverReady ? t("dispatch") : t("driverDetailsFirst")}</button>
+          onClick={() => run(() => send(setOrderStatus, orderId, "out_for_delivery"), { success: t("dispatched") })}>🚚 {driverReady ? t("dispatch") : t("driverDetailsFirst")}</button>
       )}
       {((status === "packed" && method === "pickup") || status === "out_for_delivery") && canDispatch && (
         <Link className="btn-primary" href={`/staff/deliveries?order=${orderId}`}>{method === "pickup" ? t("markPickedUp") : t("markDelivered")}</Link>
       )}
       {status === "delivered" && canComplete && (
-        <button className="btn-secondary" disabled={pending} onClick={() => run(() => setOrderStatus(orderId, "completed"))}>{t("complete")}</button>
+        <button className="btn-secondary" disabled={pending} onClick={() => run(() => send(setOrderStatus, orderId, "completed"))}>{t("complete")}</button>
       )}
       {!["delivered", "completed", "cancelled"].includes(status) && canCancel && (
         <button className="btn-secondary text-st-problem" onClick={() => setCancelOpen(true)}>{t("cancelOrder")}</button>
@@ -43,7 +44,7 @@ export function OrderActions({ orderId, status, method, canConfirm, canPack, can
             <div className="mt-4 flex justify-end gap-2">
               <button className="btn-ghost" onClick={() => setCancelOpen(false)}>{tc("back")}</button>
               <button className="btn-danger" disabled={!reason.trim() || pending}
-                onClick={() => run(() => setOrderStatus(orderId, "cancelled", reason), { success: t("cancelled"), onDone: () => setCancelOpen(false) })}>{t("cancelOrder")}</button>
+                onClick={() => run(() => send(setOrderStatus, orderId, "cancelled", reason), { success: t("cancelled"), onDone: () => setCancelOpen(false) })}>{t("cancelOrder")}</button>
             </div>
           </div>
         </div>
@@ -80,7 +81,7 @@ export function AssignDriverForm({ orderId, drivers, current, date }: { orderId:
       </div>
       <p className="text-xs text-brown/60">{t("driverNeeded")}</p>
       <div><button className="btn-secondary" disabled={!f.name.trim() || !changed || pending}
-        onClick={() => run(() => assignDriver(orderId, { ...f, date: day }), { success: t("driverAssigned") })}>{pending ? "…" : t("saveDriver")}</button></div>
+        onClick={() => run(() => send(assignDriver, orderId, { ...f, date: day }), { success: t("driverAssigned") })}>{pending ? "…" : t("saveDriver")}</button></div>
     </div>
   );
 }
@@ -93,7 +94,7 @@ export function BirInvoiceField({ orderId, value }: { orderId: string; value: st
   return (
     <div className="flex items-end gap-2">
       <label className="flex-1"><span className="label">{t("birInvoiceNo")}</span><input className="input" value={v} onChange={(e) => setV(e.target.value)} /></label>
-      <button className="btn-secondary" disabled={pending || v === value} onClick={() => run(() => saveBirInvoice(orderId, v), { undo: true })}>{tc("save")}</button>
+      <button className="btn-secondary" disabled={pending || v === value} onClick={() => run(() => send(saveBirInvoice, orderId, v), { undo: true })}>{tc("save")}</button>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { liveClient } from "@/lib/supabase/client";
 import { markNotificationsRead } from "@/app/actions/common";
 import { dateTime } from "@/lib/format";
+import { send } from "@/lib/send";
 
 type N = { id: string; kind: string; title: string; body: string | null; link: string | null; data: Record<string, unknown>; read_at: string | null; created_at: string };
 
@@ -68,13 +69,13 @@ export function NotificationBell({ userId, prefix, dark }: { userId: string; pre
           <div className="flex items-center justify-between border-b border-brown/10 px-4 py-3">
             <b>{t("notifications")}</b>
             {/* double-tap-ok: marks notifications as read; a second tap finds them read and changes nothing */}
-            <button className="text-sm font-semibold text-sunny" data-mark-all-read onClick={async () => { await markNotificationsRead(); setUnread(0); load(); }}>{t("markAllRead")}</button>
+            <button className="text-sm font-semibold text-sunny" data-mark-all-read onClick={async () => { await send(markNotificationsRead); setUnread(0); load(); }}>{t("markAllRead")}</button>
           </div>
           <div className="max-h-[60vh] overflow-y-auto">
             {items.length === 0 && <p className="p-4 text-sm text-brown/60">{t("noNotifications")}</p>}
             {items.map((n) => (
               // double-tap-ok: opens the notification's page and marks it as read; a second tap changes nothing
-              <Link key={n.id} data-notification={n.kind} href={n.link ? prefix + n.link : "#"} onClick={() => { setOpen(false); markNotificationsRead([n.id]); }}
+              <Link key={n.id} data-notification={n.kind} href={n.link ? prefix + n.link : "#"} onClick={() => { setOpen(false); send(markNotificationsRead, [n.id]); }}
                 className={`block border-b border-brown/5 px-4 py-3 hover:bg-cream-light ${n.read_at ? "opacity-60" : ""}`}>
                 <div className="font-semibold">{n.title}</div>
                 {n.body && <div className="text-sm text-brown/70">{n.body}</div>}

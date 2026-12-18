@@ -1,5 +1,6 @@
 "use server";
 import { runAction, UserError } from "@/lib/actions";
+import { keyedAction } from "@/lib/save-key";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { uploadFile } from "@/lib/storage";
 import { tempPassword } from "@/lib/temp-password";
@@ -8,8 +9,11 @@ function str(fd: FormData, k: string) { const v = fd.get(k); return v === null |
 function num(fd: FormData, k: string) { const v = str(fd, k); return v === null ? null : Number(v); }
 
 /** Create or edit an agent / broker (Spec 7.13). Optional portal login with a one-time password. */
-export async function saveAgent(id: string | null, fd: FormData) {
-  return runAction({ area: "internal", module: "agents", level: 5, revalidate: ["/staff/agents"], audit: { table: "agents", id: (d: { id: string }) => d.id } }, async (tx) => {
+export const saveAgent = keyedAction(async function saveAgent(id: string | null, fd: FormData) {
+  // a new agent WITH a login answers a one-time password: that answer is not stored with the save's key
+  const withLogin = !id && fd.get("create_login") === "on" && fd.get("own_record") !== "on";
+  return runAction({ area: "internal", module: "agents", level: 5, revalidate: ["/staff/agents"], audit: { table: "agents", id: (d: { id: string }) => d.id },
+    noKey: withLogin && "the answer holds a one-time password, which must never be stored; a second send is refused because the email is taken" }, async (tx) => {
     const type = str(fd, "type") === "broker" ? "broker" : "agent";
     const row: Record<string, unknown> = {
       name: str(fd, "name"), type, role_key: str(fd, "role_key") ?? type, phone: str(fd, "phone"), email: str(fd, "email"),
@@ -62,10 +66,10 @@ export async function saveAgent(id: string | null, fd: FormData) {
     }
     return { id: agentId, password, email };
   });
-}
+});
 
-export async function createAgentLogin(agentId: string) {
-  return runAction({ area: "internal", module: "agents", level: 5, revalidate: [`/staff/agents/${agentId}`] }, async (tx) => {
+export const createAgentLogin = keyedAction(async function createAgentLogin(agentId: string) {
+  return runAction({ area: "internal", module: "agents", level: 5, revalidate: [`/staff/agents/${agentId}`], noKey: "the answer holds a one-time password, which must never be stored; a second send is refused because the email is taken" }, async (tx) => {
     const [a] = await tx`select * from app.agents where id = ${agentId}`;
     if (!a) throw new UserError("Agent not found.");
     if (a.profile_id) throw new UserError("This agent already has a login.");
@@ -82,12 +86,12 @@ export async function createAgentLogin(agentId: string) {
     }
     return { password, email: String(a.email) };
   });
-}
+});
 
 /** Boss: a new temporary password for an agent's login (the old one stops working). Shown once on the boss's
  *  screen; the agent must set a new password at first login (requireArea / runAction enforce it). */
-export async function newAgentPassword(agentId: string) {
-  return runAction({ area: "internal", module: "agents", level: 5, revalidate: [`/staff/agents/${agentId}`] }, async (tx) => {
+export const newAgentPassword = keyedAction(async function newAgentPassword(agentId: string) {
+  return runAction({ area: "internal", module: "agents", level: 5, revalidate: [`/staff/agents/${agentId}`], noKey: "the answer holds a one-time password, which must never be stored; a second send only makes another password, never a second row" }, async (tx) => {
     const [a] = await tx`select a.id, a.profile_id, p.email, p.role_key from app.agents a left join app.profiles p on p.id = a.profile_id
       where a.id = ${agentId} and a.deleted_at is null`;
     if (!a) throw new UserError("Agent not found.");
@@ -99,16 +103,16 @@ export async function newAgentPassword(agentId: string) {
     if (error) throw new UserError("Could not set the new password: " + error.message);
     return { email: String(a.email), password };
   });
-}
+});
 
-export async function linkCustomer(agentId: string, customerId: string, startDate: string | null) {
+export const linkCustomer = keyedAction(async function linkCustomer(agentId: string, customerId: string, startDate: string | null) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: [`/staff/agents/${agentId}`] }, async (tx) => {
     await tx`select app.link_customer_agent(${customerId}::uuid, ${agentId}::uuid, 'assigned', ${startDate}::date)`;
     return null;
   });
-}
+});
 
-export async function transferCustomer(fd: FormData) {
+export const transferCustomer = keyedAction(async function transferCustomer(fd: FormData) {
   const from = str(fd, "from_agent_id")!;
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: [`/staff/agents/${from}`] }, async (tx) => {
     const customerId = str(fd, "customer_id"); const to = str(fd, "to_agent_id");
@@ -122,9 +126,9 @@ export async function transferCustomer(fd: FormData) {
       ${split}::numeric, ${split ? str(fd, "split_until") : null}::date)`;
     return null;
   });
-}
+});
 
-export async function cancelCommissions(agentId: string, ids: string[], customerId: string | null, allFuture: boolean, reason: string, confirmText: string) {
+export const cancelCommissions = keyedAction(async function cancelCommissions(agentId: string, ids: string[], customerId: string | null, allFuture: boolean, reason: string, confirmText: string) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: [`/staff/agents/${agentId}`] }, async (tx) => {
     const [a] = await tx`select name from app.agents where id = ${agentId}`;
     if (!a || confirmText.trim() !== String(a.name)) throw new UserError("Type the agent name exactly to confirm.");
@@ -132,18 +136,18 @@ export async function cancelCommissions(agentId: string, ids: string[], customer
     await tx`select app.cancel_commissions(${ids}::uuid[], ${customerId}::uuid, ${allFuture}, ${reason})`;
     return null;
   });
-}
+});
 
-export async function addAdjustment(agentId: string, amount: number, reason: string) {
+export const addAdjustment = keyedAction(async function addAdjustment(agentId: string, amount: number, reason: string) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: [`/staff/agents/${agentId}`] }, async (tx) => {
     if (!amount) throw new UserError("Enter an amount (use minus for a deduction).");
     if (!reason.trim()) throw new UserError("A reason is required.");
     await tx`insert into app.commission_adjustments (agent_id, amount, reason) values (${agentId}, ${amount}, ${reason})`;
     return null;
   });
-}
+});
 
-export async function saveTarget(agentId: string, month: string, amount: number) {
+export const saveTarget = keyedAction(async function saveTarget(agentId: string, month: string, amount: number) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: [`/staff/agents/${agentId}`] }, async (tx) => {
     const m = month.slice(0, 7) + "-01";
     const [ex] = await tx`select id from app.agent_targets where agent_id = ${agentId} and month = ${m}::date and deleted_at is null`;
@@ -151,10 +155,10 @@ export async function saveTarget(agentId: string, month: string, amount: number)
     else await tx`insert into app.agent_targets (agent_id, month, target_amount) values (${agentId}, ${m}::date, ${amount})`;
     return null;
   });
-}
+});
 
 /** Commission rule (agentId null = applies to all agents). */
-export async function saveRule(agentId: string | null, fd: FormData) {
+export const saveRule = keyedAction(async function saveRule(agentId: string | null, fd: FormData) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: ["/staff/agents"] }, async (tx) => {
     const scope = str(fd, "scope");
     const row = {
@@ -169,33 +173,33 @@ export async function saveRule(agentId: string | null, fd: FormData) {
     await tx`insert into app.commission_rules ${tx(row)}`;
     return null;
   });
-}
+});
 
-export async function toggleRule(ruleId: string, active: boolean) {
+export const toggleRule = keyedAction(async function toggleRule(ruleId: string, active: boolean) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: ["/staff/agents"] }, async (tx) => {
     await tx`update app.commission_rules set active = ${active} where id = ${ruleId}`;
     return null;
   });
-}
+});
 
-export async function deleteRule(ruleId: string) {
+export const deleteRule = keyedAction(async function deleteRule(ruleId: string) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: ["/staff/agents"] }, async (tx) => {
     await tx`update app.commission_rules set deleted_at = now() where id = ${ruleId}`;
     return null;
   });
-}
+});
 
 // ---------------- Resignation & settlement ----------------
-export async function resignAgent(agentId: string, lastDay: string, confirmText: string) {
+export const resignAgent = keyedAction(async function resignAgent(agentId: string, lastDay: string, confirmText: string) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: [`/staff/agents/${agentId}`] }, async (tx) => {
     const [a] = await tx`select name from app.agents where id = ${agentId}`;
     if (!a || confirmText.trim() !== String(a.name)) throw new UserError("Type the agent name exactly to confirm.");
     const [r] = await tx`select app.resign_agent(${agentId}::uuid, ${lastDay}::date) as id`;
     return String(r.id);
   });
-}
+});
 
-export async function saveSettlement(sid: string, fd: FormData) {
+export const saveSettlement = keyedAction(async function saveSettlement(sid: string, fd: FormData) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: ["/staff/agents"] }, async (tx) => {
     const [s] = await tx`select * from app.agent_settlements where id = ${sid}`;
     if (!s) throw new UserError("Settlement not found.");
@@ -219,51 +223,51 @@ export async function saveSettlement(sid: string, fd: FormData) {
     await tx`update app.agent_settlements set ${tx(row)} where id = ${sid}`;
     return sid;
   });
-}
+});
 
-export async function applySettlement(sid: string, confirmText: string) {
+export const applySettlement = keyedAction(async function applySettlement(sid: string, confirmText: string) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: ["/staff/agents"] }, async (tx) => {
     if (confirmText.trim().toUpperCase() !== "APPLY") throw new UserError("Type APPLY to confirm.");
     await tx`select app.apply_settlement(${sid}::uuid)`;
     return null;
   });
-}
+});
 
 // ---------------- Payouts ----------------
-export async function runPayouts(from: string, to: string) {
+export const runPayouts = keyedAction(async function runPayouts(from: string, to: string) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: ["/staff/agents/payouts"] }, async (tx) => {
     if (!from || !to || from > to) throw new UserError("Choose a valid period.");
     const [r] = await tx`select app.create_payout_run(${from}::date, ${to}::date) as n`;
     return Number(r.n);
   });
-}
+});
 
-export async function approvePayout(id: string) {
+export const approvePayout = keyedAction(async function approvePayout(id: string) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: ["/staff/agents/payouts"] }, async (tx) => {
     await tx`select app.approve_payout(${id}::uuid)`;
     return null;
   });
-}
+});
 
-export async function approveAllPayouts(ids: string[]) {
+export const approveAllPayouts = keyedAction(async function approveAllPayouts(ids: string[]) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: ["/staff/agents/payouts"] }, async (tx) => {
     for (const id of ids) await tx`select app.approve_payout(${id}::uuid)`;
     return ids.length;
   });
-}
+});
 
-export async function payPayout(id: string, fd: FormData) {
+export const payPayout = keyedAction(async function payPayout(id: string, fd: FormData) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: ["/staff/agents/payouts"] }, async (tx) => {
     const proof = fd.get("proof") as File | null;
     const path = proof && proof.size > 0 ? await uploadFile(proof, "payouts") : null;
     await tx`select app.mark_payout_paid(${id}::uuid, ${str(fd, "paid_at")}::date, ${str(fd, "method")}, ${str(fd, "reference")}, ${path})`;
     return null;
   });
-}
+});
 
-export async function cancelPayout(id: string) {
+export const cancelPayout = keyedAction(async function cancelPayout(id: string) {
   return runAction({ area: "internal", module: "agents", level: 5, revalidate: ["/staff/agents/payouts"] }, async (tx) => {
     await tx`select app.cancel_payout(${id}::uuid)`;
     return null;
   });
-}
+});

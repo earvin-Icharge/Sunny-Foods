@@ -1,5 +1,6 @@
 "use server";
 import { runAction, UserError } from "@/lib/actions";
+import { keyedAction } from "@/lib/save-key";
 import { can } from "@/lib/perms";
 
 function str(fd: FormData, k: string) { const v = fd.get(k); return v === null || String(v).trim() === "" ? null : String(v).trim(); }
@@ -10,7 +11,7 @@ function str(fd: FormData, k: string) { const v = fd.get(k); return v === null |
  * Staff requests need Settings level 3, agent requests need Agents level 5
  * (the same rights as creating those accounts by hand).
  */
-export async function approveSignup(id: string, fd: FormData) {
+export const approveSignup = keyedAction(async function approveSignup(id: string, fd: FormData) {
   return runAction({ area: "internal", revalidate: ["/staff/signup-requests", "/staff/settings/users", "/staff/agents"], audit: { table: "signup_requests", id: () => id } }, async (tx, user) => {
     const [r] = await tx`select area, agent_type from app.signup_requests where id = ${id} and deleted_at is null`;
     if (!r) throw new UserError("Request not found.");
@@ -22,9 +23,9 @@ export async function approveSignup(id: string, fd: FormData) {
       ${str(fd, "default_rate_kind") ?? "percent"}, ${Number(str(fd, "default_rate") ?? 0)}::numeric)`;
     return { id };
   });
-}
+});
 
-export async function rejectSignup(id: string, reason: string) {
+export const rejectSignup = keyedAction(async function rejectSignup(id: string, reason: string) {
   return runAction({ area: "internal", revalidate: ["/staff/signup-requests"], audit: { table: "signup_requests", id: () => id } }, async (tx, user) => {
     const [r] = await tx`select area, status from app.signup_requests where id = ${id} and deleted_at is null`;
     if (!r) throw new UserError("Request not found.");
@@ -33,4 +34,4 @@ export async function rejectSignup(id: string, reason: string) {
     await tx`update app.signup_requests set status = 'rejected', reason = ${reason.trim() || null}, decided_by = ${user.realUserId}, decided_at = now() where id = ${id}`;
     return { id };
   });
-}
+});

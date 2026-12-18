@@ -1,5 +1,6 @@
 "use client";
 import { supabaseBrowser } from "./supabase/client";
+import { saveAnswered, saveFingerprint, saveKeyFor, saveUnanswered } from "./save-key-client";
 
 /**
  * Browser/store-app helper for the portal JSON API (Spec 9a).
@@ -27,14 +28,22 @@ export type ApiResult<T> = { ok: true; data: T; offline?: boolean } | { ok: fals
 export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<ApiResult<T>> {
   const headers: Record<string, string> = { ...(await authHeaders()), ...((init.headers as Record<string, string>) ?? {}) };
   if (init.body && typeof init.body === "string") headers["Content-Type"] = "application/json";
+  // One key per save (rule #67/#85): every write carries a key, and the server saves the same key only once.
+  // The key is kept when no answer arrived, so trying again does not save a second time (src/lib/save-key-client.ts).
+  const method = (init.method ?? "GET").toUpperCase();
+  const print = method === "GET" ? null : saveFingerprint([method, path, init.body ?? null]);
+  if (print) headers["Idempotency-Key"] = saveKeyFor(print);
   try {
     const r = await fetch(API_BASE + path, { ...init, headers, cache: "no-store", credentials: API_BASE ? "omit" : "same-origin" });
     const j = await r.json().catch(() => ({}));
+    // a server fault (5xx) may or may not have saved: keep the key for the next try
+    if (print) (r.status >= 500 ? saveUnanswered : saveAnswered)(print);
     if (!r.ok) return { ok: false, error: j.error ?? (j.errors ? "invalid" : "Something went wrong."), status: r.status, data: j };
     // write routes answer { ok, data }; read routes answer the data itself
     if (j && typeof j === "object" && "ok" in j && "data" in j && Object.keys(j).length <= 2) return { ok: true, data: j.data as T };
     return { ok: true, data: j as T };
   } catch {
+    if (print) saveUnanswered(print);
     return { ok: false, error: "offline", status: 0 };
   }
 }

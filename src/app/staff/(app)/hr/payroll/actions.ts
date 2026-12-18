@@ -1,5 +1,6 @@
 "use server";
 import { runAction, UserError } from "@/lib/actions";
+import { keyedAction } from "@/lib/save-key";
 
 // Salary approval (migration 0032). Every step runs as the logged-in user; the database functions decide who may
 // do it (HR prepares, sends and marks released; only the boss approves, sends back or reopens).
@@ -24,7 +25,7 @@ function amount(v: string, label: string): number {
 }
 
 /** New list: monthly (start = the month "YYYY-MM") or weekly per-day staff (start = first day of the week). */
-export async function createPayRun(fd: FormData) {
+export const createPayRun = keyedAction(async function createPayRun(fd: FormData) {
   return runAction({ ...HR, level: 2 }, async (tx) => {
     const kind = text(fd, "kind");
     if (kind !== "monthly" && kind !== "weekly") throw new UserError("Choose monthly or weekly.");
@@ -33,14 +34,14 @@ export async function createPayRun(fd: FormData) {
     const [r] = await tx`select app.hr_pay_run_create(${kind}, ${start}::date) as id`;
     return String(r.id);
   });
-}
+});
 
-export async function refreshPayRun(runId: string) {
+export const refreshPayRun = keyedAction(async function refreshPayRun(runId: string) {
   return runAction({ ...HR, level: 2 }, async (tx) => { await tx`select app.hr_pay_run_refresh(${id(runId)})`; return null; });
-}
+});
 
 /** Days worked (0 to 7, half days as .5) and allowances of one per-day employee. */
-export async function setPayLine(lineId: string, fd: FormData) {
+export const setPayLine = keyedAction(async function setPayLine(lineId: string, fd: FormData) {
   return runAction({ ...HR, level: 2 }, async (tx) => {
     const v = text(fd, "days");
     if (v === "") throw new UserError("Days worked: enter 0 to 7 (half days as .5).");
@@ -49,31 +50,31 @@ export async function setPayLine(lineId: string, fd: FormData) {
     await tx`select app.hr_pay_line_set(${id(lineId)}, ${days}, ${amount(text(fd, "allowances"), "Allowances")})`;
     return null;
   });
-}
+});
 
-export async function sendPayRun(runId: string) {
+export const sendPayRun = keyedAction(async function sendPayRun(runId: string) {
   return runAction({ ...HR, level: 2 }, async (tx) => { await tx`select app.hr_pay_run_send(${id(runId)})`; return null; });
-}
+});
 
 /** The boss: approve (note optional) or send back (note required). */
-export async function decidePayRun(runId: string, approve: boolean, fd: FormData) {
+export const decidePayRun = keyedAction(async function decidePayRun(runId: string, approve: boolean, fd: FormData) {
   return runAction({ ...HR, level: 1 }, async (tx) => {
     await tx`select app.hr_pay_run_decide(${id(runId)}, ${approve}, ${text(fd, "note")})`;
     return null;
   });
-}
+});
 
-export async function reopenPayRun(runId: string, fd: FormData) {
+export const reopenPayRun = keyedAction(async function reopenPayRun(runId: string, fd: FormData) {
   return runAction({ ...HR, level: 1 }, async (tx) => { await tx`select app.hr_pay_run_reopen(${id(runId)}, ${text(fd, "note")})`; return null; });
-}
+});
 
-export async function releasePayRun(runId: string, fd: FormData) {
+export const releasePayRun = keyedAction(async function releasePayRun(runId: string, fd: FormData) {
   return runAction({ ...HR, level: 2 }, async (tx) => {
     await tx`select app.hr_pay_run_release(${id(runId)}, ${day(text(fd, "released_on"), "Release date")}::date)`;
     return null;
   });
-}
+});
 
-export async function removePayRun(runId: string) {
+export const removePayRun = keyedAction(async function removePayRun(runId: string) {
   return runAction({ ...HR, level: 4 }, async (tx) => { await tx`select app.hr_pay_run_remove(${id(runId)})`; return null; });
-}
+});

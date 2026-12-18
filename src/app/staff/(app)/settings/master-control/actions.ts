@@ -2,6 +2,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { runAction, UserError } from "@/lib/actions";
+import { keyedAction } from "@/lib/save-key";
 import { myErrorText } from "@/lib/error-text";
 import { getReadySession } from "@/lib/auth";
 import { asUser } from "@/lib/db";
@@ -11,7 +12,7 @@ import { MODULES } from "@/lib/perms";
 const MC = { area: "internal" as const, module: "settings" as const, level: 5, revalidate: ["/staff/settings/master-control"] };
 
 /** One cell of the permission matrix (level + scope). */
-export async function savePermission(roleKey: string, module: string, level: number, scope: string) {
+export const savePermission = keyedAction(async function savePermission(roleKey: string, module: string, level: number, scope: string) {
   return runAction(MC, async (tx) => {
     if (roleKey === "owner") throw new UserError("The Owner always has full access.");
     if (!(MODULES as readonly string[]).includes(module)) throw new UserError("Unknown module.");
@@ -20,34 +21,34 @@ export async function savePermission(roleKey: string, module: string, level: num
              on conflict (role_key, module) do update set level = excluded.level, scope = excluded.scope, deleted_at = null`;
     return null;
   });
-}
+});
 
 /** Sensitive-field switch or agent/broker visibility setting for a role. */
-export async function saveField(roleKey: string, field: string, value: string) {
+export const saveField = keyedAction(async function saveField(roleKey: string, field: string, value: string) {
   return runAction(MC, async (tx) => {
     if (roleKey === "owner" && !field.startsWith("ag_")) throw new UserError("The Owner always sees everything.");
     await tx`insert into app.field_visibility (role_key, field, value) values (${roleKey}, ${field}, ${value})
              on conflict (role_key, field) do update set value = excluded.value, deleted_at = null`;
     return null;
   });
-}
+});
 
-export async function copyRole(fromKey: string, key: string, name: string) {
+export const copyRole = keyedAction(async function copyRole(fromKey: string, key: string, name: string) {
   return runAction(MC, async (tx) => {
     await tx`select app.copy_role(${fromKey}, ${key.trim().toLowerCase()}, ${name})`;
     return null;
   });
-}
+});
 
-export async function renameRole(key: string, name: string) {
+export const renameRole = keyedAction(async function renameRole(key: string, name: string) {
   return runAction(MC, async (tx) => {
     if (!name.trim()) throw new UserError("Name is required.");
     await tx`update app.roles set name = ${name.trim()} where key = ${key}`;
     return null;
   });
-}
+});
 
-export async function setRoleActive(key: string, active: boolean) {
+export const setRoleActive = keyedAction(async function setRoleActive(key: string, active: boolean) {
   return runAction(MC, async (tx) => {
     if (!active) {
       const [r] = await tx`select is_builtin from app.roles where key = ${key}`;
@@ -58,21 +59,21 @@ export async function setRoleActive(key: string, active: boolean) {
     await tx`update app.roles set active = ${active} where key = ${key}`;
     return null;
   });
-}
+});
 
-export async function saveApprovalRule(key: string, enabled: boolean, threshold: number | null) {
+export const saveApprovalRule = keyedAction(async function saveApprovalRule(key: string, enabled: boolean, threshold: number | null) {
   return runAction(MC, async (tx) => {
     await tx`update app.approval_rules set enabled = ${enabled}, threshold = ${threshold} where key = ${key}`;
     return null;
   });
-}
+});
 
-export async function rollback(auditId: number) {
+export const rollback = keyedAction(async function rollback(auditId: number) {
   return runAction({ ...MC, revalidate: ["/staff/settings/master-control"] }, async (tx) => {
     await tx`select app.rollback_change(${auditId}::bigint)`;
     return null;
   });
-}
+});
 
 /** "View as…": read-only preview of exactly what that person sees (Spec 3a). */
 export async function startViewAs(userId: string) {

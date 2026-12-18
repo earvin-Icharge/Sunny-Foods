@@ -9,6 +9,7 @@ import {
   addPortalUser, approveCustomer, decidePriceRequests, linkAgent, removeAddress, removeEmployeeLimit, removePortalUser, saveAddress,
   saveEmployeeLimit, setCustomerStatus, setSpecialPrice,
 } from "../actions";
+import { send } from "@/lib/send";
 
 type Opt = { id: string; name: string };
 const TERMS = ["cash", "cod", "prepaid", "credit_7", "credit_15", "credit_30"];
@@ -44,9 +45,9 @@ export function PriceRequests({ customerId, rows, agent, canDecide }: {
                 <input className="input w-32 text-right" type="number" inputMode="decimal" min="0.01" max="9999999" step="0.01"
                   aria-label={`${t("priceToApprove")}: ${r.name}`} value={val(r)} onChange={(e) => setVals((v) => ({ ...v, [r.id]: e.target.value }))} />
                 <button data-approve-price className="btn-primary btn-sm" disabled={pending || !valid(r)}
-                  onClick={() => run(() => decidePriceRequests(customerId, [{ id: r.id, action: "approve", price: val(r) }]), { success: t("priceApprovedMsg") })}>✓ {t("approve")}</button>
+                  onClick={() => run(() => send(decidePriceRequests, customerId, [{ id: r.id, action: "approve", price: val(r) }]), { success: t("priceApprovedMsg") })}>✓ {t("approve")}</button>
                 <button data-reject-price className="btn-secondary btn-sm" disabled={pending}
-                  onClick={() => run(() => decidePriceRequests(customerId, [{ id: r.id, action: "reject" }]), { success: t("priceRejectedMsg") })}>{t("reject")}</button>
+                  onClick={() => run(() => send(decidePriceRequests, customerId, [{ id: r.id, action: "reject" }]), { success: t("priceRejectedMsg") })}>{t("reject")}</button>
               </div>
             )}
           </div>
@@ -56,7 +57,7 @@ export function PriceRequests({ customerId, rows, agent, canDecide }: {
         : rows.length > 1 && (
           <div className="mt-3 flex justify-end">
             <button data-approve-all-prices className="btn-primary" disabled={pending || !rows.every(valid)}
-              onClick={() => run(() => decidePriceRequests(customerId, rows.map((r) => ({ id: r.id, action: "approve" as const, price: val(r) }))), { success: t("allApprovedMsg") })}>✓ {t("approveAll")}</button>
+              onClick={() => run(() => send(decidePriceRequests, customerId, rows.map((r) => ({ id: r.id, action: "approve" as const, price: val(r) }))), { success: t("allApprovedMsg") })}>✓ {t("approveAll")}</button>
           </div>
         )}
     </div>
@@ -94,8 +95,8 @@ export function ApprovePanel({ id, terms, tierId, tiers, permitUrl, referral, pr
       {prices !== "wait" && (
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           <ConfirmButton testId="reject" className="btn-secondary" disabled={pending} message={t("rejectConfirm")}
-            onConfirm={() => run(() => approveCustomer(id, pt, tier || null, false), { success: t("rejectedMsg") })}>{t("reject")}</ConfirmButton>
-          <button data-approve className="btn-primary" disabled={pending || prices === "boss"} onClick={() => run(() => approveCustomer(id, pt, tier || null, true), { success: t("approvedMsg") })}>✓ {t("approve")}</button>
+            onConfirm={() => run(() => send(approveCustomer, id, pt, tier || null, false), { success: t("rejectedMsg") })}>{t("reject")}</ConfirmButton>
+          <button data-approve className="btn-primary" disabled={pending || prices === "boss"} onClick={() => run(() => send(approveCustomer, id, pt, tier || null, true), { success: t("approvedMsg") })}>✓ {t("approve")}</button>
         </div>
       )}
     </div>
@@ -106,11 +107,11 @@ export function StatusButton({ id, status }: { id: string; status: string }) {
   const t = useTranslations("customers");
   const { run, pending } = useAction();
   if (status === "suspended") {
-    return <button className="btn-secondary btn-sm" disabled={pending} onClick={() => run(() => setCustomerStatus(id, "approved"), { undo: true })}>{t("reactivate")}</button>;
+    return <button className="btn-secondary btn-sm" disabled={pending} onClick={() => run(() => send(setCustomerStatus, id, "approved"), { undo: true })}>{t("reactivate")}</button>;
   }
   if (status !== "approved") return null;
   return <ConfirmButton testId="suspend" className="btn-secondary btn-sm" disabled={pending} message={t("suspendConfirm")}
-    onConfirm={() => run(() => setCustomerStatus(id, "suspended"), { undo: true })}>{t("suspend")}</ConfirmButton>;
+    onConfirm={() => run(() => send(setCustomerStatus, id, "suspended"), { undo: true })}>{t("suspend")}</ConfirmButton>;
 }
 
 /** Special price per product for this customer (boss only). */
@@ -133,7 +134,7 @@ export function SpecialPrices({ customerId, rows }: { customerId: string; rows: 
                 <td className="text-right text-brown/70">{r.tier !== null && r.tier !== r.regular ? peso(r.tier) : "—"}</td>
                 <td className="text-right"><input className="input ml-auto w-32 text-right" type="number" min="0" step="0.01" placeholder="—"
                   value={vals[r.productId] ?? ""} onChange={(e) => setVals((v) => ({ ...v, [r.productId]: e.target.value }))} /></td>
-                <td>{changed && <button className="btn-primary btn-sm" disabled={pending} onClick={() => run(() => setSpecialPrice(customerId, r.productId, vals[r.productId] === "" ? null : Number(vals[r.productId])))}>{tc("save")}</button>}</td>
+                <td>{changed && <button className="btn-primary btn-sm" disabled={pending} onClick={() => run(() => send(setSpecialPrice, customerId, r.productId, vals[r.productId] === "" ? null : Number(vals[r.productId])))}>{tc("save")}</button>}</td>
               </tr>
             );
           })}
@@ -156,7 +157,7 @@ export function AgentLink({ customerId, agentId, agents }: { customerId: string;
         {agents.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select>
       <ConfirmButton testId="change-agent" className="btn-primary" disabled={pending || a === agentId} message={t("agentChangeConfirm")}
-        onConfirm={() => run(() => linkAgent(customerId, a || null))}>{t("changeAgent")}</ConfirmButton>
+        onConfirm={() => run(() => send(linkAgent, customerId, a || null))}>{t("changeAgent")}</ConfirmButton>
     </div>
   );
 }
@@ -175,7 +176,7 @@ export function UsersPanel({ customerId, users, canAdd, canRemove }: { customerI
           <li key={u.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-cream-light px-3 py-2">
             <span className="flex-1"><b>{u.name}</b> · {u.email} {u.primary && <span className="rounded bg-gold/20 px-2 text-xs">{t("primary")}</span>} {!u.active && <span className="text-xs text-st-problem">{t("inactive")}</span>}</span>
             {canRemove && <ConfirmButton testId="remove-user" className="btn-ghost btn-sm text-st-problem" disabled={pending} message={t("removeUserConfirm")}
-              onConfirm={() => run(() => removePortalUser(customerId, u.id))}>{tc("remove")}</ConfirmButton>}
+              onConfirm={() => run(() => send(removePortalUser, customerId, u.id))}>{tc("remove")}</ConfirmButton>}
           </li>
         ))}
       </ul>
@@ -186,7 +187,7 @@ export function UsersPanel({ customerId, users, canAdd, canRemove }: { customerI
         </div>
       )}
       {canAdd && (
-        <form className="mt-3 grid gap-2 sm:grid-cols-3" onSubmit={submit((fd) => addPortalUser(customerId, fd), { onDone: (d) => setCreated(d) })}>
+        <form className="mt-3 grid gap-2 sm:grid-cols-3" onSubmit={submit((fd) => send(addPortalUser, customerId, fd), { onDone: (d) => setCreated(d) })}>
           <Input name="full_name" placeholder={tc("name")} required />
           <Input name="email" type="email" placeholder={tc("email")} required />
           <button className="btn-primary" disabled={pending}>+ {t("addUser")}</button>
@@ -208,12 +209,12 @@ export function AddressesPanel({ customerId, rows, canEdit }: { customerId: stri
           <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-cream-light px-3 py-2">
             <span className="flex-1"><b>{a.label}</b>{a.isDefault && <span className="ml-1 rounded bg-gold/20 px-2 text-xs">{t("default")}</span>}<br /><span className="text-sm">{a.address}</span></span>
             <a className="btn-ghost btn-sm" target="_blank" rel="noreferrer" href={a.lat && a.lng ? `https://www.google.com/maps?q=${a.lat},${a.lng}` : `https://www.google.com/maps/search/${encodeURIComponent(a.address)}`}>🗺️</a>
-            {canEdit && <button className="btn-ghost btn-sm text-st-problem" disabled={pending} onClick={() => run(() => removeAddress(customerId, a.id))}>{tc("remove")}</button>}
+            {canEdit && <button className="btn-ghost btn-sm text-st-problem" disabled={pending} onClick={() => run(() => send(removeAddress, customerId, a.id))}>{tc("remove")}</button>}
           </li>
         ))}
       </ul>
       {canEdit && (
-        <form className="mt-3 grid gap-2 sm:grid-cols-6" onSubmit={submit((fd) => saveAddress(customerId, null, fd))}>
+        <form className="mt-3 grid gap-2 sm:grid-cols-6" onSubmit={submit((fd) => send(saveAddress, customerId, null, fd))}>
           <Input name="label" placeholder={t("addressLabel")} className="sm:col-span-1" />
           <Input name="address" placeholder={tc("address")} required className="sm:col-span-3" />
           <Input name="lat" type="number" step="0.0000001" placeholder={t("lat")} />
@@ -239,12 +240,12 @@ export function EmployeeLimits({ customerId, rows, products, canEdit }: { custom
         {rows.map((l) => (
           <li key={l.id} data-limit-row className="flex items-center gap-2 rounded-xl bg-cream-light px-3 py-2">
             <span className="flex-1">{l.product ? <>{l.product}: <b>{l.packs} {t("packsPerMonth")}</b></> : <>{t("wholeOrder")}: <b>{peso(l.amount)} {t("perMonth")}</b></>}</span>
-            {canEdit && <button className="btn-ghost btn-sm text-st-problem" disabled={pending} onClick={() => run(() => removeEmployeeLimit(customerId, l.id))}>{tc("remove")}</button>}
+            {canEdit && <button className="btn-ghost btn-sm text-st-problem" disabled={pending} onClick={() => run(() => send(removeEmployeeLimit, customerId, l.id))}>{tc("remove")}</button>}
           </li>
         ))}
       </ul>
       {canEdit && (
-        <form className="mt-3 grid gap-2 sm:grid-cols-3" onSubmit={submit((fd) => saveEmployeeLimit(customerId, fd))}>
+        <form className="mt-3 grid gap-2 sm:grid-cols-3" onSubmit={submit((fd) => send(saveEmployeeLimit, customerId, fd))}>
           <Select name="product_id" value={prod} onChange={(e) => setProd(e.target.value)}>
             <option value="">{t("wholeOrderPesos")}</option>
             {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

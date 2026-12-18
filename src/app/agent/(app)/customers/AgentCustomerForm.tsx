@@ -5,6 +5,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { useAction } from "@/components/ui/useAction";
 import { agentAddCustomer, agentUpdateCustomer } from "./actions";
 import { PriceBoxes, type PriceRow } from "./PriceBoxes";
+import { send } from "@/lib/send";
 
 const TYPES = ["restaurant", "cafe", "retailer", "distributor", "private_label", "other"];
 
@@ -24,8 +25,8 @@ export function AgentCustomerForm({ customer, products }: { customer?: C; produc
   const address = !customer || ["address", "balance"].includes(customer.level);
   const v = (k: keyof C) => (customer?.[k] ?? "") as string;
   const save = customer
-    ? submit((fd) => agentUpdateCustomer(customer.id, fd), { success: t("detailsSaved"), onDone: () => router.push("/agent/customers") })
-    : submit((fd) => agentAddCustomer(fd), { success: t("customerAdded"), onDone: () => router.push("/agent/customers") });
+    ? submit((fd) => send(agentUpdateCustomer, customer.id, fd), { success: t("detailsSaved"), onDone: () => router.push("/agent/customers") })
+    : submit((fd) => send(agentAddCustomer, fd), { success: t("customerAdded"), onDone: () => router.push("/agent/customers") });
   return (
     <form data-agent-customer-form className="card grid max-w-2xl gap-4 sm:grid-cols-2" onSubmit={save}>
       <Field label={tc("name")} className="sm:col-span-2"><Input name="name" required maxLength={200} defaultValue={v("name")} /></Field>

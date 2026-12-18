@@ -11,6 +11,7 @@ import {
   saveLeave, saveLoan, saveSalary, saveThirteenth, startSignedCopy,
 } from "./actions";
 import { EMP_STATUSES, LEAVE_TYPES, LOAN_KINDS, MAX_SIGNED_COPY_MB, PAY_BASES, RECORD_TYPES, ymd, type HrTable, type Opt, type Row } from "./kinds";
+import { send } from "@/lib/send";
 
 // ---------------------------------------------------------------- small building blocks
 const CloseCtx = createContext<() => void>(() => {});
@@ -75,7 +76,7 @@ async function sendSignedCopy(fd: FormData, recordId: string | null, failed: str
   const f = fd.get("signed_copy");
   fd.delete("signed_copy");
   if (!(f instanceof File) || f.size === 0) return null;
-  const start = await startSignedCopy(recordId, recordId ? null : String(fd.get("employee_id") ?? ""), { type: f.type, size: f.size });
+  const start = await send(startSignedCopy, recordId, recordId ? null : String(fd.get("employee_id") ?? ""), { type: f.type, size: f.size });
   if (!start.ok) return start;
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 120_000); // a slow phone line: give up with a message, never hang
@@ -111,7 +112,7 @@ export function RemoveButton({ table, id, backTo }: { table: HrTable; id: string
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>{tc("cancel")}</button>
               <button type="button" data-confirm-remove className="btn-danger" disabled={pending}
-                onClick={() => run(() => removeRecord(table, id), { success: t("removed"), undo: true, onDone: () => { setOpen(false); if (backTo) router.push(backTo); } })}>{tc("remove")}</button>
+                onClick={() => run(() => send(removeRecord, table, id), { success: t("removed"), undo: true, onDone: () => { setOpen(false); if (backTo) router.push(backTo); } })}>{tc("remove")}</button>
             </div>
           </div>
         </div>
@@ -126,7 +127,7 @@ export function EmployeeForm({ employee, profiles, canEdit }: { employee: Row | 
   const tc = useTranslations("common");
   const router = useRouter();
   const id = (employee?.id as string) ?? null;
-  const { onSubmit, pending } = useSubmit((fd) => saveEmployee(id, fd), { undo: Boolean(id), onDone: (newId) => { if (!id) router.push(`/staff/hr/${newId}`); } });
+  const { onSubmit, pending } = useSubmit((fd) => send(saveEmployee, id, fd), { undo: Boolean(id), onDone: (newId) => { if (!id) router.push(`/staff/hr/${newId}`); } });
   const v = (k: string) => String(employee?.[k] ?? "");
   return (
     <form data-form="employee" className="grid gap-4" onSubmit={onSubmit}>
@@ -161,7 +162,7 @@ export function AttendanceDayForm({ day, lines, canEdit }: { day: string; lines:
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    run(() => saveAttendanceDay(day, fd));
+    run(() => send(saveAttendanceDay, day, fd));
   }
   return (
     <form data-form="attendance" onSubmit={onSubmit}>
@@ -193,7 +194,7 @@ export function LeaveForm({ row, employees, employeeId }: { row?: Row; employees
   const tc = useTranslations("common");
   const id = (row?.id as string) ?? null;
   const [half, setHalf] = useState(Boolean(row?.half_day));
-  const { onSubmit, pending } = useSubmit((fd) => saveLeave(id, fd), { undo: true });
+  const { onSubmit, pending } = useSubmit((fd) => send(saveLeave, id, fd), { undo: true });
   return (
     <form data-form="leave" className="grid gap-3 sm:grid-cols-2" onSubmit={onSubmit}>
       <EmployeePick employees={employees} employeeId={employeeId ?? (row?.employee_id as string | undefined)} />
@@ -224,7 +225,7 @@ export function DisciplineForm({ row, employees, employeeId, today }: { row?: Ro
   const t = useTranslations("hr");
   const tc = useTranslations("common");
   const id = (row?.id as string) ?? null;
-  const { onSubmit, pending } = useSubmit((fd) => saveDiscipline(id, fd), {
+  const { onSubmit, pending } = useSubmit((fd) => send(saveDiscipline, id, fd), {
     undo: Boolean(id), check: (fd) => fileTooBig(fd, t("fileTooBig", { mb: MAX_SIGNED_COPY_MB })), before: (fd) => sendSignedCopy(fd, id, t("uploadFailed")),
   });
   return (
@@ -244,7 +245,7 @@ export function DisciplineForm({ row, employees, employeeId, today }: { row?: Ro
 
 export function SignedCopyUpload({ id }: { id: string }) {
   const t = useTranslations("hr");
-  const { onSubmit, pending } = useSubmit((fd) => attachSignedCopy(id, fd), {
+  const { onSubmit, pending } = useSubmit((fd) => send(attachSignedCopy, id, fd), {
     check: (fd) => fileTooBig(fd, t("fileTooBig", { mb: MAX_SIGNED_COPY_MB })), before: (fd) => sendSignedCopy(fd, id, t("uploadFailed")),
   });
   return (
@@ -260,7 +261,7 @@ export function SalaryForm({ row, employeeId, today }: { row?: Row; employeeId: 
   const t = useTranslations("hr");
   const tc = useTranslations("common");
   const id = (row?.id as string) ?? null;
-  const { onSubmit, pending } = useSubmit((fd) => saveSalary(id, fd), { undo: true });
+  const { onSubmit, pending } = useSubmit((fd) => send(saveSalary, id, fd), { undo: true });
   return (
     <form data-form="salary" className="grid gap-3 sm:grid-cols-2" onSubmit={onSubmit}>
       <input type="hidden" name="employee_id" value={employeeId} />
@@ -282,7 +283,7 @@ const SHARES = [["sss_ee", "sss_er", "sss"], ["philhealth_ee", "philhealth_er", 
 export function ContributionForm({ row, employeeId, month }: { row?: Row; employeeId: string; month: string }) {
   const t = useTranslations("hr");
   const id = (row?.id as string) ?? null;
-  const { onSubmit, pending } = useSubmit((fd) => saveContribution(id, fd), { undo: true });
+  const { onSubmit, pending } = useSubmit((fd) => send(saveContribution, id, fd), { undo: true });
   return (
     <form data-form="contribution" className="grid gap-3 sm:grid-cols-2" onSubmit={onSubmit}>
       <input type="hidden" name="employee_id" value={employeeId} />
@@ -309,7 +310,7 @@ export function CopyMonthButton({ month, label }: { month: string; label: string
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(false);
   const copy = () => start(async () => {
-    const r = await copyContributions(month);
+    const r = await send(copyContributions, month);
     if (!r.ok) { toast.show(r.error, "error"); return; }
     toast.show(t("copied", { n: r.data.copied }));
     setOpen(false);
@@ -338,7 +339,7 @@ export function LoanForm({ row, employeeId }: { row?: Row; employeeId: string })
   const t = useTranslations("hr");
   const tc = useTranslations("common");
   const id = (row?.id as string) ?? null;
-  const { onSubmit, pending } = useSubmit((fd) => saveLoan(id, fd), { undo: true });
+  const { onSubmit, pending } = useSubmit((fd) => send(saveLoan, id, fd), { undo: true });
   return (
     <form data-form="loan" className="grid gap-3 sm:grid-cols-2" onSubmit={onSubmit}>
       <input type="hidden" name="employee_id" value={employeeId} />
@@ -359,7 +360,7 @@ export function ThirteenthForm({ row, employeeId, year }: { row?: Row; employeeI
   const t = useTranslations("hr");
   const tc = useTranslations("common");
   const id = (row?.id as string) ?? null;
-  const { onSubmit, pending } = useSubmit((fd) => saveThirteenth(id, fd), { undo: true });
+  const { onSubmit, pending } = useSubmit((fd) => send(saveThirteenth, id, fd), { undo: true });
   return (
     <form data-form="thirteenth" className="grid gap-3 sm:grid-cols-2" onSubmit={onSubmit}>
       <input type="hidden" name="employee_id" value={employeeId} />

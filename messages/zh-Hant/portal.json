@@ -148,5 +148,6 @@
     "welcomeTitle": "介紹一下您的商家",
     "welcomeIntro": "只需填寫一次。Sunny Foods 審核並批准您的帳戶後，您就可以下單。",
     "emailOptional": "電子郵件（選填）"
-  }
+  },
+  "fromPrice": "{price} 起", "chooseSize": "選擇規格", "sizesCount": "{count} 種規格"
 }

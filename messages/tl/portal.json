@@ -148,5 +148,6 @@
     "welcomeTitle": "Ikuwento ang tungkol sa negosyo mo",
     "welcomeIntro": "Isang beses lang. Susuriin at aaprubahan ng Sunny Foods ang account mo, saka ka na makakapag-order.",
     "emailOptional": "Email (opsyonal)"
-  }
+  },
+  "fromPrice": "Mula {price}", "chooseSize": "Pumili ng laki", "sizesCount": "{count} laki"
 }

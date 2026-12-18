@@ -148,5 +148,6 @@
     "welcomeTitle": "Tell us about your business",
     "welcomeIntro": "Only once. Sunny Foods checks and approves your account, then you can order.",
     "emailOptional": "Email (optional)"
-  }
+  },
+  "fromPrice": "From {price}", "chooseSize": "Choose a size", "sizesCount": "{count} sizes"
 }

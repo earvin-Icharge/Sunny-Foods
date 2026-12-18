@@ -2,6 +2,9 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.13.2 — 2026-12-18
+- Shop: products with the same name in different weights (for example Wagyu-Style Cubes 500 g and 1 kg) now share one card with one picture. The card says how many sizes there are and the lowest price ("From …"). Open it, tap the size under "Choose a size" (the smallest is chosen first), and tap "Add to cart". Each size keeps its own price, stock and code. This is on the customer's shop, the shop before login, and the agent's New order and Products pages.
+
 ## 0.13.1 — 2026-12-18
 - Stock in: a new choice "Ready packs" for packs that are already packed (packed by hand before the app, or bought packed). Choose the product, type the "Packs received" (whole packs), the batch no. and the dates, and save. The packs count at once, with no approval, and the packaging stock does not change. Packs made from raw meat are still made in Pack meat. The warehouse, the office and the boss can use it.
 

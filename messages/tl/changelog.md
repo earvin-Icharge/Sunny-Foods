@@ -1,3 +1,6 @@
+## 0.13.2 — 2026-12-18
+- Shop: ang mga produktong may parehong pangalan pero magkaiba ang timbang (halimbawa Wagyu-Style Cubes 500 g at 1 kg) ay nasa iisang card na ngayon, na may iisang larawan. Nakasulat sa card kung ilang laki ang mayroon at ang pinakamababang presyo ("Mula …"). Buksan ito, pindutin ang laki sa ilalim ng "Pumili ng laki" (ang pinakamaliit ang unang napili), at pindutin ang "Idagdag sa cart". May sariling presyo, stock at code pa rin ang bawat laki. Nasa shop ito ng customer, sa shop bago mag-login, at sa New order at Products ng agent.
+
 ## 0.13.1 — 2026-12-18
 - Stock in: bagong pagpipilian na "Handa nang pack" para sa mga pack na naka-pack na (na-pack nang mano-mano bago ang app, o binili nang naka-pack). Piliin ang produkto, i-type ang "Mga pack na natanggap" (buong pack), ang batch no. at ang mga petsa, at i-save. Agad na mabibilang ang mga pack, walang approval, at hindi magbabago ang stock ng packaging. Ang mga pack na gawa sa hilaw na karne ay ginagawa pa rin sa Mag-pack ng karne. Magagamit ito ng bodega, office at boss.
 

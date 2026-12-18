@@ -605,7 +605,12 @@ All other places were already switched off while they save. The browser run on t
 - Roles: the key belongs to the logged-in person (boss and customer in t54; every role's saves in the full run arrive with a key in strict mode); another person cannot read or use a key (smoke.sql).
 - No secret in the changes (scanned); the tests-only switch `SF_REQUIRE_SAVE_KEY` is named in `.env.example` as "leave unset" and is not set on Vercel.
 
+- Put live 2026-12-18, back to back (X-015): the real database was read first (no key table yet, the nightly job held the line to be extended exactly once, 41 migrations); migration 0044 applied alone and read back in a call of its own (access rules on, 3 rules, a logged-in person can add / read / fill and cannot delete, a visitor reads nothing, the nightly job holds the clean-up once, and its fingerprint is the same as on the local copy); then the pages were pushed (commit 1a88ea4). Vercel shows READY for that commit; the test address answers with it.
+- Error logs read after release: nothing new (server: no errors in the last hour; database log since 00:00 UTC: ordinary lines only, no error or warning).
+- Lessons review done: 2026-12-18 (0.11.2), 1 new lesson (L-055: how the framework finds a save, and what makes two tries "the same save"; repeat of the Top Rule "NEVER assume", now 32 times; guards above; Top Rule added; Cross-app). Cross-app line X-013 updated for this app.
+
 **Not checked**
+- The first real save on the real system (no test saves are made there; the key table was empty right after release). Earvin's next save is the first.
 - A real phone on a weak connection (the tests cut the answer inside a test browser); the Android app.
 - A page left open for more than 2 minutes after a lost answer: the key is then gone, and a later tap is a new save (as before 0.11.2).
 - Two different people saving the same thing: that is two saves, as intended; the key does not join them.

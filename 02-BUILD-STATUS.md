@@ -1,6 +1,6 @@
 # 02 — Build status
 
-Last updated: 2026-12-18 · build v0.13.0 · branch `build/v1`
+Last updated: 2026-12-18 · build v0.13.1 · branch `build/v1`
 
 **Platforms:** web browser (phone and computer) + 3 Android apps (Staff, Order, Agent; installed from the app's own download page). iPhone users: web browser. Store apps (Google Play / App Store) are Phase 18, not built.
 
@@ -772,6 +772,46 @@ All other places were already switched off while they save. The browser run on t
 - Excel column names of the reports stay in English, as before.
 
 Lessons review done: 2026-12-18 (0.13.0), 2 new lessons (L-057, L-058), 1 repeat with Top Rule and guard (X-006 x2: scripts/add-message-keys.py), 2 repeats/notes (L-047 repeat 5, L-051 note).
+
+## Ready packs at Stock in, 2026-12-18 (v0.13.1, migration 0047; asked by Earvin: "there should also be choices to add directly packed meat because before these system was made, there were already manually packed meats. Not everything is from raw meats to packaging.")
+
+**Answers (Earvin, 2026-12-18)**
+- Who: boss, office and warehouse (the same as Stock in).
+- Packaging: none taken (it was used before); packaging stock does not change.
+- For good (also packs bought ready-packed), not only the old stock.
+- No approval.
+
+**What it does**
+- Stock → Stock in has a third choice "🥩 Ready packs" (between raw meat and packaging). Item (every product, with its pack weight), batch no., location (from the product's storage), production and expiry dates, "Packs received" (whole packs), notes.
+- One save makes one batch of packs and one "Stock in" movement; no packing run, no packaging.
+- Packs made from raw meat still come only from Pack meat.
+- Whole packs only (every product is counted in packs; Pack meat also takes whole packs). The database refuses half packs ("Enter whole packs (1 or more).").
+
+**Places (Stock in and pack stock)**
+| Place | State |
+|---|---|
+| app.stock_in (database) | changed (0047) |
+| Stock in screen (StockForm, stock-in page) | changed: Ready packs choice, note, packs box, product list with weight |
+| stockIn save (actions.ts) | not changed (passes the kind on); comment updated |
+| Stock, Batches, Movements, Stock count, Reports, home page, stock alerts, Trash | not needed: they already read pack batches made by Stock in (before 0.13.0) and by Pack meat |
+| Adjust | not needed (unchanged) |
+| supabase/sample loaders and clean-up | not needed: both checks pass |
+| smoke.sql | 0046 block: the "packs refused at Stock in" line removed; new 0047 block |
+| t56 | one check changed ("Stock in opens on raw meat"); new t57 |
+| Boss's guide (artifact) | Part F added |
+| Old refusal text "Meat and sauce packs are made with Pack meat, not with Stock in." | no longer given; its translations stay (unused) |
+
+**Watched to fail**
+- smoke.sql 0047 block on 0046: stops with "Meat and sauce packs are made with Pack meat, not with Stock in."
+- t57 with the 0046 Stock in on the local app copy: 9 FAIL ("exactly 4 packs came into stock", …); with 0047 again: ALL PASS.
+
+**Checks, 2026-12-18**
+- Full browser run on a fresh copy (`scripts/e2e/run-all.sh`): "RUN-ALL: every test passed", 760 checks pass, 0 fail; t37 "No English left" (0 phrases); t56 and t57 ALL PASS.
+- 360 px pictures looked at: Stock in with Ready packs (English, t57_p1) and in Chinese (t57_p2).
+- `npx tsc --noEmit`; `npm run lint` (error texts 304; What's new 34 versions; double-tap 173 places; save-key 127 actions); `bash supabase/tests/smoke.sh` "SMOKE OK (both ways)"; `remove_test_data_check.sh` "CLEAN-UP CHECK OK"; `sample_agent_demo_check.sh` "AGENT SAMPLE CHECK OK"; `npm run build` passes (its one warning is the old What's new one).
+- Roles: warehouse and office stock in ready packs (smoke.sql and t57), the boss can (inventory level 2); driver and customer refused (smoke.sql), the driver cannot open Stock in (t57).
+- No secret in the changes (scanned).
+- Before going live, the real database was read: app.stock_in has the same fingerprint as the tested 0.13.0 version; all 14 products are counted in packs; 0 pack batches.
 
 ## Known gaps (to do before go-live)
 | # | Gap | Owner | When |

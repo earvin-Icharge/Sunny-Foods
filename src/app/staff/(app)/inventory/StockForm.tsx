@@ -13,8 +13,9 @@ type Kind = "product" | "raw" | "material";
 const LOCATIONS = ["freezer_1", "freezer_2", "chiller", "shelf"];
 const ICON: Record<Kind, string> = { product: "🥩", raw: "🔪", material: "📦" };
 
-/** Stock In (by batch: raw meat and sauce in kg, or packaging) and Adjust / Spoilage / Return (reason required).
- *  Finished packs are not stocked in: they come only from Pack meat, with their packaging (0.13.0). */
+/** Stock In (by batch: raw meat and sauce in kg, ready packs, or packaging) and Adjust / Spoilage / Return (reason required).
+ *  Packs made from raw meat come from Pack meat, with their packaging (0.13.0); ready packs (packed before the app,
+ *  or bought packed) come in here as whole packs and take no packaging (0.13.1). */
 export function StockForm({ mode, products, raws, materials, batches, today, showCost = false }: {
   mode: "in" | "adjust"; products: Item[]; raws: Item[]; materials: Item[]; batches: { id: string; itemId: string; label: string }[]; today: string;
   showCost?: boolean;
@@ -24,7 +25,7 @@ export function StockForm({ mode, products, raws, materials, batches, today, sho
   const router = useRouter();
   const { submit, pending } = useAction();
   const toast = useToast();
-  const kinds: Kind[] = mode === "in" ? ["raw", "material"] : ["product", "raw", "material"];
+  const kinds: Kind[] = mode === "in" ? ["raw", "product", "material"] : ["product", "raw", "material"];
   const [type, setType] = useState<Kind>(kinds[0]);
   const [item, setItem] = useState("");
   const [kind, setKind] = useState("adjustment");
@@ -32,7 +33,7 @@ export function StockForm({ mode, products, raws, materials, batches, today, sho
   const unit = list.find((i) => i.id === item)?.unit ?? "";
   const storage = list.find((i) => i.id === item)?.storage;
   const itemBatches = batches.filter((b) => b.itemId === item);
-  const label = (k: Kind) => `${ICON[k]} ${t(k === "product" ? "products" : k === "raw" ? "raw" : "packaging")}`;
+  const label = (k: Kind) => `${ICON[k]} ${t(k === "product" ? (mode === "in" ? "readyPacks" : "products") : k === "raw" ? "raw" : "packaging")}`;
   return (
     <form className="card grid max-w-2xl gap-4" onSubmit={submit((fd) => (mode === "in" ? send(stockIn, fd) : send(adjustStock, fd)), {
       success: mode === "in" ? t("stockedIn") : undefined,
@@ -44,7 +45,7 @@ export function StockForm({ mode, products, raws, materials, batches, today, sho
             className={`btn ${type === x ? "bg-sunny text-white" : "bg-cream text-brown"}`}>{label(x)}</button>
         ))}
       </div>
-      {mode === "in" && <p className="text-sm text-brown/70" data-packs-only>{t("packsOnlyByPacking")}</p>}
+      {mode === "in" && type === "product" && <p className="text-sm text-brown/70" data-ready-packs-help>{t("readyPacksHelp")}</p>}
       <input type="hidden" name="item_type" value={type} />
       <Field label={t("item")}>
         <Select name="item_id" required value={item} onChange={(e) => setItem(e.target.value)}>
@@ -62,8 +63,10 @@ export function StockForm({ mode, products, raws, materials, batches, today, sho
           </Field>
           <Field label={t("productionDate")}><Input name="production_date" type="date" defaultValue={today} /></Field>
           <Field label={t("expiryDate")}><Input name="expiry_date" type="date" /></Field>
-          <Field label={type === "raw" ? t("weightReceived") : `${t("quantity")} ${unit}`}>
-            <Input name="qty" type="number" min="0.001" step="0.001" required inputMode="decimal" key={type} />
+          <Field label={type === "raw" ? t("weightReceived") : type === "product" ? t("packsReceived") : `${t("quantity")} ${unit}`}>
+            {type === "product"
+              ? <Input name="qty" type="number" min="1" step="1" required inputMode="numeric" key={type} />
+              : <Input name="qty" type="number" min="0.001" step="0.001" required inputMode="decimal" key={type} />}
           </Field>
           {type === "raw" && showCost && (
             <Field label={t("pricePerKg")}><Input name="cost_per_kg" type="number" min="0" step="0.01" inputMode="decimal" data-raw-cost /></Field>

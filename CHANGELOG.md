@@ -2,6 +2,9 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.13.1 — 2026-12-18
+- Stock in: a new choice "Ready packs" for packs that are already packed (packed by hand before the app, or bought packed). Choose the product, type the "Packs received" (whole packs), the batch no. and the dates, and save. The packs count at once, with no approval, and the packaging stock does not change. Packs made from raw meat are still made in Pack meat. The warehouse, the office and the boss can use it.
+
 ## 0.13.0 — 2026-12-18
 - Pack meat: a new tab in Stock, for the warehouse, the office and the boss. Choose a raw batch, the weight taken out, the product to make (its pack weight comes from the product) and the number of packs; the screen shows "Up to N packs fit", the waste and what goes "Back to raw stock". The packaging for each pack (for example vacuum bag, label, sticker) is listed with what is in stock, and "Save packing" stays off while any packaging is short. One save takes the meat out of the raw batch, takes the packaging from stock, and makes a new batch of packs with its batch no. and the "Expiry date of the packs" (the warehouse types it in; it has no default). "Recent packing" lists every packing with its packaging.
 - Raw meat and sauce: "Stock in" now takes raw meat and sauce by weight in kg ("Weight received (kg)"), and packaging materials. Packs of meat and sauce are no longer stocked in: they are made in Pack meat, together with their packaging.

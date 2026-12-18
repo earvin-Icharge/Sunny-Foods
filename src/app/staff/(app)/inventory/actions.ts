@@ -4,7 +4,8 @@ import { keyedAction } from "@/lib/save-key";
 
 function str(fd: FormData, k: string) { const v = fd.get(k); return v === null || v === "" ? null : String(v); }
 
-/** Stock In by batch (Spec 7.3): raw meat and sauce (kg) or packaging. Packs come only from Pack meat (0.13.0). */
+/** Stock In by batch (Spec 7.3): raw meat and sauce (kg), ready packs (whole packs, no packaging taken; 0.13.1) or packaging.
+ *  Packs made from raw meat come from Pack meat (0.13.0). */
 export const stockIn = keyedAction(async function stockIn(fd: FormData) {
   return runAction({ area: "internal", module: "inventory", level: 2, revalidate: ["/staff/inventory"] }, async (tx) => {
     const type = str(fd, "item_type") ?? "raw";

@@ -373,6 +373,14 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS show materials and items by name in the reader's language with their amount and unit; ALWAYS look at the 360 px picture of each new table and see its main number on screen without scrolling sideways.
 - Check: t56 "Recent packing lists the run with its packaging by name" (failed on the first version); the Stock page puts Storage under the name on phones (t56 picture t56_p3_stock_360.png).
 
+### L-059 · 2026-12-18 · Ready packs · [spec]
+- What happened: 0.13.0 stopped "Stock in" from taking packs ("packs come only from Pack meat"); Earvin had to point out that meat packed by hand before the app (and packs bought ready-packed) must still come in. Fixed in 0.13.1 (Ready packs at Stock in).
+- Root cause: I took away an old way of doing something and only asked about the new flow, never about what already exists or comes in another way.
+- Rule: ALWAYS ask Earvin, before taking away any existing way of entering something, how the stock, data or cases that do not fit the new flow are entered (old stock, bought-in, one-offs).
+- Check: the build notes of a change that removes an input name the question asked and its answer.
+- Test fault, same day (the app was right): the new smoke.sql 0047 block read the product's id inside the logged-in part before any login was set, so it saw no products ("Product not found."). ALWAYS read set-up ids under reset role and pass them on with set_config (as the block now does).
+- Picture fault, same day (the app was right; seen when I looked at the picture, the L-054 note 6 again): t57's phone picture of Stock in was taken while the choice buttons were still fading to their new colour. ALWAYS wait until no fading runs (document.getAnimations()) before a picture right after a click; t57 does now.
+
 ## Lessons from Office Hub (imported 2026-11-27)
 
 Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happen here too. IDs keep the Office Hub number (OH-xxx). Office Hub L-012 was merged into OH-010 and is not copied.

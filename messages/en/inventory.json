@@ -35,5 +35,6 @@
   "moreThanLeft": "Only {kg} kg is left in this raw batch.", "recentRuns": "Recent packing", "noRuns": "No packing yet.",
   "run": "Packing", "packs": "Packs", "by": "By",
   "kind_packed": "Packed", "packRun": "Pack meat {no}", "packingWaste": "Packing waste",
-  "setPrice": "Save price", "priceSaved": "Price saved", "noPrice": "No price yet"
+  "setPrice": "Save price", "priceSaved": "Price saved", "noPrice": "No price yet",
+  "readyPacks": "Ready packs", "readyPacksHelp": "Packs that are already packed (packed before the app, or bought packed). The packaging stock does not change. To pack raw meat, use Pack meat.", "packsReceived": "Packs received"
 }

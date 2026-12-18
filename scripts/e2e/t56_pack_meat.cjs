@@ -88,8 +88,9 @@ const seen = (s) => s.replace(/\s+/g, " ").trim();
     // ---------------- C. the boss stocks in raw meat in kg, with his price ----------------
     await openExact(boss, "/staff/inventory/stock-in");
     f = boss.locator("main form").filter({ has: boss.locator('[name="qty"]') });
-    ok(await f.locator("[data-packs-only]:visible").count() === 1 && await f.locator('[data-stock-kind="product"]').count() === 0,
-      "Stock in: no packs (they are made in Pack meat), and it says so");
+    // ready packs (packed before the app, or bought packed) are stocked in here too since 0.13.1: t57
+    ok(await f.locator('[data-stock-kind="raw"].bg-sunny:visible').count() === 1 && await f.locator("[data-ready-packs-help]:visible").count() === 0,
+      "Stock in opens on raw meat");
     await f.locator(`[name="item_id"] option[value="${RAWID}"]`).waitFor({ state: "attached", timeout: 20000 });
     await f.locator('[name="item_id"]').selectOption(RAWID);
     await f.locator('[name="batch_no"]').fill("T56-RAW");

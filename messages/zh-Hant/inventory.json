@@ -35,5 +35,6 @@
   "moreThanLeft": "此原料批次只剩 {kg} 公斤。", "recentRuns": "最近的分裝", "noRuns": "尚無分裝紀錄。",
   "run": "分裝", "packs": "包數", "by": "操作人",
   "kind_packed": "分裝", "packRun": "肉品分裝 {no}", "packingWaste": "分裝損耗",
-  "setPrice": "儲存價格", "priceSaved": "價格已儲存", "noPrice": "尚未設定價格"
+  "setPrice": "儲存價格", "priceSaved": "價格已儲存", "noPrice": "尚未設定價格",
+  "readyPacks": "成品包", "readyPacksHelp": "已經分裝好的成品包（使用本系統前分裝的，或購入時已包裝好的）。包裝材料庫存不變。要分裝原料肉，請用「肉品分裝」。", "packsReceived": "入庫包數"
 }

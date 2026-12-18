@@ -279,5 +279,6 @@
   "This product has no pack weight. Add it on the product page first.": "Walang timbang ng pack ang produktong ito. Idagdag muna ito sa pahina ng produkto.", "This product has no packaging for packing. Add it on the product page first.": "Walang packaging para sa pag-pack ang produktong ito. Idagdag muna ito sa pahina ng produkto.", "Enter the weight taken out (more than 0 kg).": "Ilagay ang timbang na kinuha (higit sa 0 kg).",
   "Enter the packs made (1 or more).": "Ilagay ang mga pack na nagawa (1 o higit pa).", "The waste cannot be below 0.": "Hindi puwedeng mas mababa sa 0 ang sayang.", "The packs and the waste weigh more than the weight taken out.": "Mas mabigat ang mga pack at ang sayang kaysa sa timbang na kinuha.",
   "Only % kg is left in this raw batch.": "% kg na lang ang natitira sa hilaw na batch na ito.", "Enter the expiry date of the packs.": "Ilagay ang expiry date ng mga pack.", "The expiry date cannot be before the packing date.": "Hindi puwedeng mas maaga ang expiry date kaysa sa petsa ng pag-pack.",
-  "Not enough packaging in stock: %.": "Kulang ang packaging sa stock: %."
+  "Not enough packaging in stock: %.": "Kulang ang packaging sa stock: %.",
+  "Enter whole packs (1 or more).": "Maglagay ng buong bilang ng pack (1 o higit pa)."
 }

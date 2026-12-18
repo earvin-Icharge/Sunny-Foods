@@ -35,5 +35,6 @@
   "moreThanLeft": "{kg} kg na lang ang natitira sa hilaw na batch na ito.", "recentRuns": "Mga huling pag-pack", "noRuns": "Wala pang pag-pack.",
   "run": "Pag-pack", "packs": "Mga pack", "by": "Ni",
   "kind_packed": "Na-pack", "packRun": "Mag-pack ng karne {no}", "packingWaste": "Sayang sa pag-pack",
-  "setPrice": "I-save ang presyo", "priceSaved": "Na-save ang presyo", "noPrice": "Wala pang presyo"
+  "setPrice": "I-save ang presyo", "priceSaved": "Na-save ang presyo", "noPrice": "Wala pang presyo",
+  "readyPacks": "Handa nang pack", "readyPacksHelp": "Mga pack na naka-pack na (na-pack bago ang app, o binili nang naka-pack). Hindi magbabago ang stock ng packaging. Para mag-pack ng hilaw na karne, gamitin ang Mag-pack ng karne.", "packsReceived": "Mga pack na natanggap"
 }

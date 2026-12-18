@@ -3023,10 +3023,7 @@ do $$
 declare v_raw uuid := 'e0000000-0000-0000-0000-000000000046'; v_rib uuid := (select id from app.products where sku = 'ST-RIBEYE');
   v_bag uuid := 'e1000000-0000-0000-0000-000000000046'; v_rb uuid; v_run uuid; r app.pack_runs; v_prod numeric; v_mat jsonb; v_bad text;
 begin
-  -- finished packs cannot be stocked in any more; raw in kg can
-  begin perform app.stock_in('product', v_rib, 'X', current_date, current_date + 10, 'freezer_1', 5); v_bad := 'packs were stocked in';
-  exception when raise_exception then assert sqlerrm = 'Meat and sauce packs are made with Pack meat, not with Stock in.', sqlerrm; end;
-  assert v_bad is null, v_bad;
+  -- nobody writes a stock row directly (ready packs at Stock in: the 0047 block); raw in kg is stocked in
   begin insert into app.stock_movements (item_type, product_id, qty, kind) values ('product', v_rib, 5, 'stock_in'); v_bad := 'a direct stock row was saved';
   exception when insufficient_privilege then null; end;
   assert v_bad is null, v_bad;
@@ -3154,6 +3151,71 @@ select app.approve_stock_count(current_setting('sf.pm_count')::uuid) is null as 
 do $$ begin assert app.raw_stock('e0000000-0000-0000-0000-000000000046') = 8.5, 'the count set raw stock to 8.500 kg'; end $$;
 rollback;
 select 'pack meat OK' as result;
+
+-- =====================================================================
+-- 0047 Ready packs at Stock in: whole packs, no packaging taken, no approval; boss, office and warehouse.
+-- =====================================================================
+begin;
+reset role;
+select set_config('request.jwt.claims','',false);
+select set_config('sf.acting_area','',false);
+do $$ begin assert auth.uid() is null, 'set-up must run with no logged-in test user (guard, lesson L-029)'; end $$;
+-- before: packs of Rib Eye, its batches, movements and runs, and every material's stock
+select set_config('sf.rp_before', jsonb_build_object(
+  'packs', app.product_stock(p.id),
+  'batches', (select count(*) from app.batches b where b.product_id = p.id),
+  'moves', (select count(*) from app.stock_movements m where m.product_id = p.id),
+  'runs', (select count(*) from app.pack_runs r where r.product_id = p.id),
+  'mats', (select jsonb_object_agg(m.code, app.material_stock(m.id)) from app.packaging_materials m))::text, false) is not null as counted_0047,
+  set_config('sf.rp_rib', p.id::text, false) is not null as rib_0047
+from app.products p where p.sku = 'ST-RIBEYE';
+set role authenticated;
+do $$
+declare v_rib uuid := current_setting('sf.rp_rib')::uuid; v_bad text; v_b uuid; u text;  -- read at set-up: with no login set, products are hidden
+begin
+  -- the warehouse and the office stock in ready packs; the boss can (inventory level 2)
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003"}', false);
+  v_b := app.stock_in('product', v_rib, 'T47-OLD', current_date - 3, current_date + 60, 'freezer_2', 5, 'packed by hand before the app');
+  assert (select item_type = 'product' and product_id = v_rib and received_qty = 5 and batch_no = 'T47-OLD' and location = 'freezer_2'
+          and expiry_date = current_date + 60 from app.batches where id = v_b), 'the ready packs are their own batch';
+  assert (select count(*) = 1 from app.stock_movements where batch_id = v_b and kind = 'stock_in' and qty = 5 and status = 'posted'
+          and pack_run_id is null), 'one posted stock-in movement, not a packing';
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002"}', false);
+  perform app.stock_in('product', v_rib, 'T47-BOUGHT', current_date, null, 'freezer_1', 3);
+  -- refusals: whole packs only, 0, a product that is not there; driver and customer may not
+  foreach u in array array['00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000002'] loop
+    perform set_config('request.jwt.claims', '{"sub":"' || u || '"}', false);
+    begin perform app.stock_in('product', v_rib, 'T47-X', current_date, null, 'freezer_1', 2.5); v_bad := 'half a pack was stocked in';
+    exception when raise_exception then assert sqlerrm = 'Enter whole packs (1 or more).', sqlerrm; end;
+    assert v_bad is null, v_bad;
+    begin perform app.stock_in('product', v_rib, 'T47-X', current_date, null, 'freezer_1', 0); v_bad := '0 packs were stocked in';
+    exception when raise_exception then assert sqlerrm = 'Quantity must be more than 0.', sqlerrm; end;
+    assert v_bad is null, v_bad;
+    begin perform app.stock_in('product', gen_random_uuid(), 'T47-X', current_date, null, 'freezer_1', 1); v_bad := 'an unknown product was stocked in';
+    exception when raise_exception then assert sqlerrm = 'Product not found.', sqlerrm; end;
+    assert v_bad is null, v_bad;
+  end loop;
+  foreach u in array array['00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000005'] loop
+    perform set_config('request.jwt.claims', '{"sub":"' || u || '"}', false);
+    begin perform app.stock_in('product', v_rib, 'T47-X', current_date, null, 'freezer_1', 1); v_bad := 'stocked in by ' || u;
+    exception when raise_exception then assert sqlerrm = 'Not allowed.', sqlerrm; end;
+    assert v_bad is null, v_bad;
+  end loop;
+end $$;
+reset role;
+select set_config('request.jwt.claims','',false);
+-- after: exactly 8 packs, 2 batches and 2 movements more; no packing run; no material changed
+do $$
+declare b jsonb := current_setting('sf.rp_before')::jsonb; v_rib uuid := (select id from app.products where sku = 'ST-RIBEYE');
+begin
+  assert app.product_stock(v_rib) = (b ->> 'packs')::numeric + 8, 'Rib Eye has exactly 8 packs more: ' || app.product_stock(v_rib) || ' after ' || (b ->> 'packs');
+  assert (select count(*) from app.batches where product_id = v_rib) = (b ->> 'batches')::int + 2, 'exactly 2 new batches';
+  assert (select count(*) from app.stock_movements where product_id = v_rib) = (b ->> 'moves')::int + 2, 'exactly 2 new movements';
+  assert (select count(*) from app.pack_runs where product_id = v_rib) = (b ->> 'runs')::int, 'no packing run';
+  assert (select jsonb_object_agg(m.code, app.material_stock(m.id)) from app.packaging_materials m) = b -> 'mats', 'no packaging was taken';
+end $$;
+rollback;
+select 'ready packs OK' as result;
 
 -- =====================================================================
 -- 0033 No Admin role; "Office / sales staff" is now "Office staff".

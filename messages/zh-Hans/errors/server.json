@@ -279,5 +279,6 @@
   "This product has no pack weight. Add it on the product page first.": "此产品没有每包重量。请先在产品页面添加。", "This product has no packaging for packing. Add it on the product page first.": "此产品没有分装用的包装材料。请先在产品页面添加。", "Enter the weight taken out (more than 0 kg).": "请输入取出重量（大于 0 公斤）。",
   "Enter the packs made (1 or more).": "请输入制作包数（1 或以上）。", "The waste cannot be below 0.": "损耗不能低于 0。", "The packs and the waste weigh more than the weight taken out.": "成品包和损耗的重量超过了取出重量。",
   "Only % kg is left in this raw batch.": "此原料批次只剩 % 公斤。", "Enter the expiry date of the packs.": "请输入成品包的到期日。", "The expiry date cannot be before the packing date.": "到期日不能早于分装日期。",
-  "Not enough packaging in stock: %.": "包装材料库存不足：%。"
+  "Not enough packaging in stock: %.": "包装材料库存不足：%。",
+  "Enter whole packs (1 or more).": "请输入整包数（1 或以上）。"
 }

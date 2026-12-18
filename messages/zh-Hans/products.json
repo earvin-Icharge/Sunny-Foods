@@ -68,5 +68,6 @@
   "rawKind": "类型", "kindMeat": "肉", "kindSauce": "酱料",
   "lowStockKg": "提醒数量（公斤）", "cutFrom": "原料来源（原料肉或酱料）", "cutFromNone": "未设置",
   "cutFromHint": "在“肉品分装”中制作此产品时需要。", "stagePack": "分装肉品时", "stagePackHelp": "在“肉品分装”中每制作一包使用（例如真空袋、标签、贴纸）。制作成品包时从库存扣除。",
-  "stageOrder": "订单包装时", "stageOrderHelp": "客户订单包装时使用（例如纸箱、冰袋）。在“标记已包装”时从库存扣除。", "noStageLines": "暂无。"
+  "stageOrder": "订单包装时", "stageOrderHelp": "客户订单包装时使用（例如纸箱、冰袋）。在“标记已包装”时从库存扣除。", "noStageLines": "暂无。",
+  "sizesTitle": "规格", "sizesCount": "{count} 种规格", "sizesHelp": "名称相同的产品就是同一产品的不同规格。每种规格有各自的价格、库存和照片。"
 }

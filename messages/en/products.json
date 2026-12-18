@@ -68,5 +68,6 @@
   "rawKind": "Kind", "kindMeat": "Meat", "kindSauce": "Sauce",
   "lowStockKg": "Alert level (kg)", "cutFrom": "Cut from (raw meat or sauce)", "cutFromNone": "Not set",
   "cutFromHint": "Needed to make this product in Pack meat.", "stagePack": "When the meat is packed", "stagePackHelp": "Used in Pack meat for each pack made (for example vacuum bag, label, sticker). Taken from stock when the packs are made.",
-  "stageOrder": "When an order is packed", "stageOrderHelp": "Used when a customer's order is packed (for example carton box, ice pack). Taken from stock at Mark Packed.", "noStageLines": "Nothing here yet."
+  "stageOrder": "When an order is packed", "stageOrderHelp": "Used when a customer's order is packed (for example carton box, ice pack). Taken from stock at Mark Packed.", "noStageLines": "Nothing here yet.",
+  "sizesTitle": "Sizes", "sizesCount": "{count} sizes", "sizesHelp": "Products with the same name are one product in several sizes. Each size keeps its own price, stock and photo."
 }

@@ -385,6 +385,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Test fault, same day (the app was right): the new smoke.sql 0047 block read the product's id inside the logged-in part before any login was set, so it saw no products ("Product not found."). ALWAYS read set-up ids under reset role and pass them on with set_config (as the block now does).
 - Picture fault, same day (the app was right; seen when I looked at the picture, the L-054 note 6 again): t57's phone picture of Stock in was taken while the choice buttons were still fading to their new colour. ALWAYS wait until no fading runs (document.getAnimations()) before a picture right after a click; t57 does now.
 
+### L-060 · 2026-12-18 · Product sizes · [spec]
+- What happened: 0.13.2 combined the sizes on the shop screens only; Earvin checked the staff app Products page on his computer and said "not reflecting". He meant that page all along ("the products page" in his earlier messages).
+- Root cause: My question "which screens?" offered only shop screens, with my own choice marked "Recommended", and never named the page he works in; I did not look up which page his earlier words meant.
+- Rule: ALWAYS name the page Earvin is looking at (by its menu name and address) in a question about screens, and include the pages he named in earlier messages; NEVER mark as "Recommended" a choice that leaves out the page he named.
+- Check: the build notes of a screen change list the page Earvin named and whether it changed (0.13.3: staff Products page added, t58 part E).
+- Note, same day: the first version of the size switch put '\s+' inside the app's database text; in that kind of text a backslash is dropped, so the rule would have matched the letter "s". Found on re-reading, before any test; now '[[:space:]]+' (tried with try-sql.sh on a name with extra spaces). ALWAYS write database patterns without a backslash in the app's code.
+
 ## Lessons from Office Hub (imported 2026-11-27)
 
 Same stack (Next.js + Supabase + Vercel + Capacitor), so these mistakes can happen here too. IDs keep the Office Hub number (OH-xxx). Office Hub L-012 was merged into OH-010 and is not copied.
@@ -501,6 +508,7 @@ Patterns found by reading the office apps' lessons, commits and build chats toge
 - Rule: NEVER let a script rewrite a whole file the project keeps; change only the needed lines and read git diff before saving or applying.
 - Check: git diff --stat shows only the intended lines.
 - Repeat 2026-12-18 (Sunny 0.13.0): adding 50 texts, my script loaded messages/en/inventory.json and wrote it back whole (131 lines changed instead of added). Seen in git diff --stat before anything else ran; undone with git checkout. Stricter rule: NEVER load and write back a whole message file; ALWAYS add text keys with scripts/add-message-keys.py (refuses a key that is there, checks every old and new value). Guard added (in the repo): scripts/add-message-keys.py. Top Rule added. REPEATED x2.
+- Repeat 2026-12-18 (Sunny 0.13.2 and 0.13.3): a script added the What's new notes by inserting lines into each changelog.md (no re-formatting). git diff --stat showed only the new lines, as the rule's check asks; nothing was harmed. To keep the rule plain: ALWAYS add a What's new note or a notes section with the Edit tool (exact lines), and read git diff --stat after any script that writes a kept file.
 
 ### X-007 · 2026-12-01 · Both apps · [server]
 - What happened: Saves failed with no error until the first full click-through (Sunny L-017, days after the screens were built); cron calls were blocked by the login gate after go-live (Office L-001).

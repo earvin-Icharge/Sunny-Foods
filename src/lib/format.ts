@@ -45,6 +45,18 @@ export function packWeight(grams: number | string | null | undefined): string | 
   return g >= 1000 ? `${Number((g / 1000).toFixed(3))} kg` : `${Number(g.toFixed(2))} g`;
 }
 
+/** Products with the same name (capitals and extra spaces aside) are one product in several sizes (Earvin, 2026-12-18).
+ *  The database uses the same rule: lower(regexp_replace(btrim(name), '[[:space:]]+', ' ', 'g')). */
+export function productNameKey(name: string): string {
+  return name.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** Sizes from small to large; a product without a weight last. */
+export function bySizeThenSku<T extends { pack_weight_g?: unknown; sku?: unknown }>(a: T, b: T): number {
+  const w = (x: T) => (x.pack_weight_g === null || x.pack_weight_g === undefined || x.pack_weight_g === "" ? Infinity : Number(x.pack_weight_g));
+  return w(a) - w(b) || String(a.sku ?? "").localeCompare(String(b.sku ?? ""));
+}
+
 /** A product name with its pack weight, so the same product in two weights can be told apart: "Wagyu-Style Cubes · 1 kg". */
 export function nameWithWeight(name: string, grams: number | string | null | undefined): string {
   return withWeight(name, packWeight(grams));

@@ -1,3 +1,6 @@
+## 0.13.3 — 2026-12-18
+- Mga produkto (staff app): ang mga produktong may parehong pangalan pero magkaiba ang timbang ay nasa iisang card na ngayon, na may iisang larawan at "2 laki". May sariling linya ang bawat laki (timbang, presyo, stock, VAT); pindutin ang linya para buksan ang laking iyon. Sa page ng produkto, ang "Mga laki" sa itaas ay nagpapalit ng laki sa iisang window. May sariling presyo, stock at larawan pa rin ang bawat laki.
+
 ## 0.13.2 — 2026-12-18
 - Shop: ang mga produktong may parehong pangalan pero magkaiba ang timbang (halimbawa Wagyu-Style Cubes 500 g at 1 kg) ay nasa iisang card na ngayon, na may iisang larawan. Nakasulat sa card kung ilang laki ang mayroon at ang pinakamababang presyo ("Mula …"). Buksan ito, pindutin ang laki sa ilalim ng "Pumili ng laki" (ang pinakamaliit ang unang napili), at pindutin ang "Idagdag sa cart". May sariling presyo, stock at code pa rin ang bawat laki. Nasa shop ito ng customer, sa shop bago mag-login, at sa New order at Products ng agent.
 

@@ -2,6 +2,9 @@
 
 Newest first. Add `[critical]` after the version title to force everyone to update.
 
+## 0.13.3 — 2026-12-18
+- Products (staff app): products with the same name in different weights now share one card with one picture and "2 sizes". Each size has its own line (weight, price, stock, VAT); tap a line to open that size. On a product's page, "Sizes" at the top switches between the sizes in the same window. Each size keeps its own price, stock and photo.
+
 ## 0.13.2 — 2026-12-18
 - Shop: products with the same name in different weights (for example Wagyu-Style Cubes 500 g and 1 kg) now share one card with one picture. The card says how many sizes there are and the lowest price ("From …"). Open it, tap the size under "Choose a size" (the smallest is chosen first), and tap "Add to cart". Each size keeps its own price, stock and code. This is on the customer's shop, the shop before login, and the agent's New order and Products pages.
 

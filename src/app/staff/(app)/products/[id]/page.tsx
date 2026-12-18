@@ -3,7 +3,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requirePerm } from "@/lib/auth";
 import { readAs } from "@/lib/actions";
 import { can, fieldOn } from "@/lib/perms";
-import { localName, nameWithWeight } from "@/lib/format";
+import Link from "next/link";
+import { bySizeThenSku, localName, nameWithWeight, packWeight } from "@/lib/format";
 import { publicUrl } from "@/lib/storage";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AuditHistory } from "@/components/ui/AuditHistory";
@@ -30,7 +31,10 @@ export default async function ProductPage({ params }: PageProps<"/staff/products
     const [s] = await tx`select app.setting_num('vat_rate', 0.12) as rate, app.setting_bool('prices_include_vat', true) as incl`;
     // the saved photos of this product, oldest first (the list keeps its order when another one is chosen)
     const photos = await tx`select id, path from app.product_photos where product_id = ${id} and deleted_at is null order by created_at, id`;
-    return { p, cats, recipe, materials, raws, photos, vat: { rate: Number(s.rate), included: s.incl !== false } };
+    // the other sizes of this product: the same name, capitals and extra spaces aside (as productNameKey)
+    const sizes = await tx`select id, sku, pack_weight_g, archived_at from app.v_products
+      where deleted_at is null and lower(regexp_replace(btrim(name), '[[:space:]]+', ' ', 'g')) = lower(regexp_replace(btrim(${String(p.name)}), '[[:space:]]+', ' ', 'g'))`;
+    return { p, cats, recipe, materials, raws, photos, sizes: [...sizes].sort(bySizeThenSku), vat: { rate: Number(s.rate), included: s.incl !== false } };
   });
   if (!data) notFound();
   const { p } = data;
@@ -41,6 +45,24 @@ export default async function ProductPage({ params }: PageProps<"/staff/products
         <ArchiveButton id={id} archived={Boolean(p.archived_at)} />
         {can(user.perms, "products", 4) && <ConfirmDelete table="products" id={id} name={String(p.name)} />}
       </>} />
+      {data.sizes.length > 1 && (
+        <nav className="mb-5" data-size-links={data.sizes.length}>
+          <div className="text-sm font-semibold">{t("sizesTitle")}</div>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {data.sizes.map((x) => {
+              const on = String(x.id) === id;
+              return (
+                <Link key={String(x.id)} href={`/staff/products/${x.id}`} data-size-link={String(x.sku)} aria-current={on ? "page" : undefined}
+                  className={`min-h-11 rounded-xl px-4 py-2 font-semibold ${on ? "bg-sunny text-white" : "bg-white ring-1 ring-brown/20 hover:ring-sunny/40"}`}>
+                  {packWeight(x.pack_weight_g as number | null)?.replace(" ", "\u00A0") ?? String(x.sku)}
+                  {x.archived_at ? <span className="ml-1 text-xs font-normal">({t("archived")})</span> : null}
+                </Link>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-xs text-brown/60">{t("sizesHelp")}</p>
+        </nav>
+      )}
       <h2 className="mb-1 text-xl font-bold">{t("photosTitle")}</h2>
       <p className="mb-3 text-sm text-brown/70">{t("photosHelp")}</p>
       <ProductPhotos productId={id} canEdit={canEdit}

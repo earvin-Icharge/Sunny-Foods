@@ -68,5 +68,6 @@
   "rawKind": "Uri", "kindMeat": "Karne", "kindSauce": "Sauce",
   "lowStockKg": "Antas ng alerto (kg)", "cutFrom": "Galing sa (hilaw na karne o sauce)", "cutFromNone": "Hindi pa nakatakda",
   "cutFromHint": "Kailangan para magawa ang produktong ito sa Mag-pack ng karne.", "stagePack": "Kapag pina-pack ang karne", "stagePackHelp": "Ginagamit sa Mag-pack ng karne sa bawat pack na nagawa (halimbawa vacuum bag, label, sticker). Ibabawas sa stock kapag nagawa ang mga pack.",
-  "stageOrder": "Kapag pina-pack ang order", "stageOrderHelp": "Ginagamit kapag pina-pack ang order ng customer (halimbawa karton, ice pack). Ibabawas sa stock sa Markahang Na-pack.", "noStageLines": "Wala pa rito."
+  "stageOrder": "Kapag pina-pack ang order", "stageOrderHelp": "Ginagamit kapag pina-pack ang order ng customer (halimbawa karton, ice pack). Ibabawas sa stock sa Markahang Na-pack.", "noStageLines": "Wala pa rito.",
+  "sizesTitle": "Mga laki", "sizesCount": "{count} laki", "sizesHelp": "Ang mga produktong may parehong pangalan ay iisang produkto sa iba't ibang laki. May sariling presyo, stock at larawan ang bawat laki."
 }

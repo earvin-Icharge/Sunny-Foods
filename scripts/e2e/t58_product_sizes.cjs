@@ -7,7 +7,8 @@
 // "From ₱300.00" on the card; the window opens on 500 g, shows its price and "Out of stock" (only the 1 kg is stocked);
 // tapping 1 kg shows ₱580.00 and Add to cart puts exactly one 1 kg pack in the cart (a double tap saves once), and no
 // 500 g; a product with one size keeps its own card; the agent's Products and New order pages and the shop before login
-// show one card; phone width; Chinese. The two test products are put in Trash at the end.
+// show one card; the boss's Products page (staff app) shows one card with a line per size, and the product page
+// switches between the sizes; phone width; Chinese. The two test products are put in Trash at the end.
 // LOCAL TEST COPY ONLY. Usage: SF_E2E_DIR=<work folder> SF_E2E_BASE=http://localhost:3100 node scripts/e2e/t58_product_sizes.cjs
 const { chromium, BASE, newContext, login, loginInLanguage, openExact, clickTo, clickSave, fits360, localDb, preview, testAccount, ok, failures } = require("./lib.cjs");
 if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(BASE)) throw new Error("t58 adds products: run it on the local test copy only.");
@@ -104,6 +105,37 @@ async function oneCard(page, who) {
     await pick.waitFor({ timeout: 20000 });
     await clickTo(ag, pick, await pick.getAttribute("href"));
     await oneCard(ag, "Agent's New order");
+
+    // ---------------- E. the boss's Products page (staff app) ----------------
+    // Earvin, 2026-12-18 ("not reflecting on my computer" — the staff app Products page): one card, a line per size,
+    // and on the product page a "Sizes" switch between the sizes.
+    const boss = await (await newContext(browser)).newPage();
+    boss.on("pageerror", (e) => errors.push(`boss: ${e}`));
+    await login(boss, "owner", "/staff");
+    await openExact(boss, "/staff/products");
+    const group = boss.locator(`[data-product-group="${SMALL} ${BIG}"]:visible`);
+    await group.waitFor({ timeout: 20000 });
+    ok(await group.count() === 1, "Products page: one card for both sizes");
+    ok(await boss.locator(`[data-product-row="${SMALL}"]`).count() === 1 && await boss.locator(`[data-product-row="${BIG}"]`).count() === 1
+      && await group.locator("[data-product-row]").count() === 2, "Products page: one line per size, inside that card");
+    const gText = seen(await group.innerText());
+    ok(/2 sizes/.test(gText) && /500 g/.test(gText) && /1 kg/.test(gText) && /₱300\.00/.test(gText) && /₱580\.00/.test(gText), `Products page: the card shows each size with its price ("${gText}")`);
+    ok(await boss.locator('[data-product-row="ST-RIBEYE"]:visible').evaluate((el) => el.tagName === "A" && !el.closest("[data-product-group]")),
+      "Products page: a product with one size keeps its own card");
+    ok(await fits360(boss), "Products page fits a 360 px phone");
+    await preview(boss, group, "t58_p3_products_360.png");
+    await clickTo(boss, group.locator(`[data-product-row="${BIG}"]`), `/staff/products/${B_ID}`);
+    const links = boss.locator("[data-size-links]:visible");
+    await links.waitFor({ timeout: 20000 });
+    ok(await links.locator(`[data-size-link="${BIG}"]`).getAttribute("aria-current") === "page", "Product page: the 1 kg is marked as the open size");
+    await preview(boss, links, "t58_p4_product_sizes_360.png");
+    await clickTo(boss, links.locator(`[data-size-link="${SMALL}"]`), `/staff/products/${S_ID}`);
+    await boss.locator("[data-size-links]:visible").waitFor({ timeout: 20000 });
+    ok(await boss.locator(`[data-size-link="${SMALL}"]`).getAttribute("aria-current") === "page", "Product page: Sizes switches to the 500 g in the same window");
+    const rib = idOf("ST-RIBEYE");
+    await openExact(boss, `/staff/products/${rib}`);
+    await boss.locator("main h2:visible").first().waitFor({ timeout: 20000 });
+    ok(await boss.locator("[data-size-links]").count() === 0, "Product page: a product with one size has no Sizes switch");
 
     // ---------------- D. Chinese ----------------
     const setLang = (role, lang) => db(`update app.profiles set language = '${lang}' where email like 'test+${role}@%'`);

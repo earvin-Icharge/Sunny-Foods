@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { api, cachedGet, postJson } from "@/lib/portal-client";
-import { nameWithWeight, packWeight, peso, qty as qtyText } from "@/lib/format";
+import { nameWithWeight, packWeight, peso, productNameKey, qty as qtyText } from "@/lib/format";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
 import { OfflineNote, ProductPhoto, packLabel, useName, type CatalogItem } from "./shared";
@@ -24,7 +24,7 @@ import { OfflineNote, ProductPhoto, packLabel, useName, type CatalogItem } from 
 const LIVE_MS = 30_000;
 const BADGE_RANK: Record<string, number> = { available: 2, limited: 1, out: 0 };
 /** The name that decides which products are one product in several sizes. */
-const groupKey = (p: CatalogItem) => p.name.trim().replace(/\s+/g, " ").toLowerCase();
+const groupKey = (p: CatalogItem) => productNameKey(p.name);
 /** Sizes from small to large; a product without a weight last, then by price. */
 function bySize(a: CatalogItem, b: CatalogItem) {
   const wa = a.pack_weight_g === null ? Infinity : Number(a.pack_weight_g), wb = b.pack_weight_g === null ? Infinity : Number(b.pack_weight_g);

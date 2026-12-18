@@ -887,6 +887,7 @@ Lessons review done: 2026-12-18 (0.13.1), 1 new lesson (L-059) with 2 test notes
 - Roles: boss (owner) in t58; the page needs the same Products access as before.
 - Platforms: web and the Android apps. Website only, the apps update by themselves (no new APK).
 - Put live 2026-12-18: commit 276cb62 on the test address (wait-live "LIVE"). Error logs read after release: Vercel no runtime errors; Postgres 763 LOG, no ERROR. live_shop_sizes.cjs (visitor) ALL PASS again. The staff Products page needs a login, so it was not opened on the live site from here (no live test login); Earvin checks it on his computer.
+- Earvin checked it on his computer, 2026-12-18: "Products page OK".
 - Lessons review done: 2026-12-18 (0.13.3), 1 new lesson (L-060) with 1 note, 1 note on X-006.
 
 ## Known gaps (to do before go-live)
